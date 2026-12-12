@@ -123,3 +123,97 @@ landed their own docs in `README.md` and `AGENTS.md`.
   `pull_request`, that the `build` job installs the CLI with `npm ci` from the lockfile, and that
   the two scan steps run.
 - A pull request from a fork under the new trigger is not proven by a run, as the design says.
+
+## Fix round
+
+The first verify pass (base `main`, verify rules `openspec/verify.md`) reported one fault, in two
+findings, and nine leads. The check command, the code review, the check for unasked work and the
+task hygiene check had no finding.
+
+### Findings
+
+- Docs check: `README.md` ("CI", the "Pins" bullet) and the comment above `openspec:lock` in
+  `Taskfile.yml` say that the scanner tests fail while the three places of the CLI version differ
+  (`package.json`, the message of `openspec:check`, `README.md`). The script compared
+  `package.json`, the Taskfile message and the lockfile, and never read `README.md`: with
+  `README.md` changed to another version, it passed with 17 cases.
+- Comparison with the design: `design.md` states the same requirement in "The lockfile of the
+  OpenSpec CLI" and in the interface sheet ("the scanner tests fail while those places disagree"),
+  and the code did not meet it.
+
+Route of both: fix. They cite a written requirement that the code did not meet, so the code moved
+to the requirement and no sentence was weakened. No question went to the owner.
+
+Outcome: the case "The CLI version is exact" of `.tasks/workflows-scan-test.sh` now also reads the
+version that `README.md` names after the words "openspec CLI to", and fails when it differs from
+`package.json` or is missing. The script keeps its 17 cases. `README.md`, `Taskfile.yml` and the
+files of the plan did not change.
+
+One thing the owner may want to settle: the table of file cases in `design.md` gives the case as
+`package.json` against the Taskfile message, and does not name `README.md`, while two sentences of
+the same design do. The plan was not edited. The other way to close the findings was to narrow the
+sentences of `README.md`, of the Taskfile comment and of the design to the two places, and to keep
+`README.md` a place that a person updates by hand. The check reads prose of `README.md`, so a
+reworded sentence there fails the scanner tests until the case follows it.
+
+### A failed check in the round
+
+The session checked the first writer's fix before the commit, on a scratch copy, and found one more
+fault in the same case, in code of slice S4: with a Taskfile message that names no version, the
+script ended with exit 1 and printed nothing, where the interface sheet promises one `FAIL` line
+for each case that does not hold. Cause: a search that finds nothing ended the script under
+`set -e` and `pipefail`. A second, fresh code writer guarded that line. It read the whole script
+and found no other line of that kind. Eight scratch runs then each ended as they must: the
+unchanged copy passes with 17 cases; a Taskfile message with no version, that line removed, a
+missing `README.md`, a missing `.tasks/openspec/`, a missing `dependabot.yml`, a missing
+`pr-title.yml` and a `README.md` that names 2.1.2 each exit 1 with the `FAIL` line of each case
+that reads the changed file, and reach the end of the script.
+
+Bugs fixed: that one. Bugs left: none.
+
+### Commit of the round
+
+- `23729fa` ci: fail the scanner tests when the readme names another cli version
+
+Before the commit: `task workflows:scan:test` passes with 17 cases, `task workflows:scan` exits 0
+with no finding, and `task ci:lint` exits 0.
+
+### Assumption of the writers
+
+- Which text holds the version in `README.md`? The first match of "openspec CLI to" followed by a
+  version, the search text that the `## Docs` section of the design names. A sentence dot after
+  the version is cut off.
+
+### Leads of the first pass
+
+None cites a written rule, and none was changed.
+
+- The header comment of `.tasks/workflows-scan-test.sh` says that the script needs Docker, Task
+  and the scanner image. It needs jq too, as the Taskfile comment and `README.md` say.
+- The comment above `file_case` in that script names two arguments. The function takes a third
+  one, the message.
+- The script reads a file with its comment lines removed in three places, with the same text each
+  time.
+- Nothing in `task workflows:scan` refuses a relative `DIR`. Docker reads a relative name before
+  the colon of a mount as a named volume, not as a folder. The docs say that `DIR` is absolute.
+- `README.md` (prerequisites) names jq for the dates of the site-owned pages and the two-version
+  test. The scanner tests need it too.
+- `AGENTS.md` says that only the image builds and the bundle pull use the network.
+  `task openspec:lock` uses it too. It is no build, test or QA step, and `task cite-lint` was an
+  exception before this change.
+- `CONSTITUTION.md` lists the commit types without `ci` and `build`, while `openspec/config.yaml`,
+  `i2c.yaml` and the title check allow them. This is older than the change.
+- The file cases of the scanner tests have no committed failing case. Scratch copies showed each
+  one by hand.
+- The worktree holds an empty folder `openspec/specs/` that git does not track and no commit
+  holds. The repo guide says that the repo has no such folder. It was left alone.
+
+### Rules and commands
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+
+Check command: `task check:commit`, exit 0 before the commit of the round
+
+### Answers
+
+None. The round put no question to the owner, so it holds no record line.
