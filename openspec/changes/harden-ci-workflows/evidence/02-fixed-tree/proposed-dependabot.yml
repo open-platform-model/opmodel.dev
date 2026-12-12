@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # A new release waits seven days before Dependabot proposes it.
+    cooldown:
+      default-days: 7
+    ignore:
+      # site.yml calls the reusable cite-lint.yml of the .github repo at one
+      # commit, and CITE_LINT_REF in the Taskfile must equal the enh-ref
+      # default of that workflow at that commit. The two move together by
+      # hand; a Dependabot bump would move the workflow pin alone.
+      - dependency-name: "open-platform-model/.github*"
+    commit-message:
+      prefix: "ci"

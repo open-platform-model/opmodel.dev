@@ -1,0 +1,834 @@
+idea: "Harden the CI workflows of opmodel.dev before 1.0.0: fix every workflow scanner finding or except it with a reason, and run the workflow scanner as a check on every pull request. Part of the road to 1.0.0, open-platform-model/.github#38."
+idea_history: []
+claims:
+  - id: "c1"
+    claim: "zizmor 1.33.1 at its default level reports on today's tree only the pull_request_target trigger of the title check"
+    mark: false
+    source: "evidence/01-scanner-run"
+    read_at: "566bd63"
+  - id: "c2"
+    claim: "The scanner has an official container image at the tag 1.33.1 that runs with no network, as the calling user, over a read-only mount of the repo"
+    mark: true
+    source: "evidence/01-scanner-run"
+    read_at: "566bd63"
+  - id: "c3"
+    claim: "The main branch of opmodel.dev requires the check Build and test, so steps inside that job gate every pull request"
+    mark: false
+    source: "evidence/04-outside-facts"
+    read_at: "566bd63"
+  - id: "c4"
+    claim: "The title check action works under the pull_request trigger with a read-only token"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "566bd63"
+  - id: "c5"
+    claim: "The active change deploy-site edits the install lines of the build job in site.yml"
+    mark: false
+    source: "evidence/04-outside-facts"
+    read_at: "566bd63"
+  - id: "c6"
+    claim: "The repo holds no package.json and no lockfile outside the browser QA image"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "566bd63"
+  - id: "c7"
+    claim: "The OpenSpec CLI 2.1.1 can be installed in CI from a committed lockfile with npm ci and no install scripts"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "566bd63"
+  - id: "c8"
+    claim: "The scanner reports nothing on the npm install -g line of the build job"
+    mark: false
+    source: "evidence/01-scanner-run"
+    read_at: "566bd63"
+  - id: "c9"
+    claim: "zizmor 1.33.1 at its default level reports two findings on today's tree: the pull_request_target trigger of the title check, and the npm install of the OpenSpec CLI outside a lockfile"
+    mark: true
+    source: "evidence/01-scanner-run"
+    read_at: "566bd63"
+  - id: "c10"
+    claim: "The title check workflow runs on pull_request_target with the types opened, edited, reopened and synchronize"
+    mark: true
+    source: ".github/workflows/pr-title.yml:16"
+    read_at: "566bd63"
+  - id: "c11"
+    claim: "The title check workflow asks for pull-requests read only and checks out no code"
+    mark: true
+    source: ".github/workflows/pr-title.yml:23"
+    read_at: "566bd63"
+  - id: "c12"
+    claim: "The build job installs the OpenSpec CLI with npm install -g at the exact version 2.1.1 and no lockfile"
+    mark: true
+    source: ".github/workflows/site.yml:94"
+    read_at: "566bd63"
+  - id: "c13"
+    claim: "The build job lints the workflows with task ci:lint as a step, before the bundles are pulled"
+    mark: true
+    source: ".github/workflows/site.yml:96"
+    read_at: "566bd63"
+  - id: "c14"
+    claim: "task ci:lint runs actionlint from an image pinned by tag and digest, with no network, as the calling user, over a read-only mount of the repo"
+    mark: true
+    source: "Taskfile.yml:179"
+    read_at: "566bd63"
+  - id: "c15"
+    claim: "The Taskfile has no task that installs the OpenSpec CLI, because the repo runs no npm on the host; a CI runner installs its own pinned copy"
+    mark: true
+    source: "Taskfile.yml:207"
+    read_at: "566bd63"
+  - id: "c16"
+    claim: "The repo rule: every build or QA tool is pinned by version and checksum or digest in the Docker images, and a version never floats"
+    mark: true
+    source: "openspec/config.yaml:74"
+    read_at: "566bd63"
+  - id: "c17"
+    claim: "The repo rule: hugo, npm, npx and node never run on the host, and node_modules is never committed"
+    mark: true
+    source: "openspec/config.yaml:77"
+    read_at: "566bd63"
+  - id: "c18"
+    claim: "The repo rule: behaviour worth keeping gets a check with a failing fixture"
+    mark: true
+    source: "openspec/config.yaml:54"
+    read_at: "566bd63"
+  - id: "c19"
+    claim: "The repo rule: a new check or Taskfile target must solve a real problem that a simpler approach cannot"
+    mark: true
+    source: "openspec/config.yaml:84"
+    read_at: "566bd63"
+  - id: "c20"
+    claim: "The test of the durable decisions check builds its sandbox trees in a temp folder at run time and commits no fixture tree"
+    mark: true
+    source: ".tasks/openspec-check-test.sh:8"
+    read_at: "566bd63"
+  - id: "c21"
+    claim: "The job that publishes the site waits for the build job and the browser job"
+    mark: true
+    source: ".github/workflows/site.yml:376"
+    read_at: "566bd63"
+  - id: "c22"
+    claim: "site.yml calls the reusable cite-lint workflow of the .github repo at one commit, and CITE_LINT_REF in the Taskfile must equal the default of that workflow"
+    mark: true
+    source: "Taskfile.yml:4"
+    read_at: "566bd63"
+  - id: "c23"
+    claim: "The README names every pin of CI in one bullet and says that the title check runs on pull_request_target"
+    mark: true
+    source: "README.md:133"
+    read_at: "566bd63"
+  - id: "c24"
+    claim: "The folder .github holds no dependabot.yml"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "566bd63"
+  - id: "c25"
+    claim: "The main branch requires no check of this repository; only the org workflow mention-guard is required"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "566bd63"
+  - id: "c26"
+    claim: "With the two workflow edits and a Dependabot file with a seven-day cooldown, the scan of the tree reports nothing"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "566bd63"
+  - id: "c27"
+    claim: "A scan of a folder that is no git checkout reads every workflow tree under it; in a git checkout it reads only the root one"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "566bd63"
+  - id: "c28"
+    claim: "npm ci refuses to install when package.json and the lockfile name different versions"
+    mark: true
+    source: "evidence/02-fixed-tree"
+    read_at: "566bd63"
+  - id: "c29"
+    claim: "The active change deploy-site adds two jobs to site.yml and removes the Pages pieces; it edits no line of the install and lint steps of the build job"
+    mark: true
+    source: "evidence/04-outside-facts"
+    read_at: "566bd63"
+  - id: "c30"
+    claim: "The scanner has no known vulnerability in OSV at 1.33.1, an MIT licence, and its image index digest for the tag 1.33.1 is sha256:ecd3ffe6"
+    mark: true
+    source: "evidence/03-library-check-zizmor"
+    read_at: "566bd63"
+  - id: "c31"
+    claim: "The earlier change that only touched CI and the Taskfile ended its sections with task check and task ci:lint, with no site build"
+    mark: true
+    source: "openspec/changes/archive/2026-10-12-wire-cite-lint/tasks.md:5"
+    read_at: "566bd63"
+  - id: "c32"
+    claim: "The tasks rule of the repo asks for the validation gates in every section: task check, the site build gate, and task qa when anything visual changes"
+    mark: true
+    source: "openspec/config.yaml:241"
+    read_at: "566bd63"
+critical: []
+entries:
+  - id: "q1"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "idea"
+    replaces: null
+    asked: "2026-12-12T15:21:54Z"
+    question: "Which workflow scanner findings are fixed before 1.0.0?"
+    background: "The release design of October fixed only the findings on the release path before the 1.0.0 tags. The owner widened it on 2026-12-11, in the plan of the road to 1.0.0."
+    options:
+      a: "Every finding, as one change in each repo"
+      b: "Only the findings on the release path"
+    pros:
+      a: "No known finding is open when the stable release is cut"
+      b: "Less work before the tags"
+    cons:
+      a: "Six changes, one of them in a repo that releases nothing"
+      b: "Findings stay open in the repos that publish the docs of the release"
+    recommended: "a"
+    reason: "A stable release should not ship beside known findings."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "a"
+    predicted_outcome: "One hardening change in opmodel.dev"
+    answer:
+      choice: "a"
+      text: null
+      why: "Owner, 2026-12-11, on the gate list of the road: \"I would also do the hardening pass.\" The plan of the road records it as: every CI scanner fix gates the tags, one change per repo."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T15:21:54Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q2"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "question"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T15:21:55Z"
+    question: "Do the hardening changes add a workflow scanner to CI?"
+    background: "No repo ran a workflow scanner in CI. The list of October came from reading the workflows."
+    options:
+      a: "Fixes only"
+      b: "Fixes, and the scanner as a check on every pull request"
+    pros:
+      a: "The smallest change, with no new tool"
+      b: "A new finding fails the pull request"
+    cons:
+      a: "Nothing stops a finding from coming back"
+      b: "One more pinned tool in six repos"
+    recommended: "b"
+    reason: "A fix that no check holds comes back."
+    stakes: null
+    stopped: null
+    holds_up: null
+    predicted_answer: "b"
+    predicted_outcome: "A scan step in the Site workflow"
+    answer:
+      choice: "b"
+      text: null
+      why: "recommendation: A fix that no check holds comes back."
+      by: "owner"
+      rule: null
+      at: "2026-12-12T15:21:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+    asked_in:
+      via: "chat"
+      message: null
+      key: null
+  - id: "q3"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T15:21:55Z"
+    question: "Which workflow scanner runs?"
+    options:
+      a: "zizmor 1.33.1, the scanner of the six hardening changes of the road"
+      b: "Only actionlint, which the repo runs already"
+    cons:
+      b: "actionlint checks the syntax and the shell of a workflow; it reports neither the trigger of the title check nor the install outside a lockfile"
+    recommended: "a"
+    reason: "The six repos of the road take one scanner, so a rule learned in one repo holds in the others. Its check sheet has no flag, and actionlint stays beside it."
+    predicted_answer: null
+    predicted_outcome: "One new pinned tool in the Taskfile"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:21:55Z"
+    thoughts: null
+    evidence: "evidence/03-library-check-zizmor"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q4"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T15:21:55Z"
+    question: "How strict is the scan that runs on a pull request?"
+    options:
+      a: "The default level, offline, and any finding fails"
+      b: "The pedantic level"
+      c: "Only findings of high severity fail"
+    cons:
+      b: "It adds two low findings on the title check (no concurrency group, a permission with no comment), which the October list does not hold"
+      c: "The install outside a lockfile is a low finding, and it is one of the two that this change fixes"
+    recommended: "a"
+    reason: "The default level reports exactly the two real findings of today, and a scan that fails on any finding needs no list of what counts."
+    predicted_answer: null
+    predicted_outcome: "The scan exits 0 or fails the step"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:21:55Z"
+    thoughts: null
+    evidence: "evidence/01-scanner-run"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q5"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T15:21:55Z"
+    question: "What happens to each of the two findings that the scanner reports in opmodel.dev?"
+    options:
+      a: "Both are fixed: the title check moves to the pull_request trigger, and the OpenSpec CLI is installed from a committed lockfile"
+      b: "The trigger is fixed, and the install is excepted, because its version is exact and no install script runs"
+    cons:
+      b: "Eleven of the thirteen direct dependencies of the CLI are ranges, so each run resolves them anew; the owner asked for every fix"
+    recommended: "a"
+    reason: "Both have a fix that is small and that the scanner then proves on every pull request."
+    predicted_answer: null
+    predicted_outcome: "The scan of the repository reports nothing, with no exception"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:21:55Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: "The README of the title check action says that a pull request from a fork fails under pull_request; the GitHub docs say that the read-only token is passed, and no fork pull request has shown which holds for this repo."
+    observed: null
+  - id: "q6"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T15:21:55Z"
+    question: "Where does a scanner exception of this repo stand?"
+    options:
+      a: "The repo has no exception and no scanner config file; a test refuses a config file and an ignore comment"
+      b: "An empty config file .github/zizmor.yml that says that there is no exception"
+    cons:
+      b: "A file with no rule is one more file to keep, and it makes the first exception a one-line edit that no test sees"
+    recommended: "a"
+    reason: "With no exception today, the strongest rule is that none exists. A later exception must then change the test, in a pull request that shows it."
+    predicted_answer: null
+    predicted_outcome: "No file .github/zizmor.yml"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:21:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "A later scanner version can report a new finding that needs an exception at once, and the rule that no config file exists then forces a test edit in the same pull request."
+    observed: null
+  - id: "q7"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T15:21:55Z"
+    question: "What does the new Dependabot file hold?"
+    options:
+      a: "One entry for GitHub Actions, weekly, with a seven-day cooldown, which leaves the pin of the .github repo alone; no entry for npm"
+      b: "The same, and an npm entry for the lockfile of the OpenSpec CLI"
+    cons:
+      b: "The CLI version moves by hand in every repo of the org together with the generated skills, so an npm entry could only propose a bump that must be refused; Dependabot alerts read the lockfile without an entry"
+    recommended: "a"
+    reason: "The October list asks for the file, the actions are the only pins that Dependabot can move on its own, and the cooldown is the rule that the scanner checks."
+    predicted_answer: null
+    predicted_outcome: "A file .github/dependabot.yml with one entry"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:21:55Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q8"
+    type: "decision"
+    phase: "idea"
+    scope: "product"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q1"
+    replaces: null
+    asked: "2026-12-12T15:21:56Z"
+    question: "What does the change leave as it is?"
+    options:
+      a: "The Node major of the build job (24, no exact version), the two low findings of the stricter levels, the rules of the main branch and the default workflow token"
+      b: "It also sets an exact Node version and adds a required check"
+    cons:
+      b: "The scanner reports no finding for the Node version and the October list does not hold it; a required check and the default token are settings of the owner on GitHub, not files of the repo"
+    recommended: "a"
+    reason: "The change fixes what the scanner reports and what the October list holds, and names the rest for the owner."
+    predicted_answer: null
+    predicted_outcome: "The report names the settings for the owner"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:21:56Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q9"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q3"
+    replaces: null
+    asked: "2026-12-12T15:22:47Z"
+    question: "How does the scanner reach the machine that runs it?"
+    options:
+      a: "As its official container image, pinned by tag and digest, run with no network through docker, as task ci:lint runs actionlint"
+    cons: null
+    recommended: "a"
+    reason: "The repo rule says that every build or QA tool is pinned by version and checksum or digest in a Docker image and that no tool runs on the host. The release file with a committed checksum, which the library change uses, would put a binary on the host."
+    predicted_answer: null
+    predicted_outcome: "No install task; the image is the install"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "rule"
+      rule: "openspec/config.yaml"
+      at: "2026-12-12T15:22:47Z"
+    thoughts: null
+    evidence: "evidence/01-scanner-run"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q10"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q2"
+    replaces: null
+    asked: "2026-12-12T15:22:47Z"
+    question: "Where in CI does the scan run?"
+    options:
+      a: "As steps of the build job of the Site workflow, right after the step that lints the workflows"
+      b: "As a job of its own"
+    cons:
+      b: "The main branch requires no check of this repo, so a job of its own would block nothing; the job that publishes the site waits only for the build job and the browser job"
+    recommended: "a"
+    reason: "A failed step in the build job stops the publish of the site, and the scan stands beside the other workflow lint. On a pull request it shows red in the one job that every reader looks at."
+    predicted_answer: null
+    predicted_outcome: "Two new steps in the build job"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:47Z"
+    thoughts: null
+    evidence: "evidence/04-outside-facts"
+    leads_to: "none"
+    doubt: "The main branch requires no check of this repo, so a red scan holds the publish of the site but does not block the merge button."
+    observed: null
+  - id: "q11"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T15:22:47Z"
+    question: "How is the OpenSpec CLI of a CI runner pinned with everything below it?"
+    options:
+      a: "A package.json with the exact version and its package-lock.json in the repo; the runner copies both to a temp folder and runs npm ci with no install scripts; a task writes the lockfile with npm in a Node image pinned by digest"
+      b: "The CLI lives in a Docker image of its own, and the OpenSpec check runs in that image, locally and in CI"
+      c: "The tarball of the CLI, fetched with curl and a checksum, as the browser image fetches its one npm package"
+    cons:
+      b: "Every local task check would then need Docker and an image build for a check that only reads Markdown, which is more than the finding asks for"
+      c: "The CLI has thirteen direct dependencies, so its tarball alone does not run"
+    recommended: "a"
+    reason: "The lockfile pins all 67 packages with their hashes, npm ci refuses a lockfile that does not match, and npm still never runs on a developer's host: only a CI runner and the lock task's container run it."
+    predicted_answer: null
+    predicted_outcome: "Two new files under .tasks/openspec/ and one new task"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:47Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: "The lockfile freezes the 66 packages below the CLI until a person runs the lock task; nothing proposes an update, and only Dependabot alerts watch them."
+    observed: null
+  - id: "q12"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-12T15:22:47Z"
+    question: "Test seam of the workflow scan: where do its checks go?"
+    options:
+      a: "Through task workflows:scan, on small trees that the test script builds in a temp folder, one per rule, and on the repository itself. Catches: that a dangerous trigger, an action by tag, an install outside a lockfile and a missing cooldown each fail the scan, that a clean tree passes, and that the repository has no finding. Misses: findings that only the scanner's online audits see"
+    cons: null
+    recommended: "a"
+    reason: "The task is what a person and CI run, and the repo proves each check on a failing case."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q13"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-12T15:22:47Z"
+    question: "Test seam of the workflow and config files: where do their checks go?"
+    options:
+      a: "Through the files as text, read by the same test script: the build job holds the two scan steps, the scanner and Node images are pinned by a digest, no scanner config file and no ignore comment exists. Catches: a removed step, a pin with no digest, a quiet exception. Misses: that GitHub runs the steps as written"
+    cons: null
+    recommended: "a"
+    reason: "These are facts of files that no scanner rule covers, and the repo has no YAML tool on the host beyond grep, awk and jq."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: "The checks of the workflow file read it as text with grep, so a step that is renamed or moved to another job can fail the test with no change of behaviour, or pass it from a comment."
+    observed: null
+  - id: "q14"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-12T15:22:47Z"
+    question: "Test seam of the OpenSpec CLI lockfile: where do its checks go?"
+    options:
+      a: "Through package.json and package-lock.json, read with jq by the same test script: the version is exact and equals the version that the Taskfile names, the lockfile names the same version, and every package of the lockfile has an integrity hash. Catches: a range, a lockfile out of step, a package with no hash. Misses: the install itself, which needs the network"
+    cons: null
+    recommended: "a"
+    reason: "The tests of the repo run with no network, and npm ci itself refuses a lockfile that does not match when CI runs it."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:47Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q15"
+    type: "decision"
+    phase: "idea"
+    scope: "architecture"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q10"
+    replaces: null
+    asked: "2026-12-12T15:22:48Z"
+    question: "Test seam of what GitHub runs: what proves it?"
+    options:
+      a: "Not proven by a test. The pull request of the change shows it once: the title check runs on the new trigger, the build job installs the CLI from the lockfile, and the two scan steps run"
+    cons: null
+    recommended: "a"
+    reason: "No workflow runs before its branch is pushed, and a pull request from a fork cannot be made from this repo."
+    predicted_answer: null
+    predicted_outcome: "none"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q16"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q9"
+    replaces: null
+    asked: "2026-12-12T15:22:48Z"
+    question: "Which tasks does the change add, and where do the pins stand?"
+    options:
+      a: "workflows:scan and workflows:scan:test, the names of the other repos of the road, and openspec:lock; the scanner image and the Node image stand once each, as vars at the top of the Taskfile"
+      b: "ci:scan and ci:scan:test, beside ci:lint"
+    cons:
+      b: "Each of the six repos would then name the same check differently, and a person who knows one repo would not find it in the next"
+    recommended: "a"
+    reason: "One name for one check across the repos. The pattern's third task, the install, has no place here, because the image is the install."
+    predicted_answer: null
+    predicted_outcome: "Three new tasks and two new vars in Taskfile.yml"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q17"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q12"
+    replaces: null
+    asked: "2026-12-12T15:22:48Z"
+    question: "Where do the small trees of the scanner tests live?"
+    options:
+      a: "Nowhere in the repo: the test script writes each tree into a temp folder at run time and scans it by its path"
+      b: "As committed folders under .tasks/, as the library change keeps its trees under testdata"
+    cons:
+      b: "The scanner reads a nested workflow tree whenever the scanned folder is not a git checkout, so a committed tree would fail the scan of an exported copy of the repo; a committed .github folder with a bad workflow also invites a reader to take it for a real one"
+    recommended: "a"
+    reason: "The test of the durable decisions check already builds its trees this way, and the build leaves the checkout clean."
+    predicted_answer: null
+    predicted_outcome: "One new script, .tasks/workflows-scan-test.sh, and no fixture folder"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:48Z"
+    thoughts: null
+    evidence: "evidence/02-fixed-tree"
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q18"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q16"
+    replaces: null
+    asked: "2026-12-12T15:22:48Z"
+    question: "Do task check and task ci run the scan?"
+    options:
+      a: "No: the scan and its tests are steps of their own in CI and tasks of their own locally, as task ci:lint is"
+      b: "Yes: task check runs both"
+    cons:
+      b: "task check is also the check before every commit, and it would then need Docker and an image pull for a commit that touches no workflow"
+    recommended: "a"
+    reason: "A workflow changes rarely, and the check before a commit stays as fast as it is."
+    predicted_answer: null
+    predicted_outcome: "task check and task check:commit are unchanged"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q19"
+    type: "decision"
+    phase: "idea"
+    scope: "program-design"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q11"
+    replaces: null
+    asked: "2026-12-12T15:22:48Z"
+    question: "Where does the CI runner install the CLI?"
+    options:
+      a: "In a folder under the runner's temp folder, outside the checkout, with that folder's bin folder added to the path"
+      b: "In place, under .tasks/openspec/node_modules"
+    cons:
+      b: "The step that checks that the build leaves the tree clean would see node_modules, and the repo rule says that node_modules is never committed, so an ignore line would be needed for a folder that should not exist"
+    recommended: "a"
+    reason: "The checkout stays as git wrote it."
+    predicted_answer: null
+    predicted_outcome: "The install step is four lines"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:48Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q20"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q5"
+    replaces: null
+    asked: "2026-12-12T15:22:49Z"
+    question: "How is the change cut into slices?"
+    options:
+      a: "Four slices: the scanner with its tests; the title check; the Dependabot file; the lockfile of the CLI, with the scan of the repository turned on"
+      b: "Two slices: the scanner, then every fix at once"
+    cons:
+      b: "One commit would then hold three unrelated edits, and a scan that is red for two findings at once does not show which edit closed which"
+    recommended: "a"
+    reason: "The first slice crosses every layer (the Taskfile, the test script, the workflow, the docs). Each later slice closes one finding or adds one file, and starts from a scan that is red for exactly what it fixes."
+    predicted_answer: null
+    predicted_outcome: "Four task sections"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:22:49Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null
+  - id: "q21"
+    type: "decision"
+    phase: "idea"
+    scope: "slices"
+    kind: "choice"
+    status: "settled"
+    opened_by: "q20"
+    replaces: null
+    asked: "2026-12-12T15:24:02Z"
+    question: "Which gates end each section?"
+    options:
+      a: "task check, task ci:lint and task workflows:scan:test in every section; the full site gate (task bundles:pull ci) once, in the last section"
+      b: "The full site gate in every section, as the letter of the tasks rule says"
+    cons:
+      b: "Four Docker builds of the site, each with a pull from the network, for commits that change no file that the build reads; the earlier change that only touched CI ended its sections with task check and task ci:lint"
+    recommended: "a"
+    reason: "No slice changes a file under site/, so the site that a section leaves is the site it found. The last section still proves the whole gate once, as CI will."
+    predicted_answer: null
+    predicted_outcome: "Each of the four sections names its gates"
+    answer:
+      choice: "a"
+      text: null
+      why: null
+      by: "agent"
+      rule: null
+      at: "2026-12-12T15:24:02Z"
+    thoughts: null
+    evidence: null
+    leads_to: "none"
+    doubt: null
+    observed: null

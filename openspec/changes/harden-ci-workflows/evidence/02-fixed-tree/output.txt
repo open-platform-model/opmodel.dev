@@ -1,0 +1,51 @@
+== 1. today's tree
+    error[dangerous-triggers]: use of fundamentally insecure workflow trigger
+    help[adhoc-packages]: ad-hoc installation of packages
+    4 findings (2 suppressed): 0 informational, 1 low, 0 medium, 1 high
+    exit 14
+== 2. the lockfile of the OpenSpec CLI, written by npm in the pinned Node image
+    packages in the lockfile: 67
+    lockfileVersion: 3
+    packages with an install script: 0
+    packages with no integrity hash: 0
+== 3. npm ci from that lockfile, outside the tree, then the CLI runs
+    openspec --version: 2.1.1
+== 4. npm ci refuses a lockfile that does not match package.json
+    exit 1: npm error code EUSAGE
+== 5. the tree with the proposed edits
+    No findings to report. Good job! (2 suppressed)
+    exit 0
+== 6. fixture trees, each scanned by its own path
+  dangerous-trigger
+    error[dangerous-triggers]: use of fundamentally insecure workflow trigger
+    2 findings (1 suppressed): 0 informational, 0 low, 0 medium, 1 high
+    exit 14
+  action-by-tag
+    error[unpinned-uses]: unpinned action reference
+    2 findings (1 suppressed): 0 informational, 0 low, 0 medium, 1 high
+    exit 14
+  package-outside-lockfile
+    help[adhoc-packages]: ad-hoc installation of packages
+    2 findings (1 suppressed): 0 informational, 1 low, 0 medium, 0 high
+    exit 12
+  package-from-lockfile
+    No findings to report. Good job! (1 suppressed)
+    exit 0
+  dependabot-no-cooldown
+    warning[dependabot-cooldown]: insufficient cooldown in Dependabot updates
+    1 findings (1 safe fixes): 0 informational, 0 low, 1 medium, 0 high
+    exit 13
+  clean
+    No findings to report. Good job! (1 suppressed)
+    exit 0
+== 7. a workflow tree nested under the root: read in a plain folder, not read in a git checkout
+  a plain folder
+    error[dangerous-triggers]: use of fundamentally insecure workflow trigger
+    4 findings (3 suppressed): 0 informational, 0 low, 0 medium, 1 high
+    exit 14
+  the same folder after git init
+    No findings to report. Good job! (2 suppressed)
+    exit 0
+  the same folder with a .git file, as a linked worktree has
+    No findings to report. Good job! (2 suppressed)
+    exit 0

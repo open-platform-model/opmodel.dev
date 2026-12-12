@@ -1,0 +1,1 @@
+{"url": "https://api.deps.dev/v3/projects/github.com%2Fzizmorcore%2Fzizmor", "request": null, "status": 200, "body": "{\"projectKey\":{\"id\":\"github.com/zizmorcore/zizmor\"}, \"openIssuesCount\":181, \"starsCount\":7268, \"forksCount\":300, \"license\":\"MIT\", \"description\":\"Static analysis for GitHub Actions (and more)\", \"homepage\":\"http://docs.zizmor.sh/\"}"}

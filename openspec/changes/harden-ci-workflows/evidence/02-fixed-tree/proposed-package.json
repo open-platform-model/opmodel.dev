@@ -1,0 +1,9 @@
+{
+  "name": "opmodel-dev-openspec-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The OpenSpec CLI that a CI runner installs. The lockfile pins every package below it.",
+  "dependencies": {
+    "@fission-ai/openspec": "2.1.1"
+  }
+}
