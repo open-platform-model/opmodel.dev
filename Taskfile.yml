@@ -190,7 +190,7 @@ tasks:
   # The gate for the workflows and the Dependabot file: any finding of the
   # scanner at its default level fails. Read-only, no network, as the calling
   # user. DIR scans another absolute folder (the scanner tests use it);
-  # extra flags pass through: task workflows:scan -- --format plain
+  # extra flags pass through: task workflows:scan -- --format json
   # The repo has no scanner config and no ignore comment; the tests refuse both.
   workflows:scan:
     desc: Scan the workflows and the Dependabot file with zizmor, in a pinned image; any finding fails

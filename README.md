@@ -35,7 +35,7 @@ There is one version, `v1.0` (beta): the docs bundles of the newest cli `1.0` re
 - Docker
 - [Task](https://taskfile.dev/)
 - git
-- jq, for the host steps (the site-owned pages' dates, the two-version test)
+- jq, for the host steps (the site-owned pages' dates, the two-version test, the scanner tests)
 - The OpenSpec CLI, for `task check`
 - Go, for `task cite-lint` only
 
@@ -120,7 +120,7 @@ The `Site` workflow (`.github/workflows/site.yml`) builds and tests the site on 
 |---|---|
 | Lint the workflows | `task ci:lint`: actionlint, with its bundled shellcheck, from a digest-pinned image (`task ci:lint -- -verbose` names each file) |
 | Workflow scanner tests | `task workflows:scan:test`: proves `task workflows:scan` on six small trees in a temp folder, and checks the files that no scanner rule covers (needs Docker and jq) |
-| Scan the workflows | `task workflows:scan`: zizmor over `.github/`, offline, from a digest-pinned image; any finding fails the job (`task workflows:scan -- --format plain` for another output) |
+| Scan the workflows | `task workflows:scan`: zizmor over `.github/`, offline, from a digest-pinned image; any finding fails the job (`task workflows:scan -- --format json` for another output) |
 | Pull the docs bundles | `task bundles:pull`: anonymous, no token; the `browser` job waits for `build` and pulls its lock frozen: `OPM_BUNDLES_FROZEN=<lock> task bundles:pull` |
 | Check, build and test the site | `task ci`: `check` (`openspec:check`, with the Durable decisions check), `image`, `build`, `test:site` |
 | The build leaves the tree clean | `task ci`, then `git status --porcelain` |

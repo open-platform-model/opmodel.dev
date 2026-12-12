@@ -4,7 +4,7 @@ set -euo pipefail
 # workflows-scan-test.sh: test `task workflows:scan` on small trees, and check the facts of the
 # workflow and config files that no scanner rule covers. Each scan case builds one tree in a temp
 # folder and states whether the scan must pass or fail, and which audit it must name. The checkout
-# is only read. Needs Docker, Task and the pinned scanner image.
+# is only read. Needs Docker, Task, jq and the pinned scanner image.
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
@@ -42,7 +42,7 @@ scan_case() {
   fi
 }
 
-# file_case <name> <exit status of the check: 0 holds>
+# file_case <name> <exit status of the check: 0 holds> <message of the FAIL line>
 file_case() {
   n=$((n + 1))
   if [ "$2" != 0 ]; then fail "$1" "$3"; fi
