@@ -1,0 +1,24 @@
+ INFO zizmor: 🌈 zizmor v1.33.1
+ INFO audit: zizmor: 🌈 completed ./.github/workflows/pr-title.yml
+ INFO audit: zizmor: 🌈 completed ./.github/workflows/site.yml
+error[dangerous-triggers]: use of fundamentally insecure workflow trigger
+  --> ./.github/workflows/pr-title.yml:16:3
+   |
+16 |   pull_request_target:
+   |   ^^^^^^^^^^^^^^^^^^^ pull_request_target is almost always used insecurely
+   |
+   = note: audit confidence → Medium
+   = help: audit documentation → https://docs.zizmor.sh/audits/#dangerous-triggers
+
+help[adhoc-packages]: ad-hoc installation of packages
+  --> ./.github/workflows/site.yml:94:14
+   |
+94 |         run: npm install -g --ignore-scripts @fission-ai/openspec@2.1.1
+   |         ---  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ installs a package outside of a lockfile
+   |         |
+   |         this step
+   |
+   = note: audit confidence → High
+   = help: audit documentation → https://docs.zizmor.sh/audits/#adhoc-packages
+
+4 findings (2 suppressed): 0 informational, 1 low, 0 medium, 1 high

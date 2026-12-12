@@ -8,12 +8,14 @@ name: PR Title
 # Conventional Commit with this repo's types, keeping main's history in the
 # shape the commits are written in. (Same guard as cli and library.)
 #
-# pull_request_target runs the workflow as it is on main, so a change to this
-# file first applies to the pull request after it merges. It checks out no
-# pull request code, so the third-party action has nothing of the PR to run.
+# The job runs on pull_request: it needs no secret and no write scope, and a
+# pull request from a fork still gets a read-only token, which is all the
+# action needs (one read call). The workflow file then comes from the pull
+# request's merge commit, so an edit of this file applies to the pull request
+# that makes it.
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited

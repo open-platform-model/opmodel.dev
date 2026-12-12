@@ -91,10 +91,22 @@ jobs:
         with:
           version: 3.54.0
       - name: Install openspec
-        run: npm install -g --ignore-scripts @fission-ai/openspec@2.1.1
+        # npm ci installs exactly the packages of the lockfile, checks each
+        # against its hash, and refuses to install when the lockfile and
+        # package.json disagree. It installs outside the checkout, so that no
+        # node_modules stands in the tree.
+        run: |
+          mkdir -p "$RUNNER_TEMP/openspec"
+          cp .tasks/openspec/package.json .tasks/openspec/package-lock.json "$RUNNER_TEMP/openspec/"
+          npm ci --ignore-scripts --prefix "$RUNNER_TEMP/openspec"
+          echo "$RUNNER_TEMP/openspec/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Lint the workflows
         run: task ci:lint
+      - name: Workflow scanner tests
+        run: task workflows:scan:test
+      - name: Scan the workflows
+        run: task workflows:scan
       - name: Pull the docs bundles
         # Every signed docs bundle of site/bundles.cue (the site versions'
         # docs projects, the Catalogs tab, the Enhancements section): opm-docs
