@@ -141,16 +141,19 @@ fi
 file_case "The Dependabot entry" "$db" "dependabot.yml lacks the one github-actions entry with default-days 7 and the ignore of open-platform-model/.github*"
 
 # The CLI version is exact: package.json names one dependency, @fission-ai/openspec, at a plain
-# version with no range sign, equal to the version that the message of openspec:check names.
+# version with no range sign, equal to the version that the message of openspec:check names and to
+# the version that the "Pins" bullet of README.md names ("openspec CLI to <version>").
 pkg="$root/.tasks/openspec/package.json"
 lock="$root/.tasks/openspec/package-lock.json"
 ver=0
 want_ver="$(jq -r '.dependencies["@fission-ai/openspec"] // ""' "$pkg" 2>/dev/null || true)"
-msg_ver="$(grep -E 'install the OpenSpec CLI [0-9]' "$root/Taskfile.yml" | sed -E 's/.*OpenSpec CLI ([0-9][0-9A-Za-z.+-]*).*/\1/' | head -n 1)"
+msg_ver="$(grep -E 'install the OpenSpec CLI [0-9]' "$root/Taskfile.yml" | sed -E 's/.*OpenSpec CLI ([0-9][0-9A-Za-z.+-]*).*/\1/' | head -n 1 || true)"
+readme_ver="$(grep -Eo 'openspec CLI to [0-9][0-9A-Za-z.+-]*' "$root/README.md" 2>/dev/null | head -n 1 | sed -E 's/^openspec CLI to //' | sed -E 's/\.$//' || true)"
 [ "$(jq -r '.dependencies | length' "$pkg" 2>/dev/null || echo 0)" = 1 ] || ver=1
 printf '%s\n' "$want_ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$' || ver=1
 [ -n "$msg_ver" ] && [ "$want_ver" = "$msg_ver" ] || ver=1
-file_case "The CLI version is exact" "$ver" "package.json does not name @fission-ai/openspec alone at a plain version equal to the version in the message of openspec:check"
+[ -n "$readme_ver" ] && [ "$want_ver" = "$readme_ver" ] || ver=1
+file_case "The CLI version is exact" "$ver" "package.json does not name @fission-ai/openspec alone at a plain version equal to the version in the message of openspec:check and to the version that README.md names after \"openspec CLI to\""
 
 # The lockfile is in step: the same version for the root dependency and for the installed package.
 ls=0
