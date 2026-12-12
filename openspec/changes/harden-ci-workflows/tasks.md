@@ -22,10 +22,10 @@ changes, so `task qa` does not apply. Docker is needed for every gate but `task 
 
 ## 3. Dependabot proposes action updates after seven days
 
-- [ ] 3.1 In `.tasks/workflows-scan-test.sh`, add the file case of the Dependabot entry, as the table of `design.md` gives it to S3. Verify: `task workflows:scan:test` names the case.
-- [ ] 3.2 Add `.github/dependabot.yml` as the section "The Dependabot file" of `design.md` shows. Verify: `task workflows:scan` on the repository names no finding in `dependabot.yml`, and still fails only for `adhoc-packages`.
-- [ ] 3.3 Land the durable decision of the Dependabot file: in the "Pins" bullet of `README.md` ("CI"), say that Dependabot proposes action updates weekly after a cooldown of seven days, and that it leaves the `.github` pin (moved by hand with `CITE_LINT_REF`) and npm alone. Verify: `task check` is green.
-- [ ] 3.4 Run the gates of the section. Verify: all green.
+- [x] 3.1 In `.tasks/workflows-scan-test.sh`, add the file case of the Dependabot entry, as the table of `design.md` gives it to S3. Verify: `task workflows:scan:test` names the case.
+- [x] 3.2 Add `.github/dependabot.yml` as the section "The Dependabot file" of `design.md` shows. Verify: `task workflows:scan` on the repository names no finding in `dependabot.yml`, and still fails only for `adhoc-packages`.
+- [x] 3.3 Land the durable decision of the Dependabot file: in the "Pins" bullet of `README.md` ("CI"), say that Dependabot proposes action updates weekly after a cooldown of seven days, and that it leaves the `.github` pin (moved by hand with `CITE_LINT_REF`) and npm alone. Verify: `task check` is green.
+- [x] 3.4 Run the gates of the section. Verify: all green.
 
 ## 4. The OpenSpec CLI comes from a lockfile, and CI scans the repository
 

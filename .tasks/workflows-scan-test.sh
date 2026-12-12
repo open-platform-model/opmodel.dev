@@ -125,6 +125,21 @@ printf '%s\n' "$code" | grep -Eq '^permissions:[[:space:]]*$' &&
 if printf '%s\n' "$code" | grep -q 'pull_request_target'; then pt=1; fi
 file_case "The title check trigger" "$pt" "pr-title.yml lacks the pull_request trigger with its four types, the pull-requests: read grant, or sets pull_request_target"
 
+# The Dependabot entry: exactly one package-ecosystem, github-actions, with a cooldown of seven
+# days, and the .github repo's workflow pin ignored.
+db=0
+dep="$root/.github/dependabot.yml"
+if [ ! -f "$dep" ]; then
+  db=1
+else
+  dcode="$(grep -v '^[[:space:]]*#' "$dep" || true)"
+  [ "$(printf '%s\n' "$dcode" | grep -c 'package-ecosystem:')" = 1 ] || db=1
+  printf '%s\n' "$dcode" | grep -Eq '^[[:space:]]*-[[:space:]]+package-ecosystem:[[:space:]]+"?github-actions"?[[:space:]]*$' || db=1
+  printf '%s\n' "$dcode" | grep -Eq '^[[:space:]]+default-days:[[:space:]]+7[[:space:]]*$' || db=1
+  printf '%s\n' "$dcode" | grep -Eq '^[[:space:]]*-[[:space:]]+dependency-name:[[:space:]]+"?open-platform-model/\.github\*"?[[:space:]]*$' || db=1
+fi
+file_case "The Dependabot entry" "$db" "dependabot.yml lacks the one github-actions entry with default-days 7 and the ignore of open-platform-model/.github*"
+
 if [ "$bad" = 0 ]; then
   echo "OK: workflows-scan-test.sh passes its $n cases."
 fi
