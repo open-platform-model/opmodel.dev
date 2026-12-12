@@ -140,6 +140,46 @@ else
 fi
 file_case "The Dependabot entry" "$db" "dependabot.yml lacks the one github-actions entry with default-days 7 and the ignore of open-platform-model/.github*"
 
+# The CLI version is exact: package.json names one dependency, @fission-ai/openspec, at a plain
+# version with no range sign, equal to the version that the message of openspec:check names.
+pkg="$root/.tasks/openspec/package.json"
+lock="$root/.tasks/openspec/package-lock.json"
+ver=0
+want_ver="$(jq -r '.dependencies["@fission-ai/openspec"] // ""' "$pkg" 2>/dev/null || true)"
+msg_ver="$(grep -E 'install the OpenSpec CLI [0-9]' "$root/Taskfile.yml" | sed -E 's/.*OpenSpec CLI ([0-9][0-9A-Za-z.+-]*).*/\1/' | head -n 1)"
+[ "$(jq -r '.dependencies | length' "$pkg" 2>/dev/null || echo 0)" = 1 ] || ver=1
+printf '%s\n' "$want_ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$' || ver=1
+[ -n "$msg_ver" ] && [ "$want_ver" = "$msg_ver" ] || ver=1
+file_case "The CLI version is exact" "$ver" "package.json does not name @fission-ai/openspec alone at a plain version equal to the version in the message of openspec:check"
+
+# The lockfile is in step: the same version for the root dependency and for the installed package.
+ls=0
+[ "$(jq -r '.packages[""].dependencies["@fission-ai/openspec"] // ""' "$lock" 2>/dev/null || true)" = "$want_ver" ] || ls=1
+[ "$(jq -r '.packages["node_modules/@fission-ai/openspec"].version // ""' "$lock" 2>/dev/null || true)" = "$want_ver" ] || ls=1
+[ -n "$want_ver" ] || ls=1
+file_case "The lockfile is in step" "$ls" "package-lock.json names another version than package.json for the root dependency or for node_modules/@fission-ai/openspec"
+
+# Every package has a hash: every entry of packages but the root has integrity.
+hs=0
+[ "$(jq -r '[.packages | to_entries[] | select(.key != "" and (.value.integrity // "") == "")] | length' "$lock" 2>/dev/null || echo 1)" = 0 ] || hs=1
+[ "$(jq -r '.packages | length' "$lock" 2>/dev/null || echo 0)" -gt 1 ] || hs=1
+file_case "Every package has a hash" "$hs" "an entry of package-lock.json other than the root has no integrity"
+
+# CI installs from the lockfile: npm ci --ignore-scripts, and no npm install, in a non-comment line.
+site="$root/.github/workflows/site.yml"
+scode="$(grep -v '^[[:space:]]*#' "$site" || true)"
+li=0
+printf '%s\n' "$scode" | grep -q 'npm ci --ignore-scripts' || li=1
+if printf '%s\n' "$scode" | grep -q 'npm install'; then li=1; fi
+file_case "CI installs from the lockfile" "$li" "site.yml lacks npm ci --ignore-scripts or holds npm install"
+
+# CI scans the repository: a step that runs task workflows:scan, after the step of the scanner tests.
+sc=0
+t_line="$(grep -En '^[[:space:]]*run:[[:space:]]+task workflows:scan:test[[:space:]]*$' "$site" | head -n 1 | cut -d: -f1 || true)"
+s_line="$(grep -En '^[[:space:]]*run:[[:space:]]+task workflows:scan[[:space:]]*$' "$site" | head -n 1 | cut -d: -f1 || true)"
+if [ -z "$t_line" ] || [ -z "$s_line" ] || [ "$s_line" -le "$t_line" ]; then sc=1; fi
+file_case "CI scans the repository" "$sc" "site.yml has no step that runs task workflows:scan after the step of the scanner tests"
+
 if [ "$bad" = 0 ]; then
   echo "OK: workflows-scan-test.sh passes its $n cases."
 fi

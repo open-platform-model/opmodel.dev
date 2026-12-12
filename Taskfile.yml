@@ -6,6 +6,8 @@ vars:
   CITE_LINT_REF: e0335b2ec44e659c0191bc3523d79d17f26f8e7d
   # The workflow scanner (zizmor), by tag and index digest. Bump both together.
   ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+  # The Node image that writes the lockfile of the OpenSpec CLI; the Node major of the build job.
+  NODE_IMAGE: node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 tasks:
   default:
@@ -225,8 +227,18 @@ tasks:
     cmds:
       - go run github.com/open-platform-model/enhancements/tools/enh@{{.CITE_LINT_REF}} cite-lint --root .
 
+  # Writes the lockfile of the OpenSpec CLI with npm in the pinned Node image,
+  # never with npm on the host. A bump of the CLI is: the version in
+  # .tasks/openspec/package.json, in the message of openspec:check and in
+  # README.md, then this task. The scanner tests fail while the places differ.
+  openspec:lock:
+    desc: Rewrite .tasks/openspec/package-lock.json with npm in a pinned Node image (network)
+    cmds:
+      - docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "{{.ROOT_DIR}}/.tasks/openspec:/work" --workdir /work {{.NODE_IMAGE}} npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
   # No openspec:install task: this repo runs no npm on the host. The CLI is
-  # installed outside the repo, and a CI runner installs its own pinned copy.
+  # installed outside the repo, and a CI runner installs its own copy with
+  # npm ci from .tasks/openspec/package-lock.json (written by openspec:lock).
   # The second and third commands check the Durable decisions section of every
   # active change (each names a target and the root files it names exist) and
   # test that check. CI runs them through task ci, which calls task check.

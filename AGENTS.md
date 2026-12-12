@@ -24,7 +24,8 @@ The public documentation site for Open Platform Model, at opmodel.dev. A Hugo si
 ```text
 openspec/              OpenSpec workspace (docs-site-change schema, no specs)
 references/            detail files, one topic each
-.tasks/                the durable-decisions check and its test
+.tasks/                the durable-decisions check and its test, the workflow scan test
+.tasks/openspec/       package.json and the lockfile of the OpenSpec CLI
 site/                  the site; its root holds the build image, the trust policy and the version list
 site/config/           Hugo config per environment
 site/content/          site-owned pages: landing and section overviews
@@ -57,6 +58,7 @@ site/data/             build data, generated and gitignored
 | `task ci:lint` | Lint the workflows with actionlint | Changing a workflow |
 | `task workflows:scan` | Scan the workflows and the Dependabot file with zizmor in a pinned image, no network; any finding fails (`DIR=<absolute folder>` scans another folder) | Changing a workflow or `dependabot.yml`; not in `check` or `ci` |
 | `task workflows:scan:test` | Prove the scan on six small trees and check the workflow and config files (Docker and jq) | Changing the scan, a workflow or `dependabot.yml` |
+| `task openspec:lock` | Rewrite `.tasks/openspec/package-lock.json` with npm in a pinned Node image (network); never run npm on the host | Bumping the OpenSpec CLI, after its version changes in `package.json`, the `openspec:check` message and `README.md` |
 | `task image`, `task qa:image` | Build an image whose hash tag is missing (network) | First run, or a Dockerfile change |
 | `task brand:favicons`, `task brand:og` | Regenerate the committed brand rasters | Changing the marks or the site title |
 | `task cite-lint` | The enhancement comment rule (network, host Go) | Not in `check` or `ci`; run on request |
