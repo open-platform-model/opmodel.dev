@@ -47,7 +47,7 @@ RUN wget -q "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}
 # check scripts under scripts/, and test-site.sh); it is pinned to the
 # Alpine 3.24 package, so a newer one fails the image build too.
 FROM ${ALPINE}
-RUN apk add --no-cache git busybox-extras=1.37.0-r31 jq=1.8.2-r0 \
+RUN apk add --no-cache git busybox-extras=1.37.0-r32 jq=1.8.2-r0 \
  && git config --system --add safe.directory '*'
 COPY --from=fetch /dl/hugo /dl/pagefind /dl/opm-docs /usr/local/bin/
 ENTRYPOINT ["hugo"]
