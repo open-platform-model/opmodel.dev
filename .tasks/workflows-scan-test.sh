@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# workflows-scan-test.sh: test `task workflows:scan` on small trees, and check the facts of the
+# workflow and config files that no scanner rule covers. Each scan case builds one tree in a temp
+# folder and states whether the scan must pass or fail, and which audit it must name. The checkout
+# is only read. Needs Docker, Task and the pinned scanner image.
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+n=0
+bad=0
+
+fail() {
+  echo "workflows-scan-test: FAIL $1: $2" >&2
+  bad=1
+}
+
+# A full commit SHA for an action pin; the scan reads no network, so any 40 hex digits do.
+sha=0123456789abcdef0123456789abcdef01234567
+
+# scan_case <name> <pass|fail> <audit or ""> <file under the tree> <file text>
+# Builds one tree holding one file, scans it, and checks the result and the audit name.
+scan_case() {
+  local name="$1" want="$2" audit="$3" file="$4" text="$5" dir="$tmp/case$n"
+  n=$((n + 1))
+  mkdir -p "$dir/$(dirname "$file")"
+  printf '%s\n' "$text" > "$dir/$file"
+  local got=0 out
+  out="$(cd "$root" && task workflows:scan DIR="$dir" 2>&1)" || got=$?
+  if [ "$want" = pass ]; then
+    if [ "$got" != 0 ]; then
+      fail "$name" "want a pass, the scan failed (exit $got)"
+      printf '%s\n' "$out" >&2
+    fi
+  elif [ "$got" = 0 ]; then
+    fail "$name" "want a failure naming $audit, the scan passed"
+  elif ! printf '%s\n' "$out" | grep -q "$audit"; then
+    fail "$name" "the scan failed but its output does not name $audit"
+    printf '%s\n' "$out" >&2
+  fi
+}
+
+# file_case <name> <exit status of the check: 0 holds>
+file_case() {
+  n=$((n + 1))
+  if [ "$2" != 0 ]; then fail "$1" "$3"; fi
+}
+
+workflow() { # workflow <on-block> <steps>
+  printf 'name: t\non:\n%s\npermissions: {}\njobs:\n  j:\n    runs-on: ubuntu-latest\n    permissions: {}\n    steps:\n%s' "$1" "$2"
+}
+
+push_on='  push:'
+checkout_sha="      - uses: actions/checkout@$sha # v7
+        with:
+          persist-credentials: false"
+
+scan_case "A dangerous trigger" fail dangerous-triggers .github/workflows/t.yml \
+  "$(workflow '  pull_request_target:' "$checkout_sha")"
+scan_case "An action by tag" fail unpinned-uses .github/workflows/t.yml \
+  "$(workflow "$push_on" '      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false')"
+scan_case "An install outside a lockfile" fail adhoc-packages .github/workflows/t.yml \
+  "$(workflow "$push_on" '      - run: npm install -g --ignore-scripts left-pad@1.3.0')"
+scan_case "An install from a lockfile" pass "" .github/workflows/t.yml \
+  "$(workflow "$push_on" '      - run: npm ci --ignore-scripts --prefix "$RUNNER_TEMP/openspec"')"
+scan_case "A Dependabot entry with no cooldown" fail dependabot-cooldown .github/dependabot.yml \
+  'version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"'
+scan_case "A clean tree" pass "" .github/workflows/t.yml \
+  "$(workflow "$push_on" "$checkout_sha")"
+
+# No scanner config: an exception is a new config file, made with the case changed.
+cfg=0
+for f in zizmor.yml zizmor.yaml .github/zizmor.yml .github/zizmor.yaml; do
+  if [ -e "$root/$f" ]; then cfg=1; fi
+done
+file_case "No scanner config" "$cfg" "the repo holds a scanner config file"
+
+# No ignore comment under .github/.
+ign=0
+if [ -d "$root/.github" ] && grep -rq 'zizmor: ignore' "$root/.github"; then ign=1; fi
+file_case "No ignore comment" "$ign" "a file under .github/ holds a zizmor ignore comment"
+
+# The images are pinned: each of ZIZMOR_IMAGE and NODE_IMAGE that exists ends with a digest.
+pin=0
+for v in ZIZMOR_IMAGE NODE_IMAGE; do
+  while IFS= read -r line; do
+    if ! printf '%s\n' "$line" | grep -Eq '@sha256:[0-9a-f]{64}[[:space:]]*$'; then pin=1; fi
+  done < <(grep -E "^[[:space:]]*$v:" "$root/Taskfile.yml" || true)
+done
+if ! grep -Eq '^[[:space:]]*ZIZMOR_IMAGE:' "$root/Taskfile.yml"; then pin=1; fi
+file_case "The images are pinned" "$pin" "an image var of Taskfile.yml does not end with @sha256: and 64 hex digits"
+
+# CI runs the scanner tests.
+ci=0
+grep -Eq '^[[:space:]]*run:[[:space:]]+task workflows:scan:test[[:space:]]*$' "$root/.github/workflows/site.yml" || ci=1
+file_case "CI runs the scanner tests" "$ci" "site.yml has no step that runs task workflows:scan:test"
+
+if [ "$bad" = 0 ]; then
+  echo "OK: workflows-scan-test.sh passes its $n cases."
+fi
+exit "$bad"

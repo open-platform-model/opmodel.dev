@@ -55,6 +55,8 @@ site/data/             build data, generated and gitignored
 | `task check` | OpenSpec validation and the durable-decisions check | Before a PR |
 | `task check:commit` | The same OpenSpec check; the repo has no code to format, vet or lint | Before every commit except a tests commit |
 | `task ci:lint` | Lint the workflows with actionlint | Changing a workflow |
+| `task workflows:scan` | Scan the workflows and the Dependabot file with zizmor in a pinned image, no network; any finding fails (`DIR=<absolute folder>` scans another folder) | Changing a workflow or `dependabot.yml`; not in `check` or `ci` |
+| `task workflows:scan:test` | Prove the scan on six small trees and check the workflow and config files (Docker and jq) | Changing the scan, a workflow or `dependabot.yml` |
 | `task image`, `task qa:image` | Build an image whose hash tag is missing (network) | First run, or a Dockerfile change |
 | `task brand:favicons`, `task brand:og` | Regenerate the committed brand rasters | Changing the marks or the site title |
 | `task cite-lint` | The enhancement comment rule (network, host Go) | Not in `check` or `ci`; run on request |

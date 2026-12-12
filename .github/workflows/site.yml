@@ -95,6 +95,8 @@ jobs:
 
       - name: Lint the workflows
         run: task ci:lint
+      - name: Workflow scanner tests
+        run: task workflows:scan:test
       - name: Pull the docs bundles
         # Every signed docs bundle of site/bundles.cue (the site versions'
         # docs projects, the Catalogs tab, the Enhancements section): opm-docs

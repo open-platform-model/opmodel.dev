@@ -4,6 +4,8 @@ vars:
   # The commit of open-platform-model/enhancements that holds the enh tool; the
   # enh-ref default of the .github cite-lint.yml that site.yml calls.
   CITE_LINT_REF: e0335b2ec44e659c0191bc3523d79d17f26f8e7d
+  # The workflow scanner (zizmor), by tag and index digest. Bump both together.
+  ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
 
 tasks:
   default:
@@ -182,6 +184,25 @@ tasks:
       ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
     cmds:
       - docker run --rm --network none --user "$(id -u):$(id -g)" --volume "{{.ROOT_DIR}}:/repo:ro" --workdir /repo {{.ACTIONLINT_IMAGE}} -color {{.CLI_ARGS}}
+
+  # The gate for the workflows and the Dependabot file: any finding of the
+  # scanner at its default level fails. Read-only, no network, as the calling
+  # user. DIR scans another absolute folder (the scanner tests use it);
+  # extra flags pass through: task workflows:scan -- --format plain
+  # The repo has no scanner config and no ignore comment; the tests refuse both.
+  workflows:scan:
+    desc: Scan the workflows and the Dependabot file with zizmor, in a pinned image; any finding fails
+    vars:
+      DIR: '{{.DIR | default .ROOT_DIR}}'
+    cmds:
+      - docker run --rm --network none --user "$(id -u):$(id -g)" --volume "{{.DIR}}:/repo:ro" --workdir /repo {{.ZIZMOR_IMAGE}} --offline --no-progress {{.CLI_ARGS}} .
+
+  # Proves the scan on failing cases and checks the facts of the workflow and
+  # Dependabot files that no scanner rule covers. Needs Docker and jq.
+  workflows:scan:test:
+    desc: Prove the workflow scan on failing cases, and check the workflow, Dependabot and lockfile facts that no scanner rule covers
+    cmds:
+      - bash .tasks/workflows-scan-test.sh
 
   # site/.versions/ is the retired resolver's output (retire-git-pipeline):
   # cleaned for one release cycle so old checkouts lose it; remove it after.
