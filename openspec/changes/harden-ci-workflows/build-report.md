@@ -217,3 +217,68 @@ Check command: `task check:commit`, exit 0 before the commit of the round
 ### Answers
 
 None. The round put no question to the owner, so it holds no record line.
+
+## Fix round
+
+The second round, for text only. The verify pass after the first round held one finding, about a
+sentence of a doc. The method gives one round to a verify run, so the finding went to the owner.
+
+The owner's answer, given on 2026-12-12 in the Plannotator Inbox for all seven changes of the
+release work: a second fix round is allowed without a question when all that is left is wrong text
+("Yes, in all seven changes"). It allows one more round, once, and a finding about behaviour, a
+test or a past commit still stops for the owner. This round rests on that answer. It changed
+sentences of docs and comments only: no command, no key and no line of code that runs.
+
+### Finding of the second pass
+
+- Docs check: the row "Scan the workflows" of the CI step table in `README.md` gave
+  `task workflows:scan -- --format plain` "for another output". That was false: `plain` is the
+  default format of the scanner, so the flag changed nothing.
+
+Route: fix. Outcome: the row now names `--format json`. The comment above `workflows:scan` in
+`Taskfile.yml` held the same example and now names the same format. A run of
+`task workflows:scan -- --format json` exits 0 and prints `[]`, the empty list of findings as
+JSON.
+
+### Leads that the round also corrected
+
+The session that leads the release work asked for three leads of the passes to be corrected in
+this round, because each is a plain error of fact in a text:
+
+- The header comment of `.tasks/workflows-scan-test.sh` now names jq beside Docker, Task and the
+  scanner image.
+- The comment above `file_case` in that script now names its third argument, the message of the
+  `FAIL` line.
+- The jq line of the prerequisites in `README.md` now names the scanner tests beside the dates and
+  the two-version test.
+
+The other leads stay as the first round's section lists them, and the second pass added these:
+
+- The script holds the search text of the scanner tests step twice, beside the three reads without
+  comment lines.
+- `references/build-environment.md` says that the two built images are the only toolchain. The
+  scanner image and the Node image stand beside them now. The sentence was not true before the
+  change either (actionlint).
+- The code commits of the branch have no scope. The two rules on a scope read differently for a
+  change that touches the workflows, the Taskfile and the docs together, and the reviewer judged it
+  no breach.
+- The root name in the lockfile is `work`, the mount folder of the lock task.
+
+### Commit of the round
+
+- `5ccb7a4` ci: correct the scan example and the jq notes of the workflow scan
+
+Before the commit: `task workflows:scan:test` passes with 17 cases, `task workflows:scan` and
+`task ci:lint` exit 0. The writer found no further place of the five texts in the docs and the
+diff.
+
+### Rules and commands
+
+Project rules: i2c.yaml repo.rules.commit, repo.rules.release, AGENTS.md ## Text rules
+
+Check command: `task check:commit`, exit 0 before the commit of the round
+
+### Answers
+
+No record line: the owner's answer above is about the round itself, and names no commit and no
+failure of the default branch.
