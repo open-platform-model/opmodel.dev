@@ -280,5 +280,27 @@ Check command: `task check:commit`, exit 0 before the commit of the round
 
 ### Answers
 
-No record line: the owner's answer above is about the round itself, and names no commit and no
-failure of the default branch.
+The owner's answer on the text-only round, named at the head of this section, is about the round
+itself: it names no commit and no failure of the default branch, so it has no record line.
+
+The verify pass after this round had a clean docs check, no unasked work, and no critical issue or
+warning of the comparison with the design. It held one finding, about past commits: the six code
+commits of the branch have the type `ci` and no scope, where the commit rules ask for a scope
+unless the change spans the whole repo. The reviewer read it as a breach for the two commits of
+the fix rounds at least, and as a judgement call for the four slice commits. No code can change a
+commit that is made.
+
+The owner's answer, given on 2026-12-12 in the Plannotator Inbox for all seven changes of the
+release work, to the question "Is a branch commit with no scope kept too, in all seven changes?":
+"Yes, keep them". One record line for each commit that the pass named:
+
+- Answer: past | 8470a68faf8a3ad12e6d1af681febf084ab1ccfe | keep | commit has no scope | 2026-12-12T17:23Z
+- Answer: past | 644beba59c52472929c0255b5a5465cbf9069c30 | keep | commit has no scope | 2026-12-12T17:23Z
+- Answer: past | 5bd79f84e5c390fb2537ee16f43b6e9eb2ea830d | keep | commit has no scope | 2026-12-12T17:23Z
+- Answer: past | 93a97857235ff792f0fda1e7958849049228c492 | keep | commit has no scope | 2026-12-12T17:23Z
+- Answer: past | 23729facdf399bd1fe4ff1acaa5effe603879e85 | keep | commit has no scope | 2026-12-12T17:23Z
+- Answer: past | 5ccb7a499b1fe148913c737072191f451431fa5f | keep | commit has no scope | 2026-12-12T17:23Z
+
+The commit that carries these lines cannot record itself. It has a scope, so the finding does not
+reach it. No further verify pass ran after it: the pass above is the verify of the change, with its
+one finding answered, and the result review shows it to the owner.
