@@ -15,10 +15,10 @@ changes, so `task qa` does not apply. Docker is needed for every gate but `task 
 
 ## 2. The title check runs on pull_request
 
-- [ ] 2.1 In `.tasks/workflows-scan-test.sh`, add the file case of the title check trigger, as the table of `design.md` gives it to S2. Verify: `task workflows:scan:test` names the case.
-- [ ] 2.2 In `.github/workflows/pr-title.yml`, change the trigger to `pull_request` with the same four types, and rewrite the header comment as the section "The title check" of `design.md` says. Change nothing else in the file. Verify: `task workflows:scan` on the repository fails with exactly one finding, `adhoc-packages` at `.github/workflows/site.yml`; `task ci:lint` is green.
-- [ ] 2.3 Land the durable decision of the trigger: rewrite the "Pull request titles" bullet of `README.md` ("CI") for `pull_request`, with the reason. Verify: `grep -n pull_request_target README.md .github/workflows/pr-title.yml` prints at most the sentence that says why the trigger is not used.
-- [ ] 2.4 Run the gates of the section. Verify: all green.
+- [x] 2.1 In `.tasks/workflows-scan-test.sh`, add the file case of the title check trigger, as the table of `design.md` gives it to S2. Verify: `task workflows:scan:test` names the case.
+- [x] 2.2 In `.github/workflows/pr-title.yml`, change the trigger to `pull_request` with the same four types, and rewrite the header comment as the section "The title check" of `design.md` says. Change nothing else in the file. Verify: `task workflows:scan` on the repository fails with exactly one finding, `adhoc-packages` at `.github/workflows/site.yml`; `task ci:lint` is green.
+- [x] 2.3 Land the durable decision of the trigger: rewrite the "Pull request titles" bullet of `README.md` ("CI") for `pull_request`, with the reason. Verify: `grep -n pull_request_target README.md .github/workflows/pr-title.yml` prints at most the sentence that says why the trigger is not used.
+- [x] 2.4 Run the gates of the section. Verify: all green.
 
 ## 3. Dependabot proposes action updates after seven days
 

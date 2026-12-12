@@ -104,6 +104,27 @@ ci=0
 grep -Eq '^[[:space:]]*run:[[:space:]]+task workflows:scan:test[[:space:]]*$' "$root/.github/workflows/site.yml" || ci=1
 file_case "CI runs the scanner tests" "$ci" "site.yml has no step that runs task workflows:scan:test"
 
+# The title check runs on pull_request with its four types and a read-only grant, and no
+# non-comment line sets pull_request_target.
+pt=0
+pr="$root/.github/workflows/pr-title.yml"
+code="$(grep -v '^[[:space:]]*#' "$pr" || true)"
+types="$(printf '%s\n' "$code" | awk '
+  /^on:/ { inon = 1; next }
+  /^[^[:space:]]/ { inon = 0; intypes = 0 }
+  inon && /^  pull_request:[[:space:]]*$/ { inpr = 1; next }
+  inon && /^  [^[:space:]]/ { inpr = 0; intypes = 0 }
+  inpr && /^    types:[[:space:]]*$/ { intypes = 1; next }
+  inpr && /^    [^[:space:]-]/ { intypes = 0 }
+  intypes && /^      - / { sub(/^      - /, ""); sub(/[[:space:]]+$/, ""); print }
+' | paste -sd, -)"
+[ "$types" = "opened,edited,reopened,synchronize" ] || pt=1
+printf '%s\n' "$code" | grep -Eq '^permissions:[[:space:]]*$' &&
+  printf '%s\n' "$code" | awk '/^permissions:/ {p=1; next} p && /^[^[:space:]]/ {p=0} p' |
+    grep -Eq '^  pull-requests:[[:space:]]+read[[:space:]]*$' || pt=1
+if printf '%s\n' "$code" | grep -q 'pull_request_target'; then pt=1; fi
+file_case "The title check trigger" "$pt" "pr-title.yml lacks the pull_request trigger with its four types, the pull-requests: read grant, or sets pull_request_target"
+
 if [ "$bad" = 0 ]; then
   echo "OK: workflows-scan-test.sh passes its $n cases."
 fi
