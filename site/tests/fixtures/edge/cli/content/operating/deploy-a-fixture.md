@@ -10,3 +10,5 @@ type: how-to
    ```sh
    opm module apply ./fixture
    ```
+
+Install opm v{{opm:cli.version}} first.
