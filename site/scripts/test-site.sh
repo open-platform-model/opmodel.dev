@@ -257,6 +257,20 @@ docs_pull_case docs-pull-lint 2 "concepts/lint-bad.md:7:" '
 docs_pull_case docs-pull-pin-missing 2 "v1.0: cli 1.0.0-beta.9 (local) pins no version of library" '
   jq "del(.pins.library)" _versions/v1.0/cli/manifest.json > m && mv m _versions/v1.0/cli/manifest.json
   jq "del(.docs[] | select(.project == \"cli\") | .pins.library)" lock.json > l && mv l lock.json'
+# docs-pull-placeholder: the pull fills a version placeholder (docs-kit C11,
+# C16) in a docs bundle page with the version of that site version's bundle;
+# that page is the only file that differs from the fixture. The edge fill is
+# asserted on the built page in edge/build.
+d=$OUT/docs-pull-placeholder
+pg=_versions/v1.0/cli/content/operating/deploy-a-fixture.md
+mkdir -p "$d"
+cp -R "$TESTS/fixtures/bundles" "$d/src"
+printf '\nInstall opm v{{opm:cli.version}} first.\n' >> "$d/src/$pg"
+fixture_pull "$d/src" "$d/pulled"
+if grep -qx 'fixture_pull: exit 0' "$d/pulled.log" && grep -qxF 'Install opm v1.0.0-beta.9 first.' "$d/pulled/$pg" &&
+   [ "$(diff -rq "$d/src" "$d/pulled" | wc -l | tr -d ' ')" = 1 ]; then
+  ok "docs-pull-placeholder" "the pull fills {{opm:cli.version}} with 1.0.0-beta.9, the cli bundle's version, in that page only"
+else bad "docs-pull-placeholder" "the placeholder was not filled with 1.0.0-beta.9, or another file differs" "$d/pulled.log"; fi
 
 # ---------------------------------------------------------------------------
 # The fixture bundles build green and render the dialect.
@@ -1183,7 +1197,9 @@ else
     [ "$got" = "cli/anchor/edge/true/e1e1,catalog-opm-docs/tag/edge/true/e5e5,core/tag/edge/true/e0e0,library/tag/edge/true/e2e2,opm/tag/edge/true/e4e4,opm-controller/tag/edge/true/e3e3" ] || why="${why:+$why; }the stamp's v1.0 bundles are \"$got\""
     [ -f "$OUT/$name/site/public/v1.0/docs/reference/go-api/index.html" ] || why="${why:+$why; }no go-api page from the library edge bundle"
     dq "$OUT/$name/site/public/v1.0/docs/start/index.html" | grep -qF 'href=https://github.com/open-platform-model/opm/blob/e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4/docs/site/start/_index.md' || why="${why:+$why; }Start here is not the opm edge bundle's"
-    if [ -z "$why" ]; then ok "$name" "v1.0 reads cli (anchor), core, library, opm-controller, opm and catalog-opm-docs (tags) from their edge bundles; the stamp records each at version edge with its commit"
+    grep -qF 'Install opm vedge first.' "$OUT/$name/site/public/v1.0/docs/operating/deploy-a-fixture/index.html" || why="${why:+$why; }the placeholder of the cli edge page is not filled with edge"
+    grep -qF 'placeholder "{{opm:cli.version}}" is filled with edge' "$OUT/edge/edge-frozen-skipped.log" || why="${why:+$why; }the edge pull did not warn about the placeholder it filled with edge"
+    if [ -z "$why" ]; then ok "$name" "v1.0 reads cli (anchor), core, library, opm-controller, opm and catalog-opm-docs (tags) from their edge bundles; the stamp records each at version edge with its commit; a placeholder reads edge, with a warning"
     else bad "$name" "$why" "$OUT/$name/log"; fi
   fi
 fi
