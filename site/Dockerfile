@@ -40,14 +40,14 @@ RUN wget -q "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}
 # (tests/fixtures/regen-enhancements.sh) and the shallow-clone test of
 # scripts/gen-site-dates.sh, which dates the site-owned pages on the host;
 # no build step runs it. busybox-extras brings the
-# static httpd that serves site/public/ for preview; it is pinned to the
-# busybox build the base image carries, so a newer Alpine package fails the
+# static httpd that serves site/public/ for preview; it is pinned to one
+# build of the Alpine 3.24 package, so a newer Alpine package fails the
 # image build instead of floating. jq reads the docs bundles' lock and
 # manifests and the data/opm/catalogs.json derived from them (the build and
 # check scripts under scripts/, and test-site.sh); it is pinned to the
 # Alpine 3.24 package, so a newer one fails the image build too.
 FROM ${ALPINE}
-RUN apk add --no-cache git busybox-extras=1.37.0-r32 jq=1.8.2-r0 \
+RUN apk add --no-cache git busybox-extras=1.37.0-r34 jq=1.8.2-r0 \
  && git config --system --add safe.directory '*'
 COPY --from=fetch /dl/hugo /dl/pagefind /dl/opm-docs /usr/local/bin/
 ENTRYPOINT ["hugo"]
