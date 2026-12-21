@@ -95,9 +95,9 @@ check "both version directories exist" [ -d "$P/v1.0" -a -d "$P/v0.9" ]
 switch_ok=1
 for v in v1.0 v0.9; do
   got=$(tr '\n' ' ' < "$P/$v/docs/index.html" | grep -o 'opm-version-item[^>]*><span>[^<]*' | sed 's/.*<span>//' | tr '\n' '|')
-  [ "$got" = "v1.0 (beta)|v0.9 (test)|" ] || { switch_ok=0; why="${why}$v lists \"$got\"; "; }
+  [ "$got" = "v1.0|v0.9 (test)|" ] || { switch_ok=0; why="${why}$v lists \"$got\"; "; }
 done
-check "the switch lists both labels, v1.0 (beta) first, on both versions" [ $switch_ok = 1 ]
+check "the switch lists both labels, v1.0 first, on both versions" [ $switch_ok = 1 ]
 
 pages09=$(find "$P/v0.9/docs" -name '*.html' | sort)
 missing_bar=$(for f in $pages09; do grep -q opm-outdated "$f" || echo "${f#"$P"/}"; done | head -n 3)
