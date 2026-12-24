@@ -2,9 +2,9 @@
 
 Seam: `edge-config.sh` cases under `site/tests/checks/`; the edge build case of `site/scripts/test-site.sh`.
 
-- [ ] 1.1 `edge-config.sh` names the newest version and writes its `versions.conf`; cases cover numeric order and a `versions` block that names no version
-- [ ] 1.2 `run-in-image.sh`, `task build:edge` and the workflow's stamp check follow that name
-- [ ] 1.3 `task check`, `task build`, `task test:site` and `task ci:lint` green
+- [x] 1.1 `edge-config.sh` names the newest version and writes its `versions.conf`; cases cover numeric order and a `versions` block that names no version
+- [x] 1.2 `run-in-image.sh`, `task build:edge` and the workflow's stamp check follow that name
+- [x] 1.3 `task check`, `task build`, `task test:site` and `task ci:lint` green
 
 ## 2. Publish v1.1 beside v1.0
 
