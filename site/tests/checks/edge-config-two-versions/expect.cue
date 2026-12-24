@@ -15,7 +15,7 @@ tabs: {
 // The edge build (task build:edge, CI's sources-main), written by
 // site/scripts/edge-config.sh in place of bundles.cue's versions: every
 // docs project at its edge bundle, the cli as the anchor.
-versions: "v1.0": {
+versions: "v1.1": {
 	anchor: {project: "cli", tag: "edge"}
 	tags: {"core": "edge", "library": "edge", "opm-controller": "edge"}
 }

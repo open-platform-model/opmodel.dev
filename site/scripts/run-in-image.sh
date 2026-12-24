@@ -25,6 +25,9 @@
 #                      a path (https://example.org/docs/). Passed into the container in build
 #                      mode only, and only when set; unset, the build uses hugo.toml's baseURL.
 #                      serve, test and the two-version test never see it.
+#   OPM_VERSIONS_CONF  build mode only: the site versions' display file, relative to site/ or a path
+#                      under /work/repo (sections.sh; default versions.conf). task build:edge names
+#                      .edge/versions.conf, which edge-config.sh writes.
 #   OPM_BUNDLES        a directory of unpacked docs bundles with their lock.json (what opm-docs
 #                      pull writes: task build:edge's site/.edge/bundles, the test fixtures
 #                      site/tests/fixtures/bundles), relative to the repo or absolute. Build and
@@ -120,6 +123,8 @@ case "$mode" in
     echo "run-in-image: build of opmodel.dev ${SITE:-(no commit)}"
     base=$(envval OPM_BASE_URL)
     if [ -n "$base" ]; then set -- --env "OPM_BASE_URL=$base"; else set --; fi
+    conf=$(envval OPM_VERSIONS_CONF)
+    [ -z "$conf" ] || set -- "$@" --env "OPM_VERSIONS_CONF=$conf"
     # shellcheck disable=SC2086 # CAT is a list of flags without spaces inside paths
     run --network none --env "OPM_SITE_COMMIT=$SITE" "$@" $CAT \
       --entrypoint sh "$(tag)" /work/repo/site/scripts/build-all.sh ;;

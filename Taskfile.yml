@@ -39,7 +39,7 @@ tasks:
   # takes segments from local bundle trees (an author's preview); a local
   # project skips the registry entirely, so name a release minor too, or the
   # docs' /catalogs/opm/4/ links fail. A site version's docs project is
-  # named by the version: cli@v1.0=<dir> (docs-kit C16).
+  # named by the version: cli@v1.1=<dir> (docs-kit C16).
   # OPM_BUNDLES_FROZEN=<lock>, else a
   # committed site/bundles.frozen.json, pulls exactly that lock's digests
   # (a bad bundle upstream; CI's browser job). A frozen
@@ -97,13 +97,14 @@ tasks:
   # cli (the anchor), core, library, opm-controller, opm and catalog-opm-docs
   # come from their edge docs bundles, the Catalogs tab resolved fresh.
   # edge-config.sh derives the pull config from site/bundles.cue (every
-  # block but versions, which becomes v1.0 at edge); the pull writes
+  # block but versions, which becomes the newest version at edge, and
+  # versions.conf for that one version); the pull writes
   # site/.edge/bundles/, never the site/.bundles/ task build reads, and the
   # build reads it through OPM_BUNDLES like any other build. A missing edge
   # bundle fails the pull (exit 2, naming the repository). Each step runs as
   # its own task process with its variables assigned in the command, because
   # an env map entry loses to an exported variable and a dependency never
-  # sees a call's vars. OPM_BUNDLES_LOCAL="core@v1.0=<core>/out/core" checks a
+  # sees a call's vars. OPM_BUNDLES_LOCAL="core@v1.1=<core>/out/core" checks a
   # product's branch against every other main; OPM_BUNDLES_FROZEN=<edge-lock>
   # replays a failed CI run.
   build:edge:
@@ -114,7 +115,7 @@ tasks:
     cmds:
       - sh site/scripts/edge-config.sh
       - OPM_BUNDLES_CONFIG=site/.edge/bundles.cue OPM_BUNDLES_OUT=site/.edge/bundles "{{.TASK_EXE}}" bundles:pull
-      - OPM_BUNDLES=site/.edge/bundles OPM_REQUIRE_DATES=0 OPM_BASE_URL= "{{.TASK_EXE}}" build
+      - OPM_BUNDLES=site/.edge/bundles OPM_VERSIONS_CONF=.edge/versions.conf OPM_REQUIRE_DATES=0 OPM_BASE_URL= "{{.TASK_EXE}}" build
 
   preview:
     desc: Serve the built site/public/ on http://127.0.0.1:${SITE_PORT:-1313}/ (run build first)

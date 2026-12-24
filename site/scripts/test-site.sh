@@ -91,6 +91,8 @@ copy_site() {
   # build reads its pages from them.
   cp -R "$BUNDLES" "$d/.bundles"
   cp "$TESTS/fixtures/bundles.cue" "$d/bundles.cue"
+  # And the display keys of the one version those bundles make.
+  cp "$TESTS/fixtures/versions.conf" "$d/versions.conf"
   return 0
 }
 
@@ -1079,19 +1081,23 @@ expect_log() {
   done < "$TESTS/checks/$1/expect"
 }
 mkdir -p "$OUT/edge"
-for c in edge-config edge-config-two-versions; do
+for c in edge-config edge-config-two-versions edge-config-newest; do
+  rm -f "$OUT/edge/versions.conf"
   if sh "$SCRIPTS/edge-config.sh" "$TESTS/checks/$c/bundles.cue" "$OUT/edge/$c.cue" > "$OUT/edge/$c.log" 2>&1 &&
-     cmp -s "$TESTS/checks/$c/expect.cue" "$OUT/edge/$c.cue"; then
-    ok "checks/$c" "derived byte-identical to expect.cue ($(sed -n 1p "$TESTS/checks/$c/bundles.cue" | cut -c4-))"
+     cmp -s "$TESTS/checks/$c/expect.cue" "$OUT/edge/$c.cue" &&
+     cmp -s "$TESTS/checks/$c/expect.conf" "$OUT/edge/versions.conf"; then
+    ok "checks/$c" "derived byte-identical to expect.cue and expect.conf ($(sed -n 1p "$TESTS/checks/$c/bundles.cue" | cut -c4-))"
   else
     diff "$TESTS/checks/$c/expect.cue" "$OUT/edge/$c.cue" >> "$OUT/edge/$c.log" 2>&1
+    diff "$TESTS/checks/$c/expect.conf" "$OUT/edge/versions.conf" >> "$OUT/edge/$c.log" 2>&1
     bad "checks/$c" "edge-config.sh failed or wrote something other than expect.cue" "$OUT/edge/$c.log"
   fi
 done
-for c in edge-config-no-cli edge-config-no-versions edge-config-unclosed edge-config-braceless edge-config-docs-unquoted edge-config-docs-inline; do
+for c in edge-config-no-cli edge-config-no-versions edge-config-unclosed edge-config-braceless edge-config-docs-unquoted edge-config-docs-inline edge-config-no-version-name; do
+  rm -f "$OUT/edge/versions.conf"
   if sh "$SCRIPTS/edge-config.sh" "$TESTS/checks/$c/bundles.cue" "$OUT/edge/$c.cue" > "$OUT/edge/$c.log" 2>&1; then
     bad "checks/$c" "edge-config.sh accepted the file" "$OUT/edge/$c.log"
-  elif [ -e "$OUT/edge/$c.cue" ]; then bad "checks/$c" "edge-config.sh refused, but wrote $c.cue" "$OUT/edge/$c.log"
+  elif [ -e "$OUT/edge/$c.cue" ] || [ -e "$OUT/edge/versions.conf" ]; then bad "checks/$c" "edge-config.sh refused, but wrote $c.cue or versions.conf" "$OUT/edge/$c.log"
   elif why=$(expect_log "$c" "$OUT/edge/$c.log") && [ -z "$why" ]; then
     ok "checks/$c" "refused, naming the file: $(grep -m1 '^+ ' "$TESTS/checks/$c/expect" | cut -c3- | sed 's#CASE/##')"
   else bad "checks/$c" "$why" "$OUT/edge/$c.log"; fi
@@ -1156,14 +1162,15 @@ tablocal=$(jq -r '.bundles[] | "\(.project)@\(.segment)='"$TESTS"'/fixtures/bund
 c=edge-frozen-skipped
 ER=$OUT/edge/repo
 skeleton "$ER"
-# A second, registry-only site version in bundles.cue: the derived config
-# drops it, so the pull stays offline only if it reads the derived config.
+# A second, newer, registry-only site version in bundles.cue: the derived
+# config takes its name and drops its composition, so the pull stays offline
+# only if it reads the derived config.
 printf 'versions: "v1.1": {\n\tanchor: {project: "cli", tag: "1.1"}\n}\n' >> "$ER/site/bundles.cue"
 cp -R "$TESTS/fixtures/bundles" "$OUT/edge/saved"
 sum() { (cd "$1" && find . -type f -exec sha256sum {} + | sort); }
 sum "$OUT/edge/saved" > "$OUT/edge/saved.before"
 edgelocal=""
-for p in cli core library opm-controller opm catalog-opm-docs; do edgelocal="$edgelocal $p@v1.0=$TESTS/fixtures/edge/$p"; done
+for p in cli core library opm-controller opm catalog-opm-docs; do edgelocal="$edgelocal $p@v1.1=$TESTS/fixtures/edge/$p"; done
 ( sh "$ER/site/scripts/edge-config.sh" &&
   PATH=$EB:$PATH OPM_BUNDLES_CONFIG=site/.edge/bundles.cue OPM_BUNDLES_OUT=site/.edge/bundles \
     OPM_BUNDLES_LOCAL="$tablocal$edgelocal" OPM_BUNDLES=$OUT/edge/saved sh "$ER/site/scripts/run-in-image.sh" pull
@@ -1177,13 +1184,14 @@ elif ! sum "$OUT/edge/saved" | cmp -s "$OUT/edge/saved.before" -; then
   bad "checks/$c" "the tree OPM_BUNDLES names changed" "$OUT/edge/$c.log"
 else ok "checks/$c" "under OPM_BUNDLES_CONFIG the committed bundles.frozen.json is not applied, with a line saying so; the pull writes site/.edge/bundles/ only"; fi
 
-# The edge build: the build over that pull (OPM_BUNDLES, as task build:edge
-# passes it) reads the six edge bundles;
+# The edge build: the build over that pull (OPM_BUNDLES and the written
+# versions.conf, as task build:edge passes them) reads the six edge bundles
+# into v1.1, the newest version of that bundles.cue;
 # the stamp names cli as the anchor and the others as tags, each at version
 # edge with its commit (a local entry records no tag).
 name=edge/build
 copy_site "$name"
-printf 'OPM_BUNDLES=%s\n' "$ER/site/.edge/bundles" > "$OUT/$name/env"
+printf 'OPM_BUNDLES=%s\nOPM_VERSIONS_CONF=%s\n' "$ER/site/.edge/bundles" "$ER/site/.edge/versions.conf" > "$OUT/$name/env"
 if [ ! -f "$EL" ]; then bad "$name" "no edge pull to build from (see checks/edge-frozen-skipped)"
 else
   build "$name" "$OUT/$name/env"; rc=$?
@@ -1191,15 +1199,15 @@ else
   if [ $rc -ne 0 ]; then bad "$name" "the build over the edge bundles failed (exit $rc)" "$OUT/$name/log"
   else
     why=""
-    grep -qF 'gen-docs-bundles: wrote data/opm/docs-bundles.json (v1.0: cli edge, catalog-opm-docs edge, core edge, library edge, opm edge, opm-controller edge)' "$OUT/$name/log" || why="gen-docs-bundles did not name the six edge bundles"
+    grep -qF 'gen-docs-bundles: wrote data/opm/docs-bundles.json (v1.1: cli edge, catalog-opm-docs edge, core edge, library edge, opm edge, opm-controller edge)' "$OUT/$name/log" || why="gen-docs-bundles did not name the six edge bundles"
     grep -qF "build-all: catalogs section from $ER/site/.edge/bundles (OPM_BUNDLES)" "$OUT/$name/log" || why="${why:+$why; }the Catalogs section is not the edge pull's"
-    got=$(jq -r '.versions["v1.0"].bundles | map("\(.project)/\(.role)/\(.version)/\(.local)/\(.commit[0:4])") | join(",")' "$st" 2>/dev/null)
-    [ "$got" = "cli/anchor/edge/true/e1e1,catalog-opm-docs/tag/edge/true/e5e5,core/tag/edge/true/e0e0,library/tag/edge/true/e2e2,opm/tag/edge/true/e4e4,opm-controller/tag/edge/true/e3e3" ] || why="${why:+$why; }the stamp's v1.0 bundles are \"$got\""
-    [ -f "$OUT/$name/site/public/v1.0/docs/reference/go-api/index.html" ] || why="${why:+$why; }no go-api page from the library edge bundle"
-    dq "$OUT/$name/site/public/v1.0/docs/start/index.html" | grep -qF 'href=https://github.com/open-platform-model/opm/blob/e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4/docs/site/start/_index.md' || why="${why:+$why; }Start here is not the opm edge bundle's"
-    grep -qF 'Install opm vedge first.' "$OUT/$name/site/public/v1.0/docs/operating/deploy-a-fixture/index.html" || why="${why:+$why; }the placeholder of the cli edge page is not filled with edge"
+    got=$(jq -r '.versions["v1.1"].bundles | map("\(.project)/\(.role)/\(.version)/\(.local)/\(.commit[0:4])") | join(",")' "$st" 2>/dev/null)
+    [ "$got" = "cli/anchor/edge/true/e1e1,catalog-opm-docs/tag/edge/true/e5e5,core/tag/edge/true/e0e0,library/tag/edge/true/e2e2,opm/tag/edge/true/e4e4,opm-controller/tag/edge/true/e3e3" ] || why="${why:+$why; }the stamp's v1.1 bundles are \"$got\""
+    [ -f "$OUT/$name/site/public/v1.1/docs/reference/go-api/index.html" ] || why="${why:+$why; }no go-api page from the library edge bundle"
+    dq "$OUT/$name/site/public/v1.1/docs/start/index.html" | grep -qF 'href=https://github.com/open-platform-model/opm/blob/e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4/docs/site/start/_index.md' || why="${why:+$why; }Start here is not the opm edge bundle's"
+    grep -qF 'Install opm vedge first.' "$OUT/$name/site/public/v1.1/docs/operating/deploy-a-fixture/index.html" || why="${why:+$why; }the placeholder of the cli edge page is not filled with edge"
     grep -qF 'placeholder "{{opm:cli.version}}" is filled with edge' "$OUT/edge/edge-frozen-skipped.log" || why="${why:+$why; }the edge pull did not warn about the placeholder it filled with edge"
-    if [ -z "$why" ]; then ok "$name" "v1.0 reads cli (anchor), core, library, opm-controller, opm and catalog-opm-docs (tags) from their edge bundles; the stamp records each at version edge with its commit; a placeholder reads edge, with a warning"
+    if [ -z "$why" ]; then ok "$name" "v1.1 reads cli (anchor), core, library, opm-controller, opm and catalog-opm-docs (tags) from their edge bundles; the stamp records each at version edge with its commit; a placeholder reads edge, with a warning"
     else bad "$name" "$why" "$OUT/$name/log"; fi
   fi
 fi
