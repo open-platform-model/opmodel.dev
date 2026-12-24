@@ -45,13 +45,21 @@ docs: {
 	// (docs-kit C1 naming rule, C15), published from the same opm-v* tags.
 	"catalog-opm-docs": {repo: "open-platform-model/catalog_opm"}
 }
-// v1.0 follows the cli 1.0 line through its docs bundle: the anchor is the
-// newest cli release in 1.0, and library, core and opm-controller are exactly
-// what that release pins (docs-kit C16, DESIGN decisions 9 and 10). opm,
-// which the cli does not pin, follows its own 1.0 line (its newest release in
-// that minor; docs-kit DESIGN decision 21: opm's minor follows the site
-// version), and catalog_opm's docs the catalog's major 4 (its newest opm-v4.*
-// release), as the Catalogs tab and the cli's catalog dependency do.
+// Each version follows one cli line through its docs bundle: the anchor is the
+// newest cli release in that minor, and library, core and opm-controller are
+// exactly what that release pins (docs-kit C16, DESIGN decisions 9 and 10).
+// opm, which the cli does not pin, has only a 1.0 line (docs-kit DESIGN
+// decision 21 started it there to match v1.0), so both versions take its
+// newest 1.0 release: nothing requires its minor to equal the site version's,
+// and opm-docs resolves the tag as written. catalog_opm's docs follow the
+// catalog's major 4 (its newest opm-v4.* release) in both, as the Catalogs tab
+// and the cli's catalog dependency do. The first version here is the newest
+// only by its number: versions.conf picks the default and the order.
+versions: "v1.1": {
+	anchor: {project: "cli", tag: "1.1"}
+	pinned: ["library", "core", "opm-controller"]
+	tags: {"opm": "1.0", "catalog-opm-docs": "4"}
+}
 versions: "v1.0": {
 	anchor: {project: "cli", tag: "1.0"}
 	pinned: ["library", "core", "opm-controller"]
