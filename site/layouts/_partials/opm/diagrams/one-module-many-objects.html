@@ -1,0 +1,51 @@
+{{- /* Diagram 9: the published module seafile, deployed as files with httpRoute set.
+       The objects are those of a real render; without httpRoute there is no
+       HTTPRoute. */ -}}
+<div class="dia-steps many">
+  <div class="dia-card author">
+    <span class="dia-who">Component</span>
+    <span class="dia-name">seafile</span>
+    <span class="dia-what">keeps data, is reachable on a port, has a web address</span>
+  </div>
+  <div class="dia-arrow">{{ partial "opm/diagrams/arrow.html" . }}</div>
+  <div class="dia-card neutral">
+    <span class="dia-who">Objects</span>
+    <div class="dia-chips">
+      <span class="dia-chip"><b>StatefulSet</b><small>files-seafile</small></span>
+      <span class="dia-chip"><b>Service</b><small>files-seafile</small></span>
+      <span class="dia-chip"><b>PersistentVolumeClaim</b><small>files-seafile-data</small></span>
+      <span class="dia-chip"><b>HTTPRoute</b><small>files-seafile</small></span>
+    </div>
+  </div>
+</div>
+<div class="dia-steps many">
+  <div class="dia-card author">
+    <span class="dia-who">Component</span>
+    <span class="dia-name">mariadb</span>
+    <span class="dia-what">keeps data, is reachable on a port</span>
+  </div>
+  <div class="dia-arrow">{{ partial "opm/diagrams/arrow.html" . }}</div>
+  <div class="dia-card neutral">
+    <span class="dia-who">Objects</span>
+    <div class="dia-chips">
+      <span class="dia-chip"><b>StatefulSet</b><small>files-mariadb</small></span>
+      <span class="dia-chip"><b>Service</b><small>files-mariadb</small></span>
+      <span class="dia-chip"><b>PersistentVolumeClaim</b><small>files-mariadb-db</small></span>
+    </div>
+  </div>
+</div>
+<div class="dia-steps many">
+  <div class="dia-card author">
+    <span class="dia-who">Component</span>
+    <span class="dia-name">memcached</span>
+    <span class="dia-what">keeps no data, is reachable on a port</span>
+  </div>
+  <div class="dia-arrow">{{ partial "opm/diagrams/arrow.html" . }}</div>
+  <div class="dia-card neutral">
+    <span class="dia-who">Objects</span>
+    <div class="dia-chips">
+      <span class="dia-chip"><b>Deployment</b><small>files-memcached</small></span>
+      <span class="dia-chip"><b>Service</b><small>files-memcached</small></span>
+    </div>
+  </div>
+</div>

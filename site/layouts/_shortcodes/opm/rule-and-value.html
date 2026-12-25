@@ -1,1 +1,4 @@
 {{- /* Diagram: A rule and a value. */ -}}
+{{- $caption := `CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops.` -}}
+{{- $description := `The author’s rule in the module is replicas: int & >=1 | *1. It says: a whole number, at least 1, and 1 when you say nothing. The rule is put together with what you write, in three cases. You write replicas: 3 and get 3. You write nothing and get 1, the default. You write replicas: 0 and it is refused before anything reaches the cluster, with the message out of bound >=1.` -}}
+{{- partial "opm/diagram.html" (dict "title" "A rule and a value" "caption" $caption "description" $description "body" (partial "opm/diagrams/rule-and-value.html" .)) -}}

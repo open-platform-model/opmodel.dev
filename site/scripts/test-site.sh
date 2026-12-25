@@ -492,6 +492,10 @@ how it behaves
 #config.replicas' "web component blueprint resource trait container scaling expose spec" \
     'web.*bp\.#statelessworkload.*container.*scaling.*tr\.#expose.*spec: {.*container.*#config\.replicas.*expose' "" \
     '\<(Deployment|Service|StatefulSet|Pod)s?\>'
+  # The minifier drops the spaces before a line, but for the lines in a <pre>.
+  if grep -qE '^    scaling: count: #config\.replicas' "$s" && grep -qE '^    type: #config\.serviceType' "$s"; then
+    ok "diagram/indented" "the lines of components.cue keep their indentation"
+  else bad "diagram/indented" "the lines of components.cue lost their indentation"; fi
   diagram_case one-module-many-objects "One module, many objects" \
     "Seafile, deployed as files with a web address, has three components. The same rules turn them into nine objects." \
     'Component

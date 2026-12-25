@@ -29,6 +29,7 @@
 .dia-mut { color: var(--opm-fig-muted); }
 .dia-no { font-weight: 600; color: var(--opm-fig-red-high); }
 html.dark .opm-fig.opm-dia .dia code { background: none; }
+.opm-fig.opm-dia .dia pre { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; overflow: visible; }
 /* The mono font draws >= as one sign; a reader types two. */
 .opm-dia .dia code { padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font-family: var(--hx-font-mono); font-size: 0.75rem; font-weight: inherit; font-variant-ligatures: none; overflow-wrap: anywhere; }
 .opm-dia .dia code.dia-lines { display: block; line-height: 1.5; white-space: pre; overflow-wrap: normal; }

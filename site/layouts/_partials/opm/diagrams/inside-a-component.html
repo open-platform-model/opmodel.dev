@@ -1,0 +1,36 @@
+{{- /* Diagram 3: the real lines of web in web_app's components.cue, apart from the
+       lines left out (...). They stand in a <pre>, or the minifier drops their
+       indentation. */ -}}
+<div class="dia-card author">
+  <span class="dia-who">Module web_app, file components.cue, shortened</span>
+  <span class="dia-name">Component web</span>
+  <span class="dia-what">one part of an app</span>
+  <div class="dia-line">
+    <pre><code class="dia-lines">bp.#StatelessWorkload</code></pre>
+    <div><b>Blueprint</b>, a ready-made set. This one brings:<div class="dia-chips"><span class="dia-chip"><b>container</b><small>resource: something that must exist</small></span><span class="dia-chip"><b>scaling</b><small>trait: how it behaves</small></span></div></div>
+  </div>
+  <div class="dia-line">
+    <pre><code class="dia-lines">tr.#Expose</code></pre>
+    <div><div class="dia-chips"><span class="dia-chip"><b>expose</b><small>trait: reachable on a port</small></span></div></div>
+  </div>
+  <div class="dia-line">
+    <pre><code class="dia-lines">spec: {
+  statelessWorkload: {
+    container: {
+      image: #config.image
+      ...
+    }
+    scaling: count: #config.replicas
+    ...
+  }</code></pre>
+    <div>Fills in the container and the scaling. <code>#config</code> holds the settings of the module, so your <mark>3</mark> arrives here.</div>
+  </div>
+  <div class="dia-line">
+    <pre><code class="dia-lines">  expose: {
+    ...
+    type: #config.serviceType
+  }
+}</code></pre>
+    <div>Fills in how it is reached.</div>
+  </div>
+</div>

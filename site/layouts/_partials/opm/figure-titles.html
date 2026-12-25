@@ -1,13 +1,17 @@
-{{- /* The nine figures of the page dialect, by shortcode name, with the title
-       each draws (the "title" its shortcode passes to opm/figure.html). The
+{{- /* The twelve figures of the page dialect, by shortcode name, with the title
+       each draws (the "title" its shortcode passes to its frame, opm/diagram.html
+       or, for the three older ones, opm/figure.html). The
        Markdown outputs (Copy page) print a figure's title where the page draws
        it; test-site fails when an entry differs from the drawn title. */ -}}
 {{- return dict
   "module-to-cluster" "From a file to the cluster"
+  "rule-and-value" "A rule and a value"
+  "inside-a-component" "Inside a component"
   "roles-and-artifacts" "Who brings what"
   "component-to-objects" "How a component becomes objects"
   "where-things-live" "Where things live"
   "three-ways-to-deploy" "Three ways to deploy"
+  "one-module-many-objects" "One module, many objects"
   "helm-and-opm" "Helm and OPM"
   "one-trait-any-provider" "One need, any provider"
   "what-opm-models" "What OPM models today"
