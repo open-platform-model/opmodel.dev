@@ -1,6 +1,4 @@
-{{- /* Figure: how a component becomes objects (Start here overview; What OPM is,
-       "Rendering matches components to transformers"). Port of the Astro site's
-       ComponentToObjects.astro; the SVG body, with its rows computed as Astro did,
-       is _partials/opm/figures/component-to-objects.html. */ -}}
-{{- $claim := `A transformer matches a component that has every resource, trait and label it requires. Every transformer that matches runs, so web becomes a Deployment and a Service. The HPA transformer also matches, but emits nothing, because web sets no autoscaling. The StatefulSet transformer does not match, because it requires the stateful label.` -}}
-{{- partial "opm/figure.html" (dict "id" "cto" "title" "How a component becomes objects" "claim" $claim "width" 360 "height" 496 "body" (partial "opm/figures/component-to-objects.html" .)) -}}
+{{- /* Diagram: How a component becomes objects. */ -}}
+{{- $caption := `Every rule that finds what it needs in the component is used. The app does not choose between them.` -}}
+{{- $description := `The component web of the app has a container, scaling and expose, and is stateless, which means that it keeps no data. It goes to the platform, which holds transformers. A transformer is a rule that turns a component into objects. Four of them are shown. The Deployment transformer needs a container and stateless: it makes the Deployment shop-web with 3 replicas. The Service transformer needs a container and expose: it makes the Service shop-web. The autoscaler transformer needs scaling: it fits, but makes nothing, because the number is fixed. The StatefulSet transformer needs a container and stateful: it does not fit, because web is stateless.` -}}
+{{- partial "opm/diagram.html" (dict "title" "How a component becomes objects" "caption" $caption "description" $description "body" (partial "opm/diagrams/component-to-objects.html" .)) -}}

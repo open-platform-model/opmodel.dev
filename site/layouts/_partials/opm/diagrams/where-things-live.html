@@ -1,0 +1,38 @@
+{{- /* Diagram 6: three places, and which command moves what. The platform is the
+       cluster's, or made from the versions that the instance names. */ -}}
+<div class="dia-places">
+  <div class="dia-zone">
+    <span class="dia-name">Registry</span>
+    <span class="dia-what">where published things are kept</span>
+    <div class="dia-cells" style="--cols:3">
+      <div class="dia-card neutral"><b>Templates</b><span class="dia-what">to start from</span></div>
+      <div class="dia-card neutral"><b>Modules</b><span class="dia-what">web_app</span></div>
+      <div class="dia-card neutral"><b>Catalogs</b><span class="dia-what">blocks and rules</span></div>
+    </div>
+  </div>
+  <div class="dia-moves">
+    <div class="dia-move">{{ partial "opm/diagrams/arrow.html" . }}<span><code>opm module init</code><br><span class="dia-mut">a template</span></span></div>
+    <div class="dia-move back">{{ partial "opm/diagrams/arrow.html" . }}<span><code>opm module publish</code><br><span class="dia-mut">your module</span></span></div>
+    <div class="dia-move">{{ partial "opm/diagrams/arrow.html" . }}<span><code>opm instance init</code><br><span class="dia-mut">web_app, to deploy</span></span></div>
+  </div>
+  <div class="dia-zone">
+    <span class="dia-name">Your machine</span>
+    <span class="dia-what">your files, and the opm command</span>
+    <div class="dia-cells" style="--cols:2">
+      <div class="dia-card author"><b>Module</b><span class="dia-what">only when you write one</span></div>
+      <div class="dia-card deployer"><b>Instance shop</b><span class="dia-what">replicas: <mark>3</mark></span></div>
+    </div>
+  </div>
+  <div class="dia-moves">
+    <div class="dia-move">{{ partial "opm/diagrams/arrow.html" . }}<span><code>opm instance apply</code><br><span class="dia-mut">turn shop into Kubernetes objects</span></span></div>
+  </div>
+  <div class="dia-zone">
+    <span class="dia-name">Cluster</span>
+    <span class="dia-what">where shop runs</span>
+    <div class="dia-cells" style="--cols:2">
+      <div class="dia-card team all"><b>Platform</b><span class="dia-what">With none, opm makes one from the versions that your instance names</span></div>
+      <div class="dia-card neutral"><b>Objects of shop</b><span class="dia-what">Deployment, Service</span></div>
+      <div class="dia-card neutral"><b>Module&shy;Instance shop</b><span class="dia-what">the record</span></div>
+    </div>
+  </div>
+</div>

@@ -1,5 +1,4 @@
-{{- /* Figure: three roles, three artifacts (Start here overview).
-       Port of the Astro site's RolesAndArtifacts.astro; the SVG body is verbatim in
-       _partials/opm/figures/roles-and-artifacts.html. */ -}}
-{{- $claim := `Each role changes one artifact, on its own schedule. The module author releases a module built from catalog parts, not for one platform. The platform team picks the catalog builds its platform serves. The deployer imports one module version into an instance, sets its values and renders it against a platform.` -}}
-{{- partial "opm/figure.html" (dict "id" "raa" "title" "Three roles, three artifacts" "claim" $claim "width" 360 "height" 420 "body" (partial "opm/figures/roles-and-artifacts.html" .)) -}}
+{{- /* Diagram: Who brings what. */ -}}
+{{- $caption := `The author builds with a catalog, and the platform team chooses which catalogs its cluster uses. Your instance brings the two together.` -}}
+{{- $description := `A published catalog holds building blocks for apps, such as container, scaling and expose, and the rules that turn them into objects, such as when to make a Deployment or a Service. Two ways lead from it. The building blocks go into the module, with which the author describes the app. The module goes into your instance: a module, your values, a name and a namespace. The rules go into the platform: the platform team chooses the catalogs that a cluster uses. The two ways meet: your instance is turned into Kubernetes objects by the rules of the platform.` -}}
+{{- partial "opm/diagram.html" (dict "title" "Who brings what" "caption" $caption "description" $description "body" (partial "opm/diagrams/roles-and-artifacts.html" .)) -}}
