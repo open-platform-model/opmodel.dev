@@ -148,14 +148,17 @@ caption_of() { sed -n 's#.*<figcaption>\(.*\)</figcaption>.*#\1#p'; }
 label_of() { sed -n 's#.*aria-label="\([^"]*\)".*#\1#p'; }
 drawing_of() { sed 's#aria-label="[^"]*"##; s#^.*role="\{0,1\}img"\{0,1\}[^>]*>##; s#<figcaption.*##; s#</figure>.*##'; }
 
-# words_of: the words of the drawing on stdin, as a reader reads them.
-words_of() { sed 's/<[^>]*>/ /g; s/&nbsp;/ /g; s/&amp;/\&/g' | tr -s ' \t'; }
+# words_of: the words of the drawing on stdin, as a reader reads them (a place
+# where a long word may break is not a space).
+SHY=$(printf '\302\255')
+words_of() { sed "s/<wbr>//g; s/&shy;//g; s/$SHY//g; s/<[^>]*>/ /g; s/&nbsp;/ /g; s/&amp;/\&/g" | tr -s ' \t'; }
 
 # diagram_faults FIGURE CAPTION WORDS NAMES [ORDER]: what is wrong with a figure (one
 # line of figures_of) that _partials/opm/diagram.html should have drawn.
 # CAPTION is the sentence under it, "" for the landing, which shows none.
 # WORDS, one per line, must stand in the drawing; NAMES, separated by spaces,
-# in the description too. ORDER is a pattern of words that follow each other.
+# in the description too, in either case. ORDER is a pattern of words that
+# follow each other.
 diagram_faults() {
   [ -n "$1" ] || { echo "it is not drawn by opm/diagram.html"; return 0; }
   d=$(printf '%s\n' "$1" | drawing_of); w=$(printf '%s\n' "$d" | words_of)
@@ -166,7 +169,7 @@ diagram_faults() {
   [ "$n" = 1 ] || echo "it is $n pictures for a screen reader, not one"
   [ -n "$l" ] && [ "$l" != "$c" ] && [ ${#l} -gt ${#2} ] || echo "it has no full description of its own"
   for t in $4; do
-    case "$l" in *"$t"*) ;; *) echo "its description does not name $t" ;; esac
+    printf '%s\n' "$l" | grep -qiF -- "$t" || echo "its description does not name $t"
   done
   printf '%s\n' "$3" | while IFS= read -r t; do
     [ -z "$t" ] || printf '%s\n' "$w" | grep -qiF -- "$t" || echo "it does not say \"$t\""
@@ -174,9 +177,9 @@ diagram_faults() {
   [ -z "${5:-}" ] || printf '%s\n' "$w" | grep -qi -- "$5" || echo "its steps are missing or in another order"
   # A diagram can stand twice on a page, so nothing in it has an id. The words
   # are "fits", "does not fit" and "refused", never a sign for them; Helm and
-  # the old name of the reader are not part of the story.
+  # the old names of the people are not part of the story.
   printf '%s\n' "$d" | grep -qE '<[^>]* id=' && echo "something in it has an id"
-  printf '%s\n' "$w" | grep -qiE '✓|✔|✗|✘|helm|deployer' && echo "it shows a check or a cross, or names Helm or a deployer"
+  printf '%s\n%s\n' "$w" "$l" | grep -qiE '✓|✔|✗|✘|helm|deployer|module author' && echo "it shows a check or a cross, or names Helm, a deployer or a module author"
   return 0
 }
 
@@ -382,18 +385,120 @@ one part of the app" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
   if [ -z "$why" ]; then ok "diagram/landing-overview" "the landing shows the four steps as one picture with a full description and no caption"
   else bad "diagram/landing-overview" "$why"; fi
 
+  # The diagrams that took the place of an older drawing under the same name.
+  # diagram_case NAME TITLE CAPTION WORDS NAMES ORDER, as in diagram_faults;
+  # web_app runs with 3 replicas wherever one of them shows a number.
+  diagram_case() {
+    f=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"")
+    why=$(diagram_faults "$f" "$3" "$4" "$5" "$6" | tr '\n' ';')
+    other=$(printf '%s\n' "$f" | drawing_of | words_of | grep -oE 'replicas:? [0-9]+|[0-9]+ replicas' | grep -vxE 'replicas:? 3|3 replicas' | tr '\n' ';')
+    [ -z "$other" ] || why="${why}another number than your 3: $other"
+    if [ -z "$why" ]; then ok "diagram/$1" "\"$2\": one picture with its caption and a full description, and the words it has to explain"
+    else bad "diagram/$1" "$why"; fi
+  }
+  diagram_case component-to-objects "How a component becomes objects" \
+    "Every rule that finds what it needs in the component is used. The app does not choose between them." \
+    'Component web
+a rule that turns a component into objects
+container
+scaling
+expose
+stateless
+shop-web
+3 replicas
+Autoscaler
+fits
+makes nothing
+does not fit' "web Deployment Service autoscaler StatefulSet shop-web 3" \
+    'component web.*transformer.*deployment.*service.*statefulset.*does not fit'
+  diagram_case roles-and-artifacts "Who brings what" \
+    "The author builds with a catalog, and the platform team chooses which catalogs its cluster uses. Your instance brings the two together." \
+    'Catalog
+building blocks
+rules
+The author
+The platform team
+Platform' "catalog author module platform instance objects" \
+    'catalog.*the author.*module.*\<you\>.*instance.*kubernetes objects'
+  diagram_case where-things-live "Where things live" \
+    "The registry holds what is published, your machine holds your files, and the cluster holds what runs. Each arrow shows what a command moves." \
+    'where published things are kept
+template
+web_app
+opm module init
+opm module publish
+opm instance init
+opm instance apply
+turn shop into Kubernetes objects
+replicas: 3
+Platform
+the versions that your instance names
+Deployment
+Service
+ModuleInstance
+record' "registry machine cluster template init publish apply shop 3 platform record" \
+    'registry.*your machine.*cluster'
+  diagram_case three-ways-to-deploy "Three ways to deploy" \
+    "One instance has one owner: the CLI or the controller applies and records it, never both." \
+    'You start from
+Applied by
+Recorded in
+ModulePackage
+points at instance files, for example in Git' "CLI controller ModuleInstance ModulePackage Git owner" \
+    'instance files.*cli.*moduleinstance.*owner: cli.*moduleinstance.*controller.*owner: controller.*modulepackage.*controller.*modulepackage'
+  diagram_case one-trait-any-provider "One need, any provider" \
+    "The app says what it needs, and the platform decides who delivers it. Another provider needs no change in the app." \
+    'provider
+the tool that delivers it
+Example
+nobody has published' "PersistentVolumeClaim StorageClass volume backup provider example" \
+    'persistentvolumeclaim.*storageclass.*volume.*backup.*provider.*backups'
+
+  # What only the replaced drawings used is gone: every drawing that is left is
+  # one a shortcode calls, every class figures.css styles stands in a figure of
+  # the start page, which draws them all, and every figure token is used.
+  why=""
+  for f in "$SITE"/layouts/_partials/opm/figures/*.html; do
+    grep -rqF "partial \"opm/figures/${f##*/}\"" "$SITE/layouts/_shortcodes" || why="${why}no shortcode calls opm/figures/${f##*/};"
+  done
+  figures_of "$s" | grep -oE ' class=("[^"]*"|[^ >"]+)' | sed 's/^ class=//' | tr -d '"' | tr ' ' '\n' | sort -u > "$OUT/$name/figure-classes"
+  styled=$(tr '\n' ' ' < "$SITE/assets/css/opm/figures.css" | sed 's#/\*[^*]*\*\([^/*][^*]*\*\)*/##g' | grep -oE '[^{};]+\{' |
+    grep -F '.opm-fig' | grep -oE '\.[a-z][a-z0-9-]*' | cut -c2- | sort -u)
+  [ -n "$styled" ] && [ -s "$OUT/$name/figure-classes" ] || why="${why}no class to compare;"
+  for c in $styled; do
+    grep -qxF -- "$c" "$OUT/$name/figure-classes" || why="${why}figures.css styles .$c, which no figure has;"
+  done
+  for t in $(grep -oE '^ *--opm-fig-[a-z0-9-]+:' "$SITE/assets/css/opm/figures.css" | tr -d ' :' | sort -u); do
+    grep -rqE -- "var\($t[),]" "$SITE/assets/css" "$SITE/layouts" || why="${why}nothing uses $t;"
+  done
+  if [ -z "$why" ]; then ok "diagram/leftovers" "every drawing is called by a shortcode; every class and token of figures.css is used by a figure"
+  else bad "diagram/leftovers" "$why"; fi
+
   # The search finds a diagram by its caption and never by a word inside it:
-  # every run of three words or more in the drawing is looked for in the
-  # page's search fragment (one gzip file a page).
+  # every run of three words or more in each drawing is looked for in the
+  # page's search fragment (one gzip file a page), but for words that a caption
+  # of the page says too.
   frag=$(for f in "$P"/pagefind/fragment/*; do zcat "$f" 2>/dev/null | grep -aF '"url":"/docs/start/"'; done)
-  runs=$(printf '%s\n' "$mtc" | drawing_of | sed 's/<[^>]*>/\n/g; s/&nbsp;/ /g; s/&amp;/\&/g' | sed 's/^ *//; s/ *$//' | grep -E '[^ ]+ [^ ]+ [^ ]+')
+  said=$(figures_of "$s" | caption_of)
   why=""
   [ -n "$frag" ] || why="no search fragment of /docs/start/"
-  [ -n "$runs" ] || why="${why:+$why; }no words in the drawing to look for"
-  printf '%s' "$frag" | grep -qaF 'Your 3 goes into the instance and comes out in the Deployment.' || why="${why:+$why; }the caption is not in the index"
-  found=$(printf '%s\n' "$runs" | while IFS= read -r t; do [ -z "$t" ] || ! printf '%s' "$frag" | grep -qaF -- "$t" || echo "$t"; done)
-  [ -z "$found" ] || why="${why:+$why; }in the index: $(printf '%s' "$found" | tr '\n' '|')"
-  if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the diagram's caption and none of the words inside it"
+  while IFS='|' read -r t c; do
+    f=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$t\"")
+    runs=$(printf '%s\n' "$f" | drawing_of | sed 's/<[^>]*>/\n/g; s/&nbsp;/ /g; s/&amp;/\&/g' | sed 's/^ *//; s/ *$//' | grep -E '[^ ]+ [^ ]+ [^ ]+' |
+      while IFS= read -r r; do printf '%s\n' "$said" | grep -qF -- "$r" || printf '%s\n' "$r"; done)
+    [ -n "$runs" ] || why="${why:+$why; }$t: no words in the drawing to look for"
+    printf '%s' "$frag" | grep -qaF -- "$c" || why="${why:+$why; }$t: the caption is not in the index"
+    found=$(printf '%s\n' "$runs" | while IFS= read -r r; do [ -z "$r" ] || ! printf '%s' "$frag" | grep -qaF -- "$r" || echo "$r"; done)
+    [ -z "$found" ] || why="${why:+$why; }$t: in the index: $(printf '%s' "$found" | tr '\n' '|')"
+  done <<EOF
+From a file to the cluster|Your 3 goes into the instance and comes out in the Deployment.
+How a component becomes objects|Every rule that finds what it needs in the component is used.
+Who brings what|The author builds with a catalog, and the platform team chooses which catalogs its cluster uses.
+Where things live|The registry holds what is published, your machine holds your files, and the cluster holds what runs.
+Three ways to deploy|One instance has one owner: the CLI or the controller applies and records it, never both.
+One need, any provider|The app says what it needs, and the platform decides who delivers it.
+EOF
+  if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the caption of each of the six diagrams and none of the words inside them"
   else bad "search/diagrams" "$why"; fi
 
   # Inline figure SVG passes the minifier byte for byte.

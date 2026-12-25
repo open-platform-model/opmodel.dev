@@ -6,7 +6,7 @@ layouts/_partials/opm/diagram.html, or an older drawing, <figure
 class="opm-fig"> around one <svg role="img">.
 
 The rules here are about diagrams, because a diagram rearranges itself:
-problems() for one figure at one width, turned() for the same figure at two
+measure() for one figure at one width, turned() for the same figure at two
 widths. canary() draws a diagram broken for each rule, and a healthy one, on a
 live page, and fails unless every rule finds its own case and nothing else.
 """
@@ -104,6 +104,72 @@ MEASURE = """(figure) => {
   return {min, problems: [...problems]}
 }""".replace("PHONE_OR_WINDOW", "document.documentElement.clientWidth").replace("MIN_TEXT", str(MIN_TEXT_PX))
 
+# What a diagram's commands move, by its title: command -> the place that it
+# takes from, the place that it goes into (the first words of each).
+MOVES = {
+    "Where things live": {
+        "opm module init": ("Registry", "Your machine"),
+        "opm module publish": ("Your machine", "Registry"),
+        "opm instance init": ("Registry", "Your machine"),
+        "opm instance apply": ("Your machine", "Cluster"),
+    },
+}
+
+# An arrow always means "goes into": seen from its middle, a box stands behind
+# it and one ahead, whichever way the layout turned it. Returns the arrows that
+# point at nothing, and for each command the outermost boxes behind and ahead
+# of the arrow nearest to it.
+ARROWS = """(figure, commands) => {
+  const drawing = figure.querySelector('[role="img"]')
+  const text = el => el.textContent.replace(/\\u00ad/g, '').replace(/\\s+/g, ' ').trim()
+  const bordered = el => {
+    const s = getComputedStyle(el)
+    return ['Top', 'Right', 'Bottom', 'Left'].every(d => s[`border${d}Style`] !== 'none' && parseFloat(s[`border${d}Width`]) > 0)
+  }
+  const all = [...drawing.querySelectorAll('*')]
+  const boxes = all.filter(el => !(el instanceof SVGElement) && el.offsetWidth && bordered(el))
+  const outermost = el => {
+    for (let a = el.parentElement; a && a !== drawing; a = a.parentElement) if (boxes.includes(a)) el = a
+    return el
+  }
+  // The nearest box from x, y in the direction dx, dy, as its outermost box.
+  const next = (x, y, dx, dy) => {
+    let best = null, near = Infinity
+    for (const el of boxes) {
+      const r = el.getBoundingClientRect()
+      const beside = dx ? y >= r.top && y <= r.bottom : x >= r.left && x <= r.right
+      const far = dx > 0 ? r.left - x : dx < 0 ? x - r.right : dy > 0 ? r.top - y : y - r.bottom
+      if (beside && far >= 0 && far < near) { near = far; best = el }
+    }
+    return best && text(outermost(best))
+  }
+  const problems = []
+  const arrows = []
+  for (const svg of all.filter(el => el.matches('svg'))) {
+    const r = svg.getBoundingClientRect()
+    if (!r.width || !r.height) continue
+    const m = svg.getScreenCTM(), long = Math.hypot(m.a, m.b)
+    const dx = Math.round(m.a / long * 100) / 100, dy = Math.round(m.b / long * 100) / 100
+    const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2
+    if (dx && dy) { problems.push('an arrow points askew'); continue }
+    const from = next(x, y, -dx, -dy), to = next(x, y, dx, dy)
+    const way = dx ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')
+    if (!from || !to) problems.push(`an arrow points ${way} ${to ? 'and comes from nothing' : 'at nothing'}, near "${(from || to || '').slice(0, 30)}"`)
+    arrows.push({r, from, to})
+  }
+  const moves = {}
+  for (const c of commands) {
+    const says = all.filter(el => text(el).includes(c))
+    const el = says.find(e => ![...e.children].some(k => says.includes(k)))
+    if (!el || !arrows.length) continue
+    const b = el.getBoundingClientRect()
+    const gap = r => Math.hypot(Math.max(r.left - b.right, b.left - r.right, 0), Math.max(r.top - b.bottom, b.top - r.bottom, 0))
+    const a = arrows.reduce((p, q) => gap(q.r) < gap(p.r) ? q : p)
+    moves[c] = [a.from, a.to]
+  }
+  return {problems, moves}
+}"""
+
 # How far the page can be scrolled sideways.
 SIDEWAYS = "() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth"
 
@@ -155,17 +221,28 @@ COLOURS = """(figure) => [figure, ...figure.querySelectorAll('*')].map(el => {
   return [s.color, s.backgroundColor, s.borderTopColor, s.fill, s.stroke].join(' ')
 }).join('|')"""
 
-# How often a yellow 3 stands in a figure: a text that is the 3 alone, on a
-# ground of its own that is yellow.
-YELLOW_THREES = """(figure) => {
+# A text that is the 3 alone, on a ground of its own that is yellow.
+_YELLOW = """
   const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true})
   const yellow = c => {
     ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1)
     const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
     return a > 200 && Math.min(r, g) > b + 60 && Math.abs(r - g) < 90
   }
-  return [...figure.querySelectorAll('[role="img"] *')].filter(el =>
-    el.children.length === 0 && el.textContent.trim() === '3' && yellow(getComputedStyle(el).backgroundColor)).length
+  const marked = el => el.children.length === 0 && el.textContent.trim() === '3' && yellow(getComputedStyle(el).backgroundColor)
+"""
+
+# How often a yellow 3 stands in a figure.
+YELLOW_THREES = "(figure) => {" + _YELLOW + """
+  return [...figure.querySelectorAll('[role="img"] *')].filter(marked).length
+}"""
+
+# Where a figure says that there are 3 replicas and does not mark the 3.
+PLAIN_THREES = "(figure) => {" + _YELLOW + """
+  const says = el => /replicas:?\\s*3(?!\\d)|(^|\\D)3\\s+replicas/.test(el.textContent)
+  return [...figure.querySelectorAll('[role="img"] *')]
+    .filter(el => says(el) && ![...el.children].some(says) && ![el, ...el.querySelectorAll('*')].some(marked))
+    .map(el => el.textContent.replace(/\\s+/g, ' ').trim().slice(0, 40))
 }"""
 
 # The markup and the computed look of a figure.
@@ -184,6 +261,28 @@ CONTRAST = """async (selector) => {
     return `${n.target.join(' ')}: ${d.fgColor} on ${d.bgColor}, ${d.contrastRatio}:1${d.messageKey ? ' (' + d.messageKey + ')' : ''}`
   }))
 }"""
+
+
+def measure(fig, moves=None):
+    """MEASURE of one figure; for a diagram also what is wrong with its arrows
+    (ARROWS), with where its commands lead (moves, default MOVES by its title)
+    and with your 3 (PLAIN_THREES)."""
+    m = fig.evaluate(MEASURE)
+    if not fig.evaluate(f"f => f.matches('{DIAGRAMS}')"):
+        return m
+    if moves is None:
+        moves = MOVES.get(fig.get_attribute("data-title"), {})
+    seen = fig.evaluate(ARROWS, list(moves))
+    m["problems"] += seen["problems"]
+    for command, want in moves.items():
+        got = seen["moves"].get(command)
+        if not got:
+            m["problems"].append(f"it shows no arrow for {command!r}")
+        elif not all((g or "").lower().startswith(w.lower()) for g, w in zip(got, want)):
+            names = [(g or "nothing")[:20] for g in got]
+            m["problems"].append(f"the arrow of {command!r} goes from {names[0]!r} into {names[1]!r}, not from {want[0]!r} into {want[1]!r}")
+    m["problems"] += [f"the 3 in {t!r} is not marked yellow" for t in fig.evaluate(PLAIN_THREES)]
+    return m
 
 
 def turned(narrow, wide):
@@ -212,6 +311,8 @@ _BOX = "border:1px solid currentColor;padding:8px;"
 _ROW = ("<style>.opm-canary-room{container-type:inline-size}.opm-canary-row{display:grid;gap:8px}"
         "@container (min-width:40rem){.opm-canary-row{grid-template-columns:1fr 1fr}}</style>")
 _TWO = f'<div style="{_BOX}">One</div><div style="{_BOX}">Two</div>'
+_DOWN, _UP, _RIGHT = ('<svg viewBox="0 0 18 12" aria-hidden="true" style="width:18px;height:12px;margin:6px auto;transform:rotate(%ddeg)">'
+                      '<path d="M0 6H18" stroke="currentColor"/></svg>' % turn for turn in (90, -90, 0))
 _HEALTHY = f'{_ROW}<div class="opm-canary-room"><div class="opm-canary-row">{_TWO}</div></div>'
 
 # name: (body, the words the rule must use at phone width; None is healthy).
@@ -224,6 +325,11 @@ BROKEN = {
     "box-in-box": (f'<div style="{_BOX}width:120px"><div style="{_BOX}width:200px">Wide</div></div>', "sticks out of its box"),
     "outside-window": ('<div style="width:600px;text-align:right">Far away</div>', "is cut off at the edge of the window"),
     "loud-arrow": ('<svg width="18" height="12"><path d="M0 6H18" stroke="currentColor"/></svg>', "an arrow is not hidden"),
+    "arrow": (f'<div style="{_BOX}">One</div>{_DOWN}<div style="{_BOX}">Two</div>', None),
+    "lost-arrow": (f'<div style="{_BOX}">One</div>{_RIGHT}<div style="{_BOX}">Two</div>', "an arrow points right at nothing"),
+    "last-arrow": (f'<div style="{_BOX}">One</div>{_DOWN}', "an arrow points down at nothing"),
+    "marked-three": (f'<div style="{_BOX}">replicas: <mark style="background:#fd0;color:#111">3</mark></div>', None),
+    "plain-three": (f'<div style="{_BOX}">shop-web, 3 replicas</div>', "is not marked yellow"),
     "ligatures": ('<code style="font-family:Geist Mono;font-variant-ligatures:normal">&gt;=1</code>', "is drawn with ligatures"),
 }
 
@@ -246,9 +352,9 @@ def canary(browser, base, url):
     before = page.evaluate(SIDEWAYS)
     for name, (body, want) in BROKEN.items():
         page.evaluate(_INJECT, body)
-        found = fig.evaluate(MEASURE)["problems"]
+        found = measure(fig)["problems"]
         if want is None and found:
-            failures.append(f"the healthy diagram was refused: {found}")
+            failures.append(f"the healthy diagram {name!r} was refused: {found}")
         if want is not None and not any(want in f for f in found):
             failures.append(f"the diagram broken as {name!r} was not reported as {want!r} but as {found}")
         if name == "outside-window" and page.evaluate(SIDEWAYS) <= max(before, 1):
@@ -257,6 +363,16 @@ def canary(browser, base, url):
             narrow = fig.evaluate(BESIDE)
             if fig.evaluate(NOT_STACKED):
                 failures.append(f"a stacked diagram was refused as side by side: {fig.evaluate(NOT_STACKED)}")
+    upload = {"opm module publish": ("Your machine", "Registry")}
+    for name, arrow, bad in (("against its command", _DOWN, True), ("with its command", _UP, False)):
+        page.evaluate(_INJECT, f'<div style="{_BOX}">Registry</div><div>{arrow}<code style="font-variant-ligatures:none">opm module publish</code></div>'
+                               f'<div style="{_BOX}">Your machine</div>')
+        found = measure(fig, upload)["problems"]
+        if any("the arrow of 'opm module publish' goes from" in f for f in found) != bad or (found and not bad):
+            failures.append(f"an arrow that goes {name} was {'not reported' if bad else 'refused'}: {found}")
+    page.evaluate(_INJECT, f'<div style="{_BOX}">Registry</div>')
+    if not any("no arrow for" in f for f in measure(fig, upload)["problems"]):
+        failures.append("a command that the diagram does not show was not reported")
     page.evaluate(_INJECT, f'<div style="display:grid;gap:8px">{_TWO}</div>')
     never = fig.evaluate(BESIDE)
     page.context.close()
@@ -297,7 +413,7 @@ def canary(browser, base, url):
     for f in failures:
         print(f"FAIL canary {url}: {f}")
     if not failures:
-        print(f"ok   canary {url}: {len(BROKEN) - 1} broken diagrams, a stacked one, one side by side, a fixed and a system colour reported; the healthy one passes")
+        print(f"ok   canary {url}: {sum(want is not None for _, want in BROKEN.values())} broken diagrams, an arrow against its command, a stacked one, one side by side, a fixed and a system colour reported; the healthy ones pass")
     return failures
 
 

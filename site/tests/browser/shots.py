@@ -34,7 +34,10 @@ theme switch and the OS setting disagree, and light and dark at phone width.
 It also measures the figures (figure_checks.py), and the run fails when
 - at phone width, a page with a figure scrolls sideways, or a figure has text
   under 9 px;
-- at either width, something in a diagram is cut off or sticks out of its box;
+- at either width, something in a diagram is cut off or sticks out of its box,
+  an arrow does not lead from one box into another, a command moves something
+  the wrong way (MOVES), or your 3 replicas are not marked yellow;
+- a page draws an older figure that is not one of the three kept ones;
 - a diagram at 1280 is still stacked as on the phone, or the landing's is not
   stacked at some width (LANDING_WIDTHS);
 - the landing or Start here draws no diagram, or its first one does not show
@@ -52,7 +55,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 from figure_checks import (BESIDE, COLOURS, DIAGRAMS, FIGURES, LOOK, MEASURE, MIN_TEXT_PX, NOT_STACKED, OLD_FIGURES,
-                           SIDEWAYS, YELLOW_THREES, canary, colour_problems, turned)
+                           SIDEWAYS, YELLOW_THREES, canary, colour_problems, measure, turned)
 from qa_common import PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, serve, slug, versions, wait_for_diagrams
 
 OUT = SITE / ".shots"
@@ -265,7 +268,7 @@ def main():
                     if not phone:
                         colours.setdefault(i, {})[variant] = fig.evaluate(COLOURS)
                     if variant in ("light", "phone-light"):
-                        m = fig.evaluate(MEASURE)
+                        m = measure(fig)
                         print(f"{where}: smallest text {m['min']:.1f} px")
                         if phone and m["min"] < MIN_TEXT_PX and not m["problems"]:
                             failures.append(f"{where}: text {m['min']:.1f} px, under {MIN_TEXT_PX} px")
@@ -273,6 +276,8 @@ def main():
                         beside.setdefault(i, {})[phone] = fig.evaluate(BESIDE)
                     if variant in ("light", "dark"):
                         title = fig.locator("svg > title")
+                        if variant == "light" and title.count() and title.first.text_content() not in OLD_FIGURES:
+                            failures.append(f"{url} figure {i + 1}: {title.first.text_content()!r} is still an older drawing, not a diagram")
                         if title.count() and title.first.text_content() in OLD_FIGURES:
                             looks.setdefault(title.first.text_content(), []).append(fig.evaluate(LOOK))
                 if variant == "phone-light" and page.evaluate(SIDEWAYS) > 1:
