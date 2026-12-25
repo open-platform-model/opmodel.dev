@@ -55,6 +55,11 @@ docs: {
 // catalog's major 4 (its newest opm-v4.* release) in every version, as the Catalogs tab
 // and the cli's catalog dependency do. The first version here is the newest
 // only by its number: versions.conf picks the default and the order.
+versions: "v1.3": {
+	anchor: {project: "cli", tag: "1.3"}
+	pinned: ["library", "core", "opm-controller"]
+	tags: {"opm": "1.0", "catalog-opm-docs": "4"}
+}
 versions: "v1.2": {
 	anchor: {project: "cli", tag: "1.2"}
 	pinned: ["library", "core", "opm-controller"]
