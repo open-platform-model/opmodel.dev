@@ -143,15 +143,16 @@ figures_of() {
 
 # caption_of, label_of, drawing_of: the caption, the accessible label and the
 # drawing (all between its role=img tag and the caption) of the figure on
-# stdin. The label goes first: it may hold a ">".
-caption_of() { sed -n 's#.*<figcaption>\(.*\)</figcaption>.*#\1#p'; }
+# stdin. The label goes first: it may hold a ">". A name set as code in a
+# caption counts as its words.
+caption_of() { sed -n 's#.*<figcaption>\(.*\)</figcaption>.*#\1#p' | sed 's#</\{0,1\}code>##g'; }
 label_of() { sed -n 's#.*aria-label="\([^"]*\)".*#\1#p'; }
 drawing_of() { sed 's#aria-label="[^"]*"##; s#^.*role="\{0,1\}img"\{0,1\}[^>]*>##; s#<figcaption.*##; s#</figure>.*##'; }
 
 # words_of: the words of the drawing on stdin, as a reader reads them (a place
 # where a long word may break is not a space).
 SHY=$(printf '\302\255')
-words_of() { sed "s/<wbr>//g; s/&shy;//g; s/$SHY//g; s/<[^>]*>/ /g; s/&nbsp;/ /g; s/&amp;/\&/g" | tr -s ' \t'; }
+words_of() { sed "s/<wbr>//g; s/&shy;//g; s/$SHY//g; s/<[^>]*>/ /g; s/&nbsp;/ /g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g" | tr -s ' \t'; }
 
 # diagram_faults FIGURE CAPTION WORDS NAMES [ORDER]: what is wrong with a figure (one
 # line of figures_of) that _partials/opm/diagram.html should have drawn.
@@ -342,8 +343,8 @@ if [ $rc -eq 0 ]; then
     ok "dialect/alerts" "TIP and NOTE render as Hextra alerts with the bold title line; no [! left"
   else bad "dialect/alerts" "quickstart alerts did not render as Hextra alerts with their bold title" "$q"; fi
 
-  # Parameterless figure shortcodes: all nine render as drawn figures (the count
-  # takes an alert standing in a figure's place as one of the nine). In an
+  # Parameterless figure shortcodes: all twelve render as drawn figures (the count
+  # takes an alert standing in a figure's place as one of the twelve). In an
   # older drawing the svg[role=img] carries the caption as its accessible
   # label; a diagram (opm-dia) has a caption and a description of its own. The
   # escaped example shows as text, and no shortcode is left unexpanded.
@@ -358,9 +359,9 @@ if [ $rc -eq 0 ]; then
       *) [ -n "$c" ] && [ "$l" = "$c" ] && echo x ;;
     esac
   done | wc -l | tr -d ' ')
-  if [ "$drawn" -ge 1 ] && [ $((drawn + inplace)) -eq 9 ] && [ "$labelled" -eq "$drawn" ] &&
+  if [ "$drawn" -ge 1 ] && [ $((drawn + inplace)) -eq 12 ] && [ "$labelled" -eq "$drawn" ] &&
      [ "$(count '\{\{&lt; opm/helm-and-opm &gt;\}\}' "$s")" = 1 ] && [ "$(count '\{\{&lt;' "$s")" = 1 ] && [ -z "$raw" ]; then
-    ok "dialect/shortcodes" "nine opm/ shortcodes render ($drawn drawn, $inplace not drawn yet); each drawing is labelled by its caption, each diagram by a description of its own; the escaped one shows as text; no raw {{< left"
+    ok "dialect/shortcodes" "twelve opm/ shortcodes render ($drawn drawn, $inplace not drawn yet); each drawing is labelled by its caption, each diagram by a description of its own; the escaped one shows as text; no raw {{< left"
   else bad "dialect/shortcodes" "figure shortcodes did not render as expected ($drawn drawn, $inplace in place, $labelled labelled)${raw:+ (raw {{< in: $raw)}"; fi
 
   # The diagram "From a file to the cluster" (opm/module-to-cluster), and its
@@ -385,14 +386,20 @@ one part of the app" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
   if [ -z "$why" ]; then ok "diagram/landing-overview" "the landing shows the four steps as one picture with a full description and no caption"
   else bad "diagram/landing-overview" "$why"; fi
 
-  # The diagrams that took the place of an older drawing under the same name.
-  # diagram_case NAME TITLE CAPTION WORDS NAMES ORDER, as in diagram_faults;
-  # web_app runs with 3 replicas wherever one of them shows a number.
+  # The other diagrams: five that took the place of an older drawing under the
+  # same name, and three with a name of their own.
+  # diagram_case NAME TITLE CAPTION WORDS NAMES ORDER [NUMBERS] [NEVER], as in
+  # diagram_faults; web_app runs with 3 replicas wherever one of them shows a
+  # number, and NUMBERS is a pattern of what else may stand there. NEVER is a
+  # pattern of words, in this case, that the drawing must not say.
   diagram_case() {
     f=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"")
     why=$(diagram_faults "$f" "$3" "$4" "$5" "$6" | tr '\n' ';')
-    other=$(printf '%s\n' "$f" | drawing_of | words_of | grep -oE 'replicas:? [0-9]+|[0-9]+ replicas' | grep -vxE 'replicas:? 3|3 replicas' | tr '\n' ';')
+    other=$(printf '%s\n' "$f" | drawing_of | words_of | grep -oE 'replicas:? [0-9]+|[0-9]+ replicas' | grep -vxE "replicas:? (3${7:+|$7})|3 replicas" | tr '\n' ';')
     [ -z "$other" ] || why="${why}another number than your 3: $other"
+    never=""
+    [ -z "${8:-}" ] || never=$(printf '%s\n' "$f" | drawing_of | words_of | grep -oE -- "$8" | sort -u | tr '\n' ';')
+    [ -z "$never" ] || why="${why}it must not say: $never"
     if [ -z "$why" ]; then ok "diagram/$1" "\"$2\": one picture with its caption and a full description, and the words it has to explain"
     else bad "diagram/$1" "$why"; fi
   }
@@ -453,6 +460,58 @@ the tool that delivers it
 Example
 nobody has published' "PersistentVolumeClaim StorageClass volume backup provider example" \
     'persistentvolumeclaim.*storageclass.*volume.*backup.*provider.*backups'
+  # The rule stands as in web_app; each value stands before its own result.
+  diagram_case rule-and-value "A rule and a value" \
+    "CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops." \
+    'replicas: int & >=1 | *1
+a whole number
+at least 1
+when you say nothing
+author
+you
+replicas: 3
+replicas: 0
+refused
+before anything reaches the cluster' "replicas whole 3 nothing 1 0 refused cluster" \
+    'replicas: int & >=1 | \*1.*replicas: 3.*3.*nothing.*1.*replicas: 0.*refused' '0|1'
+  # The lines stand in the order of web_app's components.cue, and no word in the
+  # drawing is an object: that is the platform's part of the story.
+  diagram_case inside-a-component "Inside a component" \
+    "Two lines choose the building blocks, and spec fills them in. None of them names a Deployment or a Service." \
+    'web_app
+Component web
+one part of
+bp.#StatelessWorkload
+tr.#Expose
+Blueprint
+a ready-made set
+resource
+something that must exist
+trait
+how it behaves
+#config.replicas' "web component blueprint resource trait container scaling expose spec" \
+    'web.*bp\.#statelessworkload.*container.*scaling.*tr\.#expose.*spec: {.*container.*#config\.replicas.*expose' "" \
+    '\<(Deployment|Service|StatefulSet|Pod)s?\>'
+  diagram_case one-module-many-objects "One module, many objects" \
+    "Seafile, deployed as files with a web address, has three components. The same rules turn them into nine objects." \
+    'Component
+web address
+StatefulSet files-seafile
+Service files-seafile
+PersistentVolumeClaim files-seafile-data
+HTTPRoute files-seafile
+StatefulSet files-mariadb
+Service files-mariadb
+PersistentVolumeClaim files-mariadb-db
+Deployment files-memcached
+Service files-memcached' "seafile mariadb memcached files-seafile files-seafile-data files-mariadb files-mariadb-db files-memcached StatefulSet Deployment Service PersistentVolumeClaim HTTPRoute" \
+    'seafile.*files-seafile.*mariadb.*files-mariadb.*memcached.*files-memcached'
+  # Nine objects, each drawn once, and no tenth.
+  objects=$(figures_of "$s" | grep -F '<figure class="opm-fig opm-dia" data-title="One module, many objects"' | drawing_of | words_of |
+    grep -oE '[A-Z][A-Za-z]+ files-[a-z-]+' | sort | tr '\n' ';')
+  want='Deployment files-memcached;HTTPRoute files-seafile;PersistentVolumeClaim files-mariadb-db;PersistentVolumeClaim files-seafile-data;Service files-mariadb;Service files-memcached;Service files-seafile;StatefulSet files-mariadb;StatefulSet files-seafile;'
+  if [ "$objects" = "$want" ]; then ok "diagram/nine-objects" "the diagram of Seafile shows its nine objects, each once"
+  else bad "diagram/nine-objects" "it shows: ${objects:-no object}"; fi
 
   # What only the replaced drawings used is gone: every drawing that is left is
   # one a shortcode calls, every class figures.css styles stands in a figure of
@@ -484,7 +543,7 @@ nobody has published' "PersistentVolumeClaim StorageClass volume backup provider
   [ -n "$frag" ] || why="no search fragment of /docs/start/"
   while IFS='|' read -r t c; do
     f=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$t\"")
-    runs=$(printf '%s\n' "$f" | drawing_of | sed 's/<[^>]*>/\n/g; s/&nbsp;/ /g; s/&amp;/\&/g' | sed 's/^ *//; s/ *$//' | grep -E '[^ ]+ [^ ]+ [^ ]+' |
+    runs=$(printf '%s\n' "$f" | drawing_of | sed 's/<[^>]*>/\n/g; s/&nbsp;/ /g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' | sed 's/  */ /g; s/^ //; s/ $//' | grep -E '[^ ]+ [^ ]+ [^ ]+' |
       while IFS= read -r r; do printf '%s\n' "$said" | grep -qF -- "$r" || printf '%s\n' "$r"; done)
     [ -n "$runs" ] || why="${why:+$why; }$t: no words in the drawing to look for"
     printf '%s' "$frag" | grep -qaF -- "$c" || why="${why:+$why; }$t: the caption is not in the index"
@@ -497,8 +556,11 @@ Who brings what|The author builds with a catalog, and the platform team chooses 
 Where things live|The registry holds what is published, your machine holds your files, and the cluster holds what runs.
 Three ways to deploy|One instance has one owner: the CLI or the controller applies and records it, never both.
 One need, any provider|The app says what it needs, and the platform decides who delivers it.
+A rule and a value|CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops.
+Inside a component|None of them names a Deployment or a Service.
+One module, many objects|The same rules turn them into nine objects.
 EOF
-  if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the caption of each of the six diagrams and none of the words inside them"
+  if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the caption of each of the nine diagrams and none of the words inside them"
   else bad "search/diagrams" "$why"; fi
 
   # Inline figure SVG passes the minifier byte for byte.
@@ -559,15 +621,15 @@ $mdbad"; fi
   # The Markdown outputs name each figure as the page draws it. The fixture's
   # start page calls every figure shortcode once, so the titles its figures draw
   # (an svg <title>, a diagram's data-title) and its .md output's
-  # "_Figure: <title>_" lines must be the same nine, in page order: an entry of
+  # "_Figure: <title>_" lines must be the same twelve, in page order: an entry of
   # _partials/opm/figure-titles.html that drifts from its shortcode's title
   # fails here.
   page_titles=$(figures_of "$P/docs/start/index.html" | awk '
     match($0, /^<figure[^>]* data-title="[^"]*"/) { t = substr($0, RSTART, RLENGTH); sub(/.* data-title="/, "", t); sub(/"$/, "", t); print t; next }
     match($0, /<title>[^<]*<\/title>/) { print substr($0, RSTART + 7, RLENGTH - 15) }')
   md_titles=$(sed -n 's/^_Figure: \(.*\)_$/\1/p' "$P/docs/start/index.md")
-  if [ "$(printf '%s\n' "$page_titles" | grep -c .)" -eq 9 ] && [ "$page_titles" = "$md_titles" ]; then
-    ok "markdown/figure-titles" "the .md output names all nine figures as the page draws them"
+  if [ "$(printf '%s\n' "$page_titles" | grep -c .)" -eq 12 ] && [ "$page_titles" = "$md_titles" ]; then
+    ok "markdown/figure-titles" "the .md output names all twelve figures as the page draws them"
   else bad "markdown/figure-titles" "the .md output names the figures differently from the page:
      page: $(printf '%s' "$page_titles" | tr '\n' '|')
      .md:  $(printf '%s' "$md_titles" | tr '\n' '|')"; fi

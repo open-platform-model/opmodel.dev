@@ -36,7 +36,8 @@ It also measures the figures (figure_checks.py), and the run fails when
   under 9 px;
 - at either width, something in a diagram is cut off or sticks out of its box,
   an arrow does not lead from one box into another, a command moves something
-  the wrong way (MOVES), or your 3 replicas are not marked yellow;
+  the wrong way (MOVES), a component does not go into its own objects (INTO),
+  or your 3 is not marked yellow;
 - a page draws an older figure that is not one of the three kept ones;
 - a diagram at 1280 is still stacked as on the phone, or the landing's is not
   stacked at some width (LANDING_WIDTHS);

@@ -115,10 +115,20 @@ MOVES = {
     },
 }
 
+# What each part of an app becomes, by the title of its diagram: a component ->
+# the objects in the box that its arrow goes into.
+INTO = {
+    "One module, many objects": {
+        "seafile": ["files-seafile", "files-seafile-data"],
+        "mariadb": ["files-mariadb", "files-mariadb-db"],
+        "memcached": ["files-memcached"],
+    },
+}
+
 # An arrow always means "goes into": seen from its middle, a box stands behind
 # it and one ahead, whichever way the layout turned it. Returns the arrows that
-# point at nothing, and for each command the outermost boxes behind and ahead
-# of the arrow nearest to it.
+# point at nothing, for each command the outermost boxes behind and ahead of the
+# arrow nearest to it (moves), and the same two boxes of every arrow (goes).
 ARROWS = """(figure, commands) => {
   const drawing = figure.querySelector('[role="img"]')
   const text = el => el.textContent.replace(/\\u00ad/g, '').replace(/\\s+/g, ' ').trim()
@@ -167,7 +177,7 @@ ARROWS = """(figure, commands) => {
     const a = arrows.reduce((p, q) => gap(q.r) < gap(p.r) ? q : p)
     moves[c] = [a.from, a.to]
   }
-  return {problems, moves}
+  return {problems, moves, goes: arrows.map(a => [a.from || '', a.to || ''])}
 }"""
 
 # How far the page can be scrolled sideways.
@@ -237,9 +247,10 @@ YELLOW_THREES = "(figure) => {" + _YELLOW + """
   return [...figure.querySelectorAll('[role="img"] *')].filter(marked).length
 }"""
 
-# Where a figure says that there are 3 replicas and does not mark the 3.
+# Where a figure says that there are 3 replicas, or "your 3", and does not mark
+# the 3.
 PLAIN_THREES = "(figure) => {" + _YELLOW + """
-  const says = el => /replicas:?\\s*3(?!\\d)|(^|\\D)3\\s+replicas/.test(el.textContent)
+  const says = el => /replicas:?\\s*3(?!\\d)|(^|\\D)3\\s+replicas|\\byour\\s+3(?!\\d)/i.test(el.textContent)
   return [...figure.querySelectorAll('[role="img"] *')]
     .filter(el => says(el) && ![...el.children].some(says) && ![el, ...el.querySelectorAll('*')].some(marked))
     .map(el => el.textContent.replace(/\\s+/g, ' ').trim().slice(0, 40))
@@ -263,15 +274,18 @@ CONTRAST = """async (selector) => {
 }"""
 
 
-def measure(fig, moves=None):
+def measure(fig, moves=None, into=None):
     """MEASURE of one figure; for a diagram also what is wrong with its arrows
-    (ARROWS), with where its commands lead (moves, default MOVES by its title)
-    and with your 3 (PLAIN_THREES)."""
+    (ARROWS), with where its commands lead (moves, default MOVES by its title),
+    with what its components become (into, default INTO by its title) and with
+    your 3 (PLAIN_THREES)."""
     m = fig.evaluate(MEASURE)
     if not fig.evaluate(f"f => f.matches('{DIAGRAMS}')"):
         return m
     if moves is None:
         moves = MOVES.get(fig.get_attribute("data-title"), {})
+    if into is None:
+        into = INTO.get(fig.get_attribute("data-title"), {})
     seen = fig.evaluate(ARROWS, list(moves))
     m["problems"] += seen["problems"]
     for command, want in moves.items():
@@ -281,6 +295,9 @@ def measure(fig, moves=None):
         elif not all((g or "").lower().startswith(w.lower()) for g, w in zip(got, want)):
             names = [(g or "nothing")[:20] for g in got]
             m["problems"].append(f"the arrow of {command!r} goes from {names[0]!r} into {names[1]!r}, not from {want[0]!r} into {want[1]!r}")
+    for part, objects in into.items():
+        if not any(part in a and all(o in b for o in objects) for a, b in seen["goes"]):
+            m["problems"].append(f"no arrow goes from {part!r} into {', '.join(objects)}")
     m["problems"] += [f"the 3 in {t!r} is not marked yellow" for t in fig.evaluate(PLAIN_THREES)]
     return m
 
@@ -330,6 +347,7 @@ BROKEN = {
     "last-arrow": (f'<div style="{_BOX}">One</div>{_DOWN}', "an arrow points down at nothing"),
     "marked-three": (f'<div style="{_BOX}">replicas: <mark style="background:#fd0;color:#111">3</mark></div>', None),
     "plain-three": (f'<div style="{_BOX}">shop-web, 3 replicas</div>', "is not marked yellow"),
+    "your-three": (f'<div style="{_BOX}">so your 3 arrives here</div>', "is not marked yellow"),
     "ligatures": ('<code style="font-family:Geist Mono;font-variant-ligatures:normal">&gt;=1</code>', "is drawn with ligatures"),
 }
 
@@ -369,6 +387,12 @@ def canary(browser, base, url):
                                f'<div style="{_BOX}">Your machine</div>')
         found = measure(fig, upload)["problems"]
         if any("the arrow of 'opm module publish' goes from" in f for f in found) != bad or (found and not bad):
+            failures.append(f"an arrow that goes {name} was {'not reported' if bad else 'refused'}: {found}")
+    parts = {"web": ["shop-web"], "db": ["shop-db"]}
+    for name, objects, bad in (("into the objects of another component", ("shop-db", "shop-web"), True), ("into its own objects", ("shop-web", "shop-db"), False)):
+        page.evaluate(_INJECT, "".join(f'<div style="{_BOX}">Component {c}</div>{_DOWN}<div style="{_BOX}">Service {o}</div>' for c, o in zip(parts, objects)))
+        found = measure(fig, into=parts)["problems"]
+        if any("no arrow goes from 'web' into shop-web" in f for f in found) != bad or (found and not bad):
             failures.append(f"an arrow that goes {name} was {'not reported' if bad else 'refused'}: {found}")
     page.evaluate(_INJECT, f'<div style="{_BOX}">Registry</div>')
     if not any("no arrow for" in f for f in measure(fig, upload)["problems"]):
@@ -413,7 +437,7 @@ def canary(browser, base, url):
     for f in failures:
         print(f"FAIL canary {url}: {f}")
     if not failures:
-        print(f"ok   canary {url}: {sum(want is not None for _, want in BROKEN.values())} broken diagrams, an arrow against its command, a stacked one, one side by side, a fixed and a system colour reported; the healthy ones pass")
+        print(f"ok   canary {url}: {sum(want is not None for _, want in BROKEN.values())} broken diagrams, an arrow against its command, one into the wrong objects, a stacked one, one side by side, a fixed and a system colour reported; the healthy ones pass")
     return failures
 
 
