@@ -280,7 +280,7 @@ The content adapter `site/enhancements/_content.gotmpl` reads the bundle's `mani
 - [x] Per-version Pagefind search in Hextra's palette; `/latest/` and root redirects
 - [x] Browser QA: screenshots in six variants, WCAG 2.1 A and AA smoke test, search smoke test, theme switch smoke test
 - [x] The theme switch animates with the View Transitions API: a circular reveal from the pointer, a short cross-fade for the keyboard and the OS, nothing under reduced motion (`site/assets/js/opm-theme-transition.js` wraps Hextra's `setTheme`; `site/tests/browser/theme_reveal.py` guards it)
-- [x] All nine figures of the page dialect, drawn as inline SVG that follows the site's theme toggle
+- [x] All twelve figures of the page dialect, which follow the site's theme toggle: nine diagrams of page elements, wide on a large screen and stacked on a phone, and three older SVG drawings that no page needs any more
 - [x] Generated reference pages (cli, core, library, opm-controller), read with each repository's authored pages from its signed docs bundle
 - [x] Versions from `site/bundles.cue`, shown as `site/versions.conf` says, with a two-version regression test
 - [x] Every version follows its cli line through its docs bundle and its pins, opm's 1.0 line and the catalog's major 4, with every bundle digest recorded per build
@@ -315,29 +315,31 @@ The site-owned pages in `site/content/` are outside the dialect lint, but the bu
 
 ### Adding a figure
 
-A figure is inline SVG drawn by hand in the site engine. Mermaid draws only in the Enhancements section: a mermaid fence anywhere else, a docs page or a site-owned page, fails the build (`layouts/_markup/render-codeblock-mermaid.html`). A figure is two files:
+A new figure is a diagram: boxes and text in plain HTML, arranged by one style sheet, so one source serves a large screen and a phone. Mermaid draws only in the Enhancements section: a mermaid fence anywhere else, a docs page or a site-owned page, fails the build (`layouts/_markup/render-codeblock-mermaid.html`). A diagram is two files:
 
-1. The shortcode `site/layouts/_shortcodes/opm/<name>.html` renders the frame, `partial "opm/figure.html"`, with a dict of `id`, `title`, `claim`, `width`, `height` and `body`.
-   - `id` is three letters, unique among the figures. The frame names the arrowhead marker `<id>-arrow` after it.
-   - `width` is 360: every figure is drawn on a grid 360 units wide. `height` is the figure's own.
-   - `claim` states the figure's one point. The frame prints it both as the caption and as the SVG's accessible label, so it must make sense to a reader who cannot see the drawing.
+1. The shortcode `site/layouts/_shortcodes/opm/<name>.html` renders the frame, `partial "opm/diagram.html"`, with a dict of `title`, `caption`, `description` and `body`. The build stops when one of the first three is empty.
+   - `caption` states the diagram's one point in one or two sentences. It is the only text of a diagram that the site's search finds.
+   - `description` says everything that the diagram shows, in order, for a reader who cannot see it. A screen reader gets the diagram as one picture with this text, and never the words in the boxes.
    - `body` is the body partial below, rendered with `partial`.
-2. The body `site/layouts/_partials/opm/figures/<name>.html` holds the SVG elements, drawn with the `opm-fig` classes in `site/assets/css/opm/figures.css`. Reference the arrowhead as `marker-end="url(#<id>-arrow)"`, and write comments as Go template comments (`{{/* ... */}}`). A body is one of two kinds:
-   - static: the elements written out, as in `helm-and-opm.html`;
-   - data-driven: a `range` over a `slice` of `dict` values, one per row, with the coordinates computed in `add`, `mul` and `div` on integers, as in `component-to-objects.html`. `div` truncates, and `len` counts bytes, not characters, so size a box around non-ASCII text by hand.
+2. The body `site/layouts/_partials/opm/diagrams/<name>.html` holds the boxes, in the order in which they are read when stacked, with the `dia-*` classes of `site/assets/css/opm/diagrams.css`. An arrow is `partial "opm/diagrams/arrow.html"`, and style alone turns it. Write comments as Go template comments (`{{/* ... */}}`), and give nothing an `id`.
 
-Every figure keeps these rules:
+Every diagram keeps these rules:
 
-- Colours come only from the `--opm-fig-*` tokens in `figures.css`. A `.opm-fig` rule never names a raw colour, a Hextra colour or `prefers-color-scheme`; raw values appear only where the tokens are defined. The tokens are set again under `html.dark`, so a figure follows the site's theme toggle, not the OS.
-- One colour per role: blue for the module author (`author`), green for the deployer (`deployer`), orange for the platform team (`team`). Published and Kubernetes things stay neutral (`neutral`, `obj`). A new class gets its rule in `figures.css`, on the tokens.
-- No text is under 10 px on the grid, so it stays at 9 px or more on a 390 px phone. `task shots` fails below 9 px.
-- A page shows a figure at most once, because the arrowhead marker id is per figure.
+- It is stacked first. From 40rem of room for the diagram itself its steps stand side by side: a container query in `diagrams.css`, not the width of the window.
+- Colours come only from the `--opm-fig-*` tokens in `figures.css` and the `--role-*` ones made from them. A rule never names a raw colour, a Hextra colour or `prefers-color-scheme`; raw values appear only where the tokens are defined. The tokens are set again under `html.dark`, so a figure follows the site's theme toggle, not the OS.
+- One colour per role: blue for the author (`author`), green for "you", who deploys the app (`deployer`), orange for the platform team (`team`). Published and Kubernetes things stay neutral (`neutral`). The reader's own value stands in `<mark>`, in yellow, wherever it arrives.
+- An arrow means "goes into", and nothing else.
+- A line of CUE stands like that in the published module or page that the diagram names, and an object with its name comes out of a real render. No check compares them: do it by hand when the module changes.
+- No glyph for check or cross: write "fits", "does not fit" or "refused".
+- No text is under 9 px. `task shots` fails on smaller text, on anything that is cut off or sticks out of its box, on a page that scrolls sideways on a phone, and on a diagram that is still stacked at 1280 px; each of these checks first proves itself on a diagram broken for it (`site/tests/browser/figure_checks.py`).
+
+Three older figures, `helm-and-opm`, `what-opm-models` and `two-models-one-boundary`, are SVG drawn by hand in the frame `opm/figure.html`, with their bodies in `site/layouts/_partials/opm/figures/`. They stay until no page of any version calls them. Draw no new one that way.
 
 A new figure name is a change to the page dialect. Add it to docs-kit's C11 and `opm-docs lint` first, in a docs-kit release the site's `opm-docs` pin reaches before any page uses it, and to the list of figure names in the workspace `STYLE.md` ("Site Pages"). Add its title, exactly as its shortcode passes it to the frame, to `site/layouts/_partials/opm/figure-titles.html`, which the Markdown outputs print where the page draws the figure; `task test:site` fails when the two differ. Pages then use it as `{{< opm/<name> >}}` on a line of its own.
 
-One figure is site-owned and outside the dialect: the landing's `opm/landing-overview`, which only `site/content/_index.md` calls. It is not in C11's figure names or `figure-titles.html` (the home page has no Markdown output). It is 372 wide, so its edges meet the hero's column and its labels stay at 9 px on a phone, and it passes `caption` set to `false`, which leaves the visible caption out while the claim stays the SVG's accessible label. A dialect figure always shows its caption and never passes `caption`.
+One diagram is site-owned and outside the dialect: the landing's `opm/landing-overview`, a shorter `module-to-cluster`, which only `site/content/_index.md` calls. It is not in C11's figure names or `figure-titles.html` (the home page has no Markdown output). It is stacked at every width, so that the cards below it begin on the first screen (`task shots` checks both), and it passes `showCaption` set to `false`. A dialect figure always shows its caption and never passes `showCaption`.
 
-To check a figure, run `task qa` and read its PNGs in `site/.shots/<page>/` in all six variants: light, dark, both theme and OS mismatches, and phone light and dark.
+To check a figure, run `task qa` and read its PNGs in `site/.shots/<page>/` in all six variants: light, dark, both theme and OS mismatches, and phone light and dark. A figure that no page uses yet is only on the test site's start page: `OPM_BUNDLES=site/tests/fixtures/bundles OPM_VERSIONS_CONF=tests/fixtures/versions.conf task build`, then `sh site/scripts/run-in-image.sh shots`, and a plain `task build` afterwards.
 
 See the main [OPM documentation](https://github.com/open-platform-model) for general contribution guidelines.
 
