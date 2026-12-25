@@ -1,0 +1,42 @@
+{{- /* Diagram 1: web_app, deployed as shop, in four steps and plain words. The 3
+       goes from the values to the Deployment. */ -}}
+<div class="dia-steps four">
+  <div class="dia-card author">
+    <span class="dia-who">1. The author describes the app</span>
+    <span class="dia-name">Module web_app</span>
+    <span class="dia-what">the description of an app, published with a version</span>
+    <div class="dia-cells">
+      <div class="dia-cell">Setting: <b>replicas</b><br><span class="dia-mut">a whole number, at least 1</span></div>
+      <div class="dia-cell">Component: <b>web</b><br><span class="dia-mut">one part of the app: a container that keeps no data, reachable on a port</span></div>
+    </div>
+  </div>
+  <div class="dia-arrow">{{ partial "opm/diagrams/arrow.html" . }}</div>
+  <div class="dia-card deployer">
+    <span class="dia-who">2. You fill in values</span>
+    <span class="dia-name">Instance shop</span>
+    <span class="dia-what">a module with your values, a name and a namespace</span>
+    <div class="dia-cells">
+      <div class="dia-cell">replicas: <mark>3</mark></div>
+    </div>
+  </div>
+  <div class="dia-arrow">{{ partial "opm/diagrams/arrow.html" . }}</div>
+  <div class="dia-card team">
+    <span class="dia-who">3. The platform decides the objects</span>
+    <span class="dia-name">Platform</span>
+    <span class="dia-what">the catalogs that a cluster uses, with the rules that turn an app into objects</span>
+    <div class="dia-cells">
+      <div class="dia-cell">a container that keeps no data<br>becomes a <b>Deployment</b></div>
+      <div class="dia-cell">reachable on a port<br>becomes a <b>Service</b></div>
+    </div>
+  </div>
+  <div class="dia-arrow">{{ partial "opm/diagrams/arrow.html" . }}</div>
+  <div class="dia-card neutral">
+    <span class="dia-who">4. It runs</span>
+    <span class="dia-name">Your cluster</span>
+    <div class="dia-cells">
+      <div class="dia-cell"><b>Deployment</b> shop-web<br>replicas: <mark>3</mark></div>
+      <div class="dia-cell"><b>Service</b> shop-web</div>
+      <div class="dia-cell"><b>Record</b> of shop<br><span class="dia-mut">what was applied</span></div>
+    </div>
+  </div>
+</div>

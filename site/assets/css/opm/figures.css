@@ -25,6 +25,8 @@
   --opm-fig-orange-high: oklch(47% .157 37.304);
   --opm-fig-red: oklch(57.7% .245 27.325);
   --opm-fig-red-high: oklch(50.5% .213 27.518);
+  --opm-fig-mark: oklch(85.2% .199 91.936);
+  --opm-fig-mark-text: oklch(21.6% .006 56.043);
 }
 html.dark {
   --opm-fig-text: var(--hx-color-gray-100);
@@ -45,6 +47,8 @@ html.dark {
   --opm-fig-orange-high: oklch(90.1% .076 70.697);
   --opm-fig-red: oklch(70.4% .191 22.216);
   --opm-fig-red-high: oklch(80.8% .114 19.571);
+  --opm-fig-mark: oklch(85.2% .199 91.936);
+  --opm-fig-mark-text: oklch(21.6% .006 56.043);
 }
 .opm-fig { max-width: 26rem; margin: 2rem auto; }
 .opm-fig svg { display: block; width: 100%; height: auto; color: var(--opm-fig-muted); font-family: var(--hx-font-sans); }

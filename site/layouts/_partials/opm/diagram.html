@@ -1,2 +1,23 @@
-{{- /* The frame every diagram shares. Not written yet: it draws nothing and
-       refuses nothing. Args: title, caption, description, body, showCaption. */ -}}
+{{- /* The frame every diagram shares: a <figure> whose body is page elements
+       (opm/diagrams/<name>.html), not drawn SVG, styled and rearranged by
+       assets/css/opm/diagrams.css alone. A screen reader gets one picture
+       with a full description, and never the words in the boxes. Args:
+       title (the Markdown outputs print it, see opm/figure-titles.html),
+       caption (the diagram's one point), description (all that the diagram
+       says, for a reader who cannot see it), body, and the optional
+       showCaption: false leaves the visible caption out (the landing's
+       diagram, beside the hero text). Page-dialect diagrams never pass it.
+       The older drawings use opm/figure.html. */ -}}
+{{- range slice "title" "caption" "description" }}
+  {{- if not (strings.TrimSpace (index $ . | default "")) }}
+    {{- errorf "opm/diagram.html: %s is empty (diagram %q)" . ($.title | default "without a title") }}
+  {{- end }}
+{{- end -}}
+<figure class="opm-fig opm-dia" data-title="{{ .title }}">
+  <div class="dia" role="img" aria-label="{{ .description }}">
+    {{ .body }}
+  </div>
+  {{- if ne .showCaption false }}
+  <figcaption>{{ .caption }}</figcaption>
+  {{- end }}
+</figure>

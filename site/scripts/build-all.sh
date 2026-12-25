@@ -121,7 +121,7 @@ cp "$PUBLIC/$DEFAULT/404.html" "$PUBLIC/404.html"
 cp data/opm/build.json "$PUBLIC/build-stamp.json"
 for v in $VERSIONS; do
   pagefind --site "$PUBLIC/$v" --root-selector 'main#content > .content' \
-    --exclude-selectors '.hextra-page-context-menu, .opm-type-badge, .hextra-code-copy-btn, figure svg' \
+    --exclude-selectors '.hextra-page-context-menu, .opm-type-badge, .hextra-code-copy-btn, figure svg, .opm-dia [role="img"]' \
     --quiet
   printf '%s: pagefind %s pages, %s\n' "$v" "$(find "$PUBLIC/$v/pagefind/fragment" -type f | wc -l | tr -d ' ')" "$(du -sh "$PUBLIC/$v/pagefind" | cut -f1)"
 done
