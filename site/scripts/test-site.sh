@@ -134,6 +134,52 @@ dq() { tr -d '"' < "$1"; }
 # refresh_of FILE: the URL a meta-refresh page sends to.
 refresh_of() { grep -oE 'url=[^"> ]+' "$1" | head -n 1 | cut -c5-; }
 
+# figures_of FILE: every figure of a built page on a line of its own, in page
+# order, from its <figure to its </figure>.
+figures_of() {
+  tr '\n' ' ' < "$1" | sed 's#</figure>#</figure>\n#g' |
+    awk 'match($0, /<figure class="?opm-fig/) { print substr($0, RSTART) }'
+}
+
+# caption_of, label_of, drawing_of: the caption, the accessible label and the
+# drawing (all between its role=img tag and the caption) of the figure on
+# stdin. The label goes first: it may hold a ">".
+caption_of() { sed -n 's#.*<figcaption>\(.*\)</figcaption>.*#\1#p'; }
+label_of() { sed -n 's#.*aria-label="\([^"]*\)".*#\1#p'; }
+drawing_of() { sed 's#aria-label="[^"]*"##; s#^.*role="\{0,1\}img"\{0,1\}[^>]*>##; s#<figcaption.*##; s#</figure>.*##'; }
+
+# words_of: the words of the drawing on stdin, as a reader reads them.
+words_of() { sed 's/<[^>]*>/ /g; s/&nbsp;/ /g; s/&amp;/\&/g' | tr -s ' \t'; }
+
+# diagram_faults FIGURE CAPTION WORDS NAMES [ORDER]: what is wrong with a figure (one
+# line of figures_of) that _partials/opm/diagram.html should have drawn.
+# CAPTION is the sentence under it, "" for the landing, which shows none.
+# WORDS, one per line, must stand in the drawing; NAMES, separated by spaces,
+# in the description too. ORDER is a pattern of words that follow each other.
+diagram_faults() {
+  [ -n "$1" ] || { echo "it is not drawn by opm/diagram.html"; return 0; }
+  d=$(printf '%s\n' "$1" | drawing_of); w=$(printf '%s\n' "$d" | words_of)
+  l=$(printf '%s\n' "$1" | label_of); c=$(printf '%s\n' "$1" | caption_of)
+  if [ -n "$2" ]; then [ "$c" = "$2" ] || echo "its caption is \"$c\""
+  else case "$1" in *'<figcaption'*) echo "it shows a caption" ;; esac; fi
+  n=$(printf '%s\n' "$1" | sed 's#aria-label="[^"]*"##' | grep -oE 'role="?img' | wc -l | tr -d ' ')
+  [ "$n" = 1 ] || echo "it is $n pictures for a screen reader, not one"
+  [ -n "$l" ] && [ "$l" != "$c" ] && [ ${#l} -gt ${#2} ] || echo "it has no full description of its own"
+  for t in $4; do
+    case "$l" in *"$t"*) ;; *) echo "its description does not name $t" ;; esac
+  done
+  printf '%s\n' "$3" | while IFS= read -r t; do
+    [ -z "$t" ] || printf '%s\n' "$w" | grep -qiF -- "$t" || echo "it does not say \"$t\""
+  done
+  [ -z "${5:-}" ] || printf '%s\n' "$w" | grep -qi -- "$5" || echo "its steps are missing or in another order"
+  # A diagram can stand twice on a page, so nothing in it has an id. The words
+  # are "fits", "does not fit" and "refused", never a sign for them; Helm and
+  # the old name of the reader are not part of the story.
+  printf '%s\n' "$d" | grep -qE '<[^>]* id=' && echo "something in it has an id"
+  printf '%s\n' "$w" | grep -qiE '✓|✔|✗|✘|helm|deployer' && echo "it shows a check or a cross, or names Helm or a deployer"
+  return 0
+}
+
 # fixture_pull SRC DST [CONFIG]: the all-local opm-docs pull (docs-kit C7 and
 # C16 --local, no network) of every bundle tree SRC/lock.json names into DST
 # (a tab segment as <project>@<segment>, a docs bundle as
@@ -294,23 +340,61 @@ if [ $rc -eq 0 ]; then
   else bad "dialect/alerts" "quickstart alerts did not render as Hextra alerts with their bold title" "$q"; fi
 
   # Parameterless figure shortcodes: all nine render as drawn figures (the count
-  # takes an alert standing in a figure's place as one of the nine). Every drawn
-  # figure's svg[role=img] carries its caption as its accessible label. The
+  # takes an alert standing in a figure's place as one of the nine). In an
+  # older drawing the svg[role=img] carries the caption as its accessible
+  # label; a diagram (opm-dia) has a caption and a description of its own. The
   # escaped example shows as text, and no shortcode is left unexpanded.
   s=$P/docs/start/index.html
   raw=$(find "$P" -name '*.html' -exec grep -l '{{<' {} + 2>/dev/null)
   drawn=$(count '<figure class="?opm-fig' "$s")
   inplace=$(count 'data-alert=' "$s")
-  labelled=$(tr '\n' ' ' < "$s" | sed 's#</figure>#</figure>\n#g' | awk '
-    /<figure class="?opm-fig/ && /role="?img/ {
-      l = $0; sub(/.*aria-label="/, "", l); sub(/".*/, "", l)
-      if (match($0, /<figcaption>[^<]*<\/figcaption>/) && l != "" && l == substr($0, RSTART + 12, RLENGTH - 25)) n++
-    }
-    END { print n + 0 }')
+  labelled=$(figures_of "$s" | while IFS= read -r f; do
+    c=$(printf '%s\n' "$f" | caption_of); l=$(printf '%s\n' "$f" | label_of)
+    case "$f" in
+      '<figure class="opm-fig opm-dia"'*) [ -n "$c" ] && [ -n "$l" ] && [ "$l" != "$c" ] && echo x ;;
+      *) [ -n "$c" ] && [ "$l" = "$c" ] && echo x ;;
+    esac
+  done | wc -l | tr -d ' ')
   if [ "$drawn" -ge 1 ] && [ $((drawn + inplace)) -eq 9 ] && [ "$labelled" -eq "$drawn" ] &&
      [ "$(count '\{\{&lt; opm/helm-and-opm &gt;\}\}' "$s")" = 1 ] && [ "$(count '\{\{&lt;' "$s")" = 1 ] && [ -z "$raw" ]; then
-    ok "dialect/shortcodes" "nine opm/ shortcodes render ($drawn drawn, $inplace not drawn yet); each drawn figure is labelled by its caption; the escaped one shows as text; no raw {{< left"
+    ok "dialect/shortcodes" "nine opm/ shortcodes render ($drawn drawn, $inplace not drawn yet); each drawing is labelled by its caption, each diagram by a description of its own; the escaped one shows as text; no raw {{< left"
   else bad "dialect/shortcodes" "figure shortcodes did not render as expected ($drawn drawn, $inplace in place, $labelled labelled)${raw:+ (raw {{< in: $raw)}"; fi
+
+  # The diagram "From a file to the cluster" (opm/module-to-cluster), and its
+  # shorter form on the landing, which shows no caption: one picture with a
+  # description, that tells the four steps and explains each word it uses.
+  story='web_app
+shop
+the description of an app, published with a version
+a module with your values, a name and a namespace
+the catalogs that a cluster uses
+rules
+Deployment
+Service
+Record'
+  steps='the author describes the app.*you fill in values.*the platform decides the objects.*it runs'
+  mtc=$(figures_of "$s" | grep -F '<figure class="opm-fig opm-dia" data-title="From a file to the cluster"')
+  why=$(diagram_faults "$mtc" "Your 3 goes into the instance and comes out in the Deployment. The app never says which Kubernetes objects it becomes: the platform does." "$story
+one part of the app" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
+  if [ -z "$why" ]; then ok "diagram/module-to-cluster" "one picture with its caption and a full description; it tells the four steps and explains module, component, instance and platform"
+  else bad "diagram/module-to-cluster" "$why"; fi
+  why=$(diagram_faults "$(figures_of "$P/index.html" | grep -F '<figure class="opm-fig opm-dia"')" "" "$story" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
+  if [ -z "$why" ]; then ok "diagram/landing-overview" "the landing shows the four steps as one picture with a full description and no caption"
+  else bad "diagram/landing-overview" "$why"; fi
+
+  # The search finds a diagram by its caption and never by a word inside it:
+  # every run of three words or more in the drawing is looked for in the
+  # page's search fragment (one gzip file a page).
+  frag=$(for f in "$P"/pagefind/fragment/*; do zcat "$f" 2>/dev/null | grep -aF '"url":"/docs/start/"'; done)
+  runs=$(printf '%s\n' "$mtc" | drawing_of | sed 's/<[^>]*>/\n/g; s/&nbsp;/ /g; s/&amp;/\&/g' | sed 's/^ *//; s/ *$//' | grep -E '[^ ]+ [^ ]+ [^ ]+')
+  why=""
+  [ -n "$frag" ] || why="no search fragment of /docs/start/"
+  [ -n "$runs" ] || why="${why:+$why; }no words in the drawing to look for"
+  printf '%s' "$frag" | grep -qaF 'Your 3 goes into the instance and comes out in the Deployment.' || why="${why:+$why; }the caption is not in the index"
+  found=$(printf '%s\n' "$runs" | while IFS= read -r t; do [ -z "$t" ] || ! printf '%s' "$frag" | grep -qaF -- "$t" || echo "$t"; done)
+  [ -z "$found" ] || why="${why:+$why; }in the index: $(printf '%s' "$found" | tr '\n' '|')"
+  if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the diagram's caption and none of the words inside it"
+  else bad "search/diagrams" "$why"; fi
 
   # Inline figure SVG passes the minifier byte for byte.
   if grep -q 'component <tspan' "$s"; then ok "dialect/svg-space" "the figure keeps the space before its <tspan>"
@@ -361,7 +445,7 @@ if [ $rc -eq 0 ]; then
       !f && /[{][{][<%]/ { print "  " F ": " $0 }
       /[]][(]\/docs\// || /^ ? ? ?[[][^]]+[]]:[ \t]*\/docs\// { print "  " F ": " $0 }' "$m"
   done)
-  if [ -z "$mdbad" ] && grep -q '^_Figure: From module to running objects_$' "$P/docs/start/index.md" &&
+  if [ -z "$mdbad" ] && grep -q '^_Figure: From a file to the cluster_$' "$P/docs/start/index.md" &&
      grep -qF '](https://opmodel.dev/v1.0/docs/concepts/fixture-concept/#why)' "$P/docs/start/quickstart.md"; then
     ok "markdown" "the .md outputs link into /v1.0/, show figure titles, and hold no shortcode outside a code fence"
   else bad "markdown" "a Markdown output still holds /docs/ links or shortcodes:
@@ -369,14 +453,13 @@ $mdbad"; fi
 
   # The Markdown outputs name each figure as the page draws it. The fixture's
   # start page calls every figure shortcode once, so the titles its figures draw
-  # (their svg <title>) and its .md output's "_Figure: <title>_" lines must be
-  # the same nine, in page order: an entry of _partials/opm/figure-titles.html
-  # that drifts from its shortcode's title fails here.
-  page_titles=$(tr '\n' ' ' < "$P/docs/start/index.html" | sed 's#</figure>#</figure>\n#g' | awk '
-    match($0, /<figure class="?opm-fig/) {
-      f = substr($0, RSTART)
-      if (match(f, /<title>[^<]*<\/title>/)) print substr(f, RSTART + 7, RLENGTH - 15)
-    }')
+  # (an svg <title>, a diagram's data-title) and its .md output's
+  # "_Figure: <title>_" lines must be the same nine, in page order: an entry of
+  # _partials/opm/figure-titles.html that drifts from its shortcode's title
+  # fails here.
+  page_titles=$(figures_of "$P/docs/start/index.html" | awk '
+    match($0, /^<figure[^>]* data-title="[^"]*"/) { t = substr($0, RSTART, RLENGTH); sub(/.* data-title="/, "", t); sub(/"$/, "", t); print t; next }
+    match($0, /<title>[^<]*<\/title>/) { print substr($0, RSTART + 7, RLENGTH - 15) }')
   md_titles=$(sed -n 's/^_Figure: \(.*\)_$/\1/p' "$P/docs/start/index.md")
   if [ "$(printf '%s\n' "$page_titles" | grep -c .)" -eq 9 ] && [ "$page_titles" = "$md_titles" ]; then
     ok "markdown/figure-titles" "the .md output names all nine figures as the page draws them"

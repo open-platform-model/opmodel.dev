@@ -1,7 +1,8 @@
 """Screenshots of the built site (task shots).
 
-Every page of the default version that draws a figure (a <figure> holding an
-<svg role="img">) gets each drawn figure shot in six variants, into
+Every page of the default version that draws a figure (a <figure
+class="opm-fig"> holding one role="img": a diagram of page elements or an
+older SVG drawing) gets each drawn figure shot in six variants, into
 site/.shots/<page>/<n>-<variant>.png, where <n> counts only drawn figures in
 page order (a figure that is not drawn yet takes no number). The extras (the
 landing, a docs page, the 404 page, the open search palette and two section
@@ -30,20 +31,31 @@ site/.shots/ is replaced on every run.
 The variants: light and dark at desktop width, the two cases where the site's
 theme switch and the OS setting disagree, and light and dark at phone width.
 
-At phone width it also measures each figure's smallest rendered text: a
-figure drawn wider than the phone scales its text down, and under 9 px it is
-unreadable, so the run fails.
+It also measures the figures (figure_checks.py), and the run fails when
+- at phone width, a page with a figure scrolls sideways, or a figure has text
+  under 9 px;
+- at either width, something in a diagram is cut off or sticks out of its box;
+- a diagram at 1280 is still stacked as on the phone, or the landing's is not
+  stacked at some width (LANDING_WIDTHS);
+- the landing or Start here draws no diagram, or its first one does not show
+  the yellow 3 twice, where you write it and where it arrives;
+- a figure's colours do not follow the theme switch;
+- one of the three figures that no page of the story uses looks different from
+  before (OLD_FIGURES).
+Each of these rules first proves, on a diagram broken for it, that it can fail.
 """
 
+import hashlib
 import shutil
 import sys
 
 from playwright.sync_api import sync_playwright
 
+from figure_checks import (BESIDE, COLOURS, DIAGRAMS, FIGURES, LOOK, MEASURE, MIN_TEXT_PX, NOT_STACKED, OLD_FIGURES,
+                           SIDEWAYS, YELLOW_THREES, canary, colour_problems, turned)
 from qa_common import PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, serve, slug, versions, wait_for_diagrams
 
 OUT = SITE / ".shots"
-MIN_TEXT_PX = 9
 
 VARIANTS = [
     # name, viewport width, site theme switch, OS colour scheme, phone
@@ -54,8 +66,6 @@ VARIANTS = [
     ("phone-light", 390, "light", "light", True),
     ("phone-dark", 390, "dark", "dark", True),
 ]
-
-FIGURES = 'figure:has(svg[role="img"])'
 
 # Viewport shots at a size of their own, one entry each, in light and dark,
 # into site/.shots/<page>/<name>-<theme>.png:
@@ -75,6 +85,13 @@ SIZED_EXTRAS = [
 # MIN_TEXT_PX or more at its rendered size.
 LANDING_FOLD = [(1280, 900), (1440, 900)]
 
+# The landing's diagram is stacked at every width: beside the headline, and
+# below it on a window that has room for more.
+LANDING_WIDTHS = [390, 900, 1280, 1440]
+
+# The pages whose first figure is a diagram that follows the 3.
+START = "/docs/start/"
+
 # Sticky and fixed elements (the navbar) would cover the top of a tall figure
 # in an element screenshot. They are hidden, not made static: a static copy
 # of the off-canvas mobile sidebar would take the phone's width from the page.
@@ -84,19 +101,6 @@ UNSTICK = """() => {
     if (p === 'fixed' || p === 'sticky') el.style.visibility = 'hidden'
   }
 }"""
-
-# Smallest rendered text size in the figure: font size times the SVG's scale.
-MIN_TEXT = """(figure) => {
-  let min = Infinity
-  for (const t of figure.querySelectorAll('svg text')) {
-    const m = t.getScreenCTM()
-    if (!m) continue
-    const px = parseFloat(getComputedStyle(t).fontSize) * Math.hypot(m.a, m.b)
-    if (px < min) min = px
-  }
-  return min
-}"""
-
 
 def figure_pages(version):
     pages = []
@@ -157,7 +161,7 @@ def check_landing(browser, base, version):
         page.goto(base + url, wait_until="networkidle")
         top = page.evaluate("() => document.querySelector('.hextra-feature-card').getBoundingClientRect().top")
         figure = page.locator(FIGURES).first
-        px = figure.evaluate(MIN_TEXT) if figure.count() else None
+        px = figure.evaluate(MEASURE)["min"] if figure.count() else None
         page.context.close()
         text = "no figure" if px is None else f"smallest figure text {px:.1f} px"
         print(f"{url} at {width}x{height}: first feature card at y={top:.0f}, {text}")
@@ -165,6 +169,37 @@ def check_landing(browser, base, version):
             failures.append(f"{url} at {width}x{height}: the first feature card starts at y={top:.0f}, below the fold")
         if px is not None and px < MIN_TEXT_PX:
             failures.append(f"{url} at {width}x{height}: figure text {px:.1f} px, under {MIN_TEXT_PX} px")
+    return failures
+
+
+def check_story(browser, base, version):
+    """The landing and Start here open with a diagram that shows the yellow 3
+    twice; the landing's is stacked at LANDING_WIDTHS. Returns the failures as
+    strings."""
+    failures = []
+    for path in ("/", START):
+        url = f"/{version}{path}"
+        page = new_page(browser, 1280, "light", "light")
+        page.goto(base + url, wait_until="networkidle")
+        drawn = page.locator(DIAGRAMS).count()
+        page.context.close()
+        if not drawn:
+            failures.append(f"{url}: draws no diagram ({DIAGRAMS})")
+            continue
+        for theme in ("light", "dark"):
+            page = new_page(browser, 1280, theme, theme)
+            page.goto(base + url, wait_until="networkidle")
+            threes = page.locator(DIAGRAMS).first.evaluate(YELLOW_THREES)
+            page.context.close()
+            if threes != 2:
+                failures.append(f"{url} in {theme}: a yellow 3 stands {threes} time(s) in the first diagram, not twice")
+        if path == "/":
+            for width in LANDING_WIDTHS:
+                page = new_page(browser, width, "light", "light", width < 640)
+                page.goto(base + url, wait_until="networkidle")
+                for x in page.locator(DIAGRAMS).first.evaluate(NOT_STACKED):
+                    failures.append(f"{url} at {width}: the landing's diagram is not stacked, {x}")
+                page.context.close()
     return failures
 
 
@@ -206,14 +241,16 @@ def main():
             (f"/{version}/docs/", "version switch, open", "switch"),
             (f"/{others[0]}/docs/start/quickstart/", "outdated bar", None),
         ]
-    too_small = []
+    failures = []
     errors = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
+        failures += canary(browser, base, f"/{version}{START}")
         for url in pages:
             name = slug(url)
             (OUT / name).mkdir(parents=True, exist_ok=True)
             count = 0
+            beside, colours, looks = {}, {}, {}
             for variant, width, theme, scheme, phone in VARIANTS:
                 page = new_page(browser, width, theme, scheme, phone)
                 page.on("pageerror", lambda e, u=url: errors.append(f"{u}: {e}"))
@@ -224,13 +261,32 @@ def main():
                 for i in range(count):
                     fig = figures.nth(i)
                     fig.screenshot(path=str(OUT / name / f"{i + 1}-{variant}.png"))
-                    if variant == "phone-light":
-                        px = fig.evaluate(MIN_TEXT)
-                        flag = "" if px >= MIN_TEXT_PX else f"  < {MIN_TEXT_PX} px, too small"
-                        print(f"{url} figure {i + 1}: smallest text at phone width {px:.1f} px{flag}")
-                        if flag:
-                            too_small.append((url, i + 1))
+                    where = f"{url} figure {i + 1} at {width}"
+                    if not phone:
+                        colours.setdefault(i, {})[variant] = fig.evaluate(COLOURS)
+                    if variant in ("light", "phone-light"):
+                        m = fig.evaluate(MEASURE)
+                        print(f"{where}: smallest text {m['min']:.1f} px")
+                        if phone and m["min"] < MIN_TEXT_PX and not m["problems"]:
+                            failures.append(f"{where}: text {m['min']:.1f} px, under {MIN_TEXT_PX} px")
+                        failures += [f"{where}: {x}" for x in m["problems"]]
+                        beside.setdefault(i, {})[phone] = fig.evaluate(BESIDE)
+                    if variant in ("light", "dark"):
+                        title = fig.locator("svg > title")
+                        if title.count() and title.first.text_content() in OLD_FIGURES:
+                            looks.setdefault(title.first.text_content(), []).append(fig.evaluate(LOOK))
+                if variant == "phone-light" and page.evaluate(SIDEWAYS) > 1:
+                    failures.append(f"{url} at {width}: the page scrolls sideways by {page.evaluate(SIDEWAYS)} px")
+                diagrams = [i for i in range(count) if figures.nth(i).evaluate(f"f => f.matches('{DIAGRAMS}')")]
                 page.context.close()
+            for i in range(count):
+                failures += [f"{url} figure {i + 1}: {x}" for x in colour_problems(colours[i])]
+                if i in diagrams and url != f"/{version}/" and not turned(beside[i][True], beside[i][False]):
+                    failures.append(f"{url} figure {i + 1} at 1280: the diagram is still stacked")
+            for title, seen in looks.items():
+                digest = hashlib.sha256("".join(seen).encode()).hexdigest()[:16]
+                if digest != OLD_FIGURES[title]:
+                    failures.append(f"{url}: the figure {title!r} does not look as before (digest {digest}, not {OLD_FIGURES[title]})")
             print(f"{url}: {count} figure(s) x {len(VARIANTS)} variants -> .shots/{name}/")
         for url, what, kind in extras:
             name = kind if kind in ("search", "switch", "catalog-switch") else slug(url.replace("404.html", "404"))
@@ -274,16 +330,15 @@ def main():
             print(f"{url}: footer stamp x {len(VARIANTS)} variants -> .shots/{name}/")
         shoot_sized_extras(browser, base, version, errors)
         shoot_direction(browser, base, version, errors)
-        landing = check_landing(browser, base, version)
+        failures += check_landing(browser, base, version)
+        failures += check_story(browser, base, version)
         browser.close()
     for e in errors:
         print(f"page error: {e}")
-    for f in landing:
-        print(f"shots: FAILED, {f}")
-    if landing:
-        return 1
-    if too_small:
-        print(f"shots: FAILED, {len(too_small)} figure(s) with text under {MIN_TEXT_PX} px at phone width")
+    for f in failures:
+        print(f"FAIL {f}")
+    if failures:
+        print(f"shots: FAILED, {len(failures)} problem(s)")
         return 1
     if errors:
         print(f"shots: FAILED, {len(errors)} JavaScript error(s)")
