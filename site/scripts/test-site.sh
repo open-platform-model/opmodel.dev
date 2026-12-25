@@ -458,7 +458,7 @@ points at instance files, for example in Git' "CLI controller ModuleInstance Mod
     'provider
 the tool that delivers it
 Example
-nobody has published' "PersistentVolumeClaim StorageClass volume backup provider example" \
+nobody has published a provider for OPM' "PersistentVolumeClaim StorageClass volume backup provider example" \
     'persistentvolumeclaim.*storageclass.*volume.*backup.*provider.*backups'
   # The rule stands as in web_app; each value stands before its own result.
   diagram_case rule-and-value "A rule and a value" \
@@ -489,6 +489,7 @@ resource
 something that must exist
 trait
 how it behaves
+stateless
 #config.replicas' "web component blueprint resource trait container scaling expose spec" \
     'web.*bp\.#statelessworkload.*container.*scaling.*tr\.#expose.*spec: {.*container.*#config\.replicas.*expose' "" \
     '\<(Deployment|Service|StatefulSet|Pod)s?\>'
