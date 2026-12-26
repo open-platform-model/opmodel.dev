@@ -58,7 +58,7 @@ docs: {
 versions: "v1.5": {
 	anchor: {project: "cli", tag: "1.5"}
 	pinned: ["library", "core", "opm-controller"]
-	tags: {"opm": "1.0", "catalog-opm-docs": "4"}
+	tags: {"opm": "1.0", "catalog-opm-docs": "5"}
 }
 versions: "v1.4": {
 	anchor: {project: "cli", tag: "1.4"}
