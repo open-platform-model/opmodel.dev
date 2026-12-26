@@ -51,10 +51,15 @@ docs: {
 // opm, which the cli does not pin, has only a 1.0 line (docs-kit DESIGN
 // decision 21 started it there to match v1.0), so every version takes its
 // newest 1.0 release: nothing requires its minor to equal the site version's,
-// and opm-docs resolves the tag as written. catalog_opm's docs follow the
-// catalog's major 4 (its newest opm-v4.* release) in every version, as the Catalogs tab
-// and the cli's catalog dependency do. The first version here is the newest
-// only by its number: versions.conf picks the default and the order.
+// and opm-docs resolves the tag as written. catalog_opm's docs follow one
+// major of the catalog: its newest opm-v5.* release from v1.5 on, its newest
+// opm-v4.* release in the versions before. The first version here is the
+// newest only by its number: versions.conf picks the default and the order.
+versions: "v1.6": {
+	anchor: {project: "cli", tag: "1.6"}
+	pinned: ["library", "core", "opm-controller"]
+	tags: {"opm": "1.0", "catalog-opm-docs": "5"}
+}
 versions: "v1.5": {
 	anchor: {project: "cli", tag: "1.5"}
 	pinned: ["library", "core", "opm-controller"]
