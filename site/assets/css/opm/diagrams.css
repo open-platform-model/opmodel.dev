@@ -32,7 +32,7 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
 .opm-fig.opm-dia .dia pre { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; overflow: visible; }
 /* The mono font draws >= as one sign; a reader types two. */
 .opm-dia .dia code { padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font-family: var(--hx-font-mono); font-size: 0.75rem; font-weight: inherit; font-variant-ligatures: none; overflow-wrap: anywhere; }
-.opm-dia .dia code.dia-lines { display: block; line-height: 1.5; white-space: pre; overflow-wrap: normal; }
+.opm-dia .dia code.dia-lines { display: block; line-height: 1.5; white-space: pre-wrap; }
 
 /* Arrows (diagrams/arrow.html): "goes into", down when stacked. */
 .dia-arrow { display: flex; align-items: center; justify-content: center; min-height: 1.25rem; color: var(--opm-fig-muted); }
@@ -47,7 +47,8 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
 .dia-example { display: inline-block; margin-inline-start: 0.25rem; padding: 0.0625rem 0.5rem; border: 1px dashed var(--opm-fig-line-2); border-radius: 6px; font-weight: 400; }
 /* The landing's shorter picture: cells beside each other, to stay on the first screen. */
 .dia-short .dia-card { padding-block: 0.5rem; }
-.dia-short .dia-cells { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.dia-short .dia-cells { display: flex; flex-wrap: wrap; }
+.dia-short .dia-cells > * { flex: 1 1 6.5rem; }
 
 /* rule-and-value */
 .dia-rule { display: grid; gap: 0.5rem; }
@@ -57,7 +58,7 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
 .dia-case { display: grid; grid-template-columns: minmax(0, 1fr) 1.25rem minmax(0, 1.35fr); gap: 0.25rem; }
 
 /* inside-a-component */
-.dia-line { display: grid; gap: 0.25rem 1rem; padding: 0.5625rem 0; border-top: 1px solid color-mix(in oklab, var(--role-stroke) 35%, var(--opm-fig-bg)); }
+.dia-line { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem 1rem; padding: 0.5625rem 0; border-top: 1px solid color-mix(in oklab, var(--role-stroke) 35%, var(--opm-fig-bg)); }
 .dia-name + .dia-what + .dia-line { margin-top: 0.5rem; }
 .dia-line:last-child { padding-bottom: 0; }
 .dia-line .dia-chips:first-child { margin-top: 0; }
@@ -82,7 +83,7 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
 
 /* where-things-live: three places, and the commands between them. */
 .dia-places { display: grid; }
-.dia-places .dia-card { padding: 0.5rem 0.5625rem; overflow-wrap: anywhere; }
+.dia-places .dia-card { padding: 0.5rem 0.4375rem; overflow-wrap: anywhere; }
 .dia-places .dia-cells { grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); }
 .dia-places .all { grid-column: 1 / -1; }
 .dia-places .dia-maybe { border-style: dashed; }
@@ -95,7 +96,9 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
 .dia-way + .dia-way { margin-top: 0.875rem; }
 .dia-way .dia-card { padding: 0.5rem 0.5625rem; }
 .dia-way .dia-name { font-size: 0.84375rem; }
-.dia-way > :first-child, .dia-way > :nth-child(2) { grid-column: 1 / -1; }
+/* The start stands over both; its arrow goes into who applies it. */
+.dia-way > :first-child { grid-column: 1 / -1; }
+.dia-way > :nth-child(2), .dia-way > :nth-child(3) { grid-column: 1; }
 .opm-fig.opm-dia .dia-way > :nth-child(4) svg { transform: none; }
 
 @container (min-width: 40rem) {
@@ -120,5 +123,15 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
   .dia-move { grid-template-columns: minmax(0, 1fr); gap: 0.0625rem; justify-items: center; text-align: center; }
   .dia-way { grid-template-columns: minmax(0, 1.2fr) 1.625rem minmax(0, 0.8fr) 1.625rem minmax(0, 1.2fr); }
   .dia-way + .dia-way { margin-top: 0.5rem; }
-  .dia-way > :first-child, .dia-way > :nth-child(2) { grid-column: auto; }
+  .dia-way > :first-child, .dia-way > :nth-child(2), .dia-way > :nth-child(3) { grid-column: auto; }
+}
+
+/* Little room, a narrow phone or large text: what stands side by side when
+   stacked goes under each other too, so that no word breaks. */
+@container (max-width: 19rem) {
+  .dia-fit, .dia-case { grid-template-columns: minmax(0, 1fr); }
+  .dia-roles .dia-cells, .dia-places .dia-cells { grid-template-columns: minmax(0, 1fr); }
+  .dia-way { grid-template-columns: minmax(0, 1fr); }
+  .dia-way > * { grid-column: 1; }
+  .opm-fig.opm-dia .dia-way > :nth-child(4) svg { transform: rotate(90deg); }
 }

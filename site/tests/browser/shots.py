@@ -56,7 +56,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 from figure_checks import (BESIDE, COLOURS, DIAGRAMS, FIGURES, LOOK, MEASURE, MIN_TEXT_PX, NOT_STACKED, OLD_FIGURES,
-                           SIDEWAYS, YELLOW_THREES, canary, colour_problems, measure, turned)
+                           SIDEWAYS, TIGHT, YELLOW_THREES, canary, colour_problems, measure, turned)
 from qa_common import PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, serve, slug, versions, wait_for_diagrams
 
 OUT = SITE / ".shots"
@@ -284,6 +284,23 @@ def main():
                 if variant == "phone-light" and page.evaluate(SIDEWAYS) > 1:
                     failures.append(f"{url} at {width}: the page scrolls sideways by {page.evaluate(SIDEWAYS)} px")
                 diagrams = [i for i in range(count) if figures.nth(i).evaluate(f"f => f.matches('{DIAGRAMS}')")]
+                page.context.close()
+            for width, size in TIGHT:
+                page = new_page(browser, width, "light", "light", True)
+                page.goto(base + url, wait_until="networkidle")
+                page.add_style_tag(content=f"html {{ font-size: {size} }}")
+                page.evaluate(UNSTICK)
+                diagram = page.locator(DIAGRAMS)
+                for i in range(diagram.count()):
+                    failures += [f"{url} {diagram.nth(i).get_attribute('data-title')!r} at {width}, text {size}: {x}"
+                                 for x in measure(diagram.nth(i))["problems"]]
+                # A page's own text or code can be too wide at large text;
+                # only what the diagrams add to that is a fault here.
+                if diagram.count():
+                    wide = page.evaluate(SIDEWAYS)
+                    page.add_style_tag(content=f"{DIAGRAMS} {{ display: none }}")
+                    if wide - page.evaluate(SIDEWAYS) > 1:
+                        failures.append(f"{url} at {width}, text {size}: a diagram makes the page scroll sideways by {wide} px")
                 page.context.close()
             for i in range(count):
                 failures += [f"{url} figure {i + 1}: {x}" for x in colour_problems(colours[i])]

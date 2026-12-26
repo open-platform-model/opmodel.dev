@@ -17,6 +17,9 @@ FIGURES = 'figure.opm-fig:has([role="img"])'
 DIAGRAMS = "figure.opm-dia"
 MIN_TEXT_PX = 9
 PHONE_PX = 390
+# A diagram must also hold on the narrowest phones and for a reader who has
+# made the text larger: (width, root font size).
+TIGHT = [(320, "100%"), (360, "100%"), (390, "150%")]
 
 # The three older figures that have no diagram in their place. They stay as they were
 # before the diagrams came: each digest covers the markup and the computed
@@ -91,6 +94,16 @@ MEASURE = """(figure) => {
     if (style.fontFamily.includes('Mono') && style.fontVariantLigatures !== 'none')
       problems.add(`"${short(n.data)}" is drawn with ligatures, which turn >= into one sign`)
     check(rects, el, `"${short(n.data)}"`)
+    // A word may wrap only where it says so: at a space, a hyphen, a sign or
+    // a soft hyphen.
+    for (const w of n.data.matchAll(/[\\p{L}\\p{N}]{2,}/gu)) {
+      // From the second letter: the hyphen that a soft hyphen draws at the end
+      // of a line counts to the letter after it.
+      range.setStart(n, w.index + 1)
+      range.setEnd(n, w.index + w[0].length)
+      const lines = [...range.getClientRects()].filter(r => r.width)
+      if (lines.some(r => r.top > lines[0].bottom - TOL)) problems.add(`"${short(n.data)}" breaks the word "${w[0]}"`)
+    }
   }
   for (const el of drawing.querySelectorAll('*')) {
     if (el instanceof SVGElement && !el.matches('svg')) continue
@@ -118,6 +131,11 @@ MOVES = {
 # What each part of an app becomes, by the title of its diagram: a component ->
 # the objects in the box that its arrow goes into.
 INTO = {
+    "Three ways to deploy": {
+        "Instance files": ["opm CLI"],
+        "from kubectl or Git": ["OPM controller"],
+        "points at instance files": ["OPM controller"],
+    },
     "One module, many objects": {
         "seafile": ["files-seafile", "files-seafile-data"],
         "mariadb": ["files-mariadb", "files-mariadb-db"],
@@ -337,6 +355,7 @@ BROKEN = {
     "healthy": (_HEALTHY, None),
     "small": (f'<div style="{_BOX}font-size:8px">Tiny words</div>', "is 8.0 px"),
     "scaled": (f'<div style="{_BOX}font-size:14px;transform:scale(.5)">Shrunk words</div>', "is 7.0 px"),
+    "broken-word": (f'<div style="{_BOX}width:60px;overflow-wrap:anywhere">Deployment</div>', 'breaks the word "Deployment"'),
     "clipped": ('<div style="width:80px;overflow:hidden;white-space:nowrap">Words that go on and on</div>', "is cut off by its box"),
     "outside-box": (f'<div style="{_BOX}width:80px;white-space:nowrap">Words that go on and on</div>', "sticks out of its box"),
     "box-in-box": (f'<div style="{_BOX}width:120px"><div style="{_BOX}width:200px">Wide</div></div>', "sticks out of its box"),

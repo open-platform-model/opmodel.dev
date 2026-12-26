@@ -325,13 +325,14 @@ A new figure is a diagram: boxes and text in plain HTML, arranged by one style s
 
 Every diagram keeps these rules:
 
-- It is stacked first. From 40rem of room for the diagram itself its steps stand side by side: a container query in `diagrams.css`, not the width of the window.
+- It is stacked first. From 40rem of room for the diagram itself it may stand side by side: a container query in `diagrams.css`, not the width of the window. Nothing does so by itself: each layout has its own columns there. A row of steps takes one of `dia-steps four`, `three`, `match` or `many`; a new layout adds its own rule to that query.
+- Under 19rem of room (a narrow phone, or large text) a second query puts under each other what stood side by side when stacked.
 - Colours come only from the `--opm-fig-*` tokens in `figures.css` and the `--role-*` ones made from them. A rule never names a raw colour, a Hextra colour or `prefers-color-scheme`; raw values appear only where the tokens are defined. The tokens are set again under `html.dark`, so a figure follows the site's theme toggle, not the OS.
 - One colour per role: blue for the author (`author`), green for "you", who deploys the app (`deployer`), orange for the platform team (`team`). Published and Kubernetes things stay neutral (`neutral`). The reader's own value stands in `<mark>`, in yellow, wherever it arrives.
 - An arrow means "goes into", and nothing else.
 - A line of CUE stands like that in the published module or page that the diagram names, and an object with its name comes out of a real render. No check compares them: do it by hand when the module changes.
 - No glyph for check or cross: write "fits", "does not fit" or "refused".
-- No text is under 9 px. `task shots` fails on smaller text, on anything that is cut off or sticks out of its box, on a page that scrolls sideways on a phone, and on a diagram that is still stacked at 1280 px; each of these checks first proves itself on a diagram broken for it (`site/tests/browser/figure_checks.py`).
+- No text is under 9 px. `task shots` fails on smaller text, on a word broken over two lines, on anything that is cut off or sticks out of its box (also 320 and 360 px wide, and at 150% text), on a page that scrolls sideways on a phone, and on a diagram that is still stacked at 1280 px; each of these checks first proves itself on a diagram broken for it (`site/tests/browser/figure_checks.py`).
 
 Three older figures, `helm-and-opm`, `what-opm-models` and `two-models-one-boundary`, are SVG drawn by hand in the frame `opm/figure.html`, with their bodies in `site/layouts/_partials/opm/figures/`. They stay until no page of any version calls them. Draw no new one that way, and show each at most once on a page, because the `id` of its arrowhead is per figure.
 
