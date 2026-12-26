@@ -1,0 +1,41 @@
+{{- /* Diagram 4: web beside four transformers of the abstraction catalog, with
+       what each requires (their requiredLabels, requiredResources and
+       requiredTraits). The autoscaler requires more than scaling, and not the
+       same in every release of the catalog, so only scaling is shown. */ -}}
+<div class="dia-steps match">
+  <div class="dia-card author">
+    <span class="dia-who">The app</span>
+    <span class="dia-name">Component web</span>
+    <span class="dia-what">what it has:</span>
+    <div class="dia-chips">
+      <span class="dia-chip">container</span>
+      <span class="dia-chip">scaling</span>
+      <span class="dia-chip">expose</span>
+      <span class="dia-chip">stateless<small>keeps no data</small></span>
+    </div>
+  </div>
+  <div class="dia-arrow">{{ partial "opm/diagrams/arrow.html" . }}</div>
+  <div class="dia-card team">
+    <span class="dia-who">The platform</span>
+    <span class="dia-name">Transformers</span>
+    <span class="dia-what">a transformer is a rule that turns a component into objects</span>
+    <div class="dia-rules">
+      <div class="dia-fit">
+        <div><b>Deployment</b><small>needs: container, stateless</small></div>
+        <div class="dia-out made"><b>Deployment</b><small>shop-web<br><mark>3</mark> replicas</small></div>
+      </div>
+      <div class="dia-fit">
+        <div><b>Service</b><small>needs: container, expose</small></div>
+        <div class="dia-out made"><b>Service</b><small>shop-web</small></div>
+      </div>
+      <div class="dia-fit">
+        <div><b>Autoscaler</b> (HPA)<small>needs: scaling</small></div>
+        <div class="dia-out">fits, makes nothing<small>the number is fixed</small></div>
+      </div>
+      <div class="dia-fit off">
+        <div><b>StatefulSet</b><small>needs: container, <span class="dia-no">stateful</span></small></div>
+        <div class="dia-out"><span class="dia-no">does not fit</span><small>web is stateless</small></div>
+      </div>
+    </div>
+  </div>
+</div>

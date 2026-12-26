@@ -69,7 +69,7 @@ site/data/             build data, generated and gitignored
 - Box-drawing tables and ASCII art use monospace-safe symbols: `[x]` and `[ ]`, `OK` and `FAIL`. Never `✓` or `✗`: their width varies by font and breaks alignment.
 - One CSS file per owner under `site/assets/css/opm/`, concatenated in file-name order; add a file, there is no list to edit. Use Hextra's CSS variables and key dark mode on `html.dark`.
 - Sidebar, section lists and pager order by `weight`, then title.
-- Link OPM terms to the canonical glossary in the `opm` repository; do not define them here.
+- Link OPM terms to the canonical glossary in the `opm` repository; do not define them here. One exception: a diagram may explain a term in a few words, in the meaning of the glossary, because a diagram holds no links.
 - Update the layout above when you add a directory.
 - Write for four readers: Module Author (CUE definitions, reference docs), Platform Operator (deployment guides, CLI reference), End-user (getting started, concepts), Contributor (architecture, design).
 

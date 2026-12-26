@@ -211,17 +211,20 @@ Never write `> [!NOTE] Title`, a foldable `> [!NOTE]-`, or a Starlight `:::note[
 
 A NOTE whose bold title line is exactly **Direction** is a direction note (0018:D3): it names an enhancement, and A renders it labelled Direction, in a box of its own. Added 2026-10-02 by opmodel.dev's `add-enhancements-tab`.
 
-**Figures** are Hugo shortcodes. Write each on its own line, with a blank line before and after, no parameters and no closing tag. Exactly these nine names exist:
+**Figures** are Hugo shortcodes. Write each on its own line, with a blank line before and after, no parameters and no closing tag. Exactly these twelve names exist:
 
 | Shortcode | Figure |
 |---|---|
-| `{{< opm/module-to-cluster >}}` | From module to running objects |
-| `{{< opm/roles-and-artifacts >}}` | Three roles, three artifacts |
-| `{{< opm/component-to-objects >}}` | Component to Kubernetes objects |
+| `{{< opm/module-to-cluster >}}` | From a file to the cluster |
+| `{{< opm/rule-and-value >}}` | A rule and a value |
+| `{{< opm/inside-a-component >}}` | Inside a component |
+| `{{< opm/roles-and-artifacts >}}` | Who brings what |
+| `{{< opm/component-to-objects >}}` | How a component becomes objects |
 | `{{< opm/where-things-live >}}` | Where things live |
 | `{{< opm/three-ways-to-deploy >}}` | Three ways to deploy |
+| `{{< opm/one-module-many-objects >}}` | One module, many objects |
 | `{{< opm/helm-and-opm >}}` | Helm and OPM |
-| `{{< opm/one-trait-any-provider >}}` | One trait, any provider |
+| `{{< opm/one-trait-any-provider >}}` | One need, any provider |
 | `{{< opm/what-opm-models >}}` | What OPM models today |
 | `{{< opm/two-models-one-boundary >}}` | Two models, one boundary |
 
