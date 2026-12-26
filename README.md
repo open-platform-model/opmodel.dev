@@ -280,7 +280,7 @@ The content adapter `site/enhancements/_content.gotmpl` reads the bundle's `mani
 - [x] Per-version Pagefind search in Hextra's palette; `/latest/` and root redirects
 - [x] Browser QA: screenshots in six variants, WCAG 2.1 A and AA smoke test, search smoke test, theme switch smoke test
 - [x] The theme switch animates with the View Transitions API: a circular reveal from the pointer, a short cross-fade for the keyboard and the OS, nothing under reduced motion (`site/assets/js/opm-theme-transition.js` wraps Hextra's `setTheme`; `site/tests/browser/theme_reveal.py` guards it)
-- [x] All twelve figures of the page dialect, which follow the site's theme toggle: nine diagrams of page elements, wide on a large screen and stacked on a phone, and three older SVG drawings that no page needs any more
+- [x] All twelve figures of the page dialect, which follow the site's theme toggle: nine diagrams of page elements, wide on a large screen and stacked on a phone, and three older SVG drawings
 - [x] Generated reference pages (cli, core, library, opm-controller), read with each repository's authored pages from its signed docs bundle
 - [x] Versions from `site/bundles.cue`, shown as `site/versions.conf` says, with a two-version regression test
 - [x] Every version follows its cli line through its docs bundle and its pins, opm's 1.0 line and the catalog's major 4, with every bundle digest recorded per build
@@ -333,7 +333,7 @@ Every diagram keeps these rules:
 - No glyph for check or cross: write "fits", "does not fit" or "refused".
 - No text is under 9 px. `task shots` fails on smaller text, on anything that is cut off or sticks out of its box, on a page that scrolls sideways on a phone, and on a diagram that is still stacked at 1280 px; each of these checks first proves itself on a diagram broken for it (`site/tests/browser/figure_checks.py`).
 
-Three older figures, `helm-and-opm`, `what-opm-models` and `two-models-one-boundary`, are SVG drawn by hand in the frame `opm/figure.html`, with their bodies in `site/layouts/_partials/opm/figures/`. They stay until no page of any version calls them. Draw no new one that way.
+Three older figures, `helm-and-opm`, `what-opm-models` and `two-models-one-boundary`, are SVG drawn by hand in the frame `opm/figure.html`, with their bodies in `site/layouts/_partials/opm/figures/`. They stay until no page of any version calls them. Draw no new one that way, and show each at most once on a page, because the `id` of its arrowhead is per figure.
 
 A new figure name is a change to the page dialect. Add it to docs-kit's C11 and `opm-docs lint` first, in a docs-kit release the site's `opm-docs` pin reaches before any page uses it, and to the list of figure names in the workspace `STYLE.md` ("Site Pages"). Add its title, exactly as its shortcode passes it to the frame, to `site/layouts/_partials/opm/figure-titles.html`, which the Markdown outputs print where the page draws the figure; `task test:site` fails when the two differ. Pages then use it as `{{< opm/<name> >}}` on a line of its own.
 

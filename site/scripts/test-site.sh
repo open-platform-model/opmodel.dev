@@ -425,6 +425,8 @@ building blocks
 rules
 The author
 The platform team
+Module web_app
+Instance shop
 Platform' "catalog author module platform instance objects" \
     'catalog.*the author.*module.*\<you\>.*instance.*kubernetes objects'
   diagram_case where-things-live "Where things live" \
@@ -439,31 +441,36 @@ opm instance apply
 turn shop into Kubernetes objects
 replicas: 3
 Platform
+only when the cluster has none
 the versions that your instance names
+the catalogs that this cluster uses
 Deployment
 Service
 ModuleInstance
 record' "registry machine cluster template init publish apply shop 3 platform record" \
-    'registry.*your machine.*cluster'
+    'registry.*your machine.*only when the cluster has none.*cluster.*the catalogs that this cluster uses'
   diagram_case three-ways-to-deploy "Three ways to deploy" \
     "One instance has one owner: the CLI or the controller applies and records it, never both." \
     'You start from
 Applied by
 Recorded in
-ModulePackage
+of shop, on your machine
+ModuleInstance shop
+ModulePackage shop
 points at instance files, for example in Git' "CLI controller ModuleInstance ModulePackage Git owner" \
     'instance files.*cli.*moduleinstance.*owner: cli.*moduleinstance.*controller.*owner: controller.*modulepackage.*controller.*modulepackage'
   diagram_case one-trait-any-provider "One need, any provider" \
     "The app says what it needs, and the platform decides who delivers it. Another provider needs no change in the app." \
     'provider
-the tool that delivers it
+a catalog that makes the objects for a backup tool
 Example
-nobody has published a provider for OPM' "PersistentVolumeClaim StorageClass volume backup provider example" \
+nobody has published a provider yet' "PersistentVolumeClaim StorageClass volume backup provider example" \
     'persistentvolumeclaim.*storageclass.*volume.*backup.*provider.*backups'
   # The rule stands as in web_app; each value stands before its own result.
   diagram_case rule-and-value "A rule and a value" \
     "CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops." \
     'replicas: int & >=1 | *1
+in module web_app
 a whole number
 at least 1
 when you say nothing
@@ -484,7 +491,7 @@ one part of
 bp.#StatelessWorkload
 tr.#Expose
 Blueprint
-a ready-made set
+a ready-made set of resources and traits
 resource
 something that must exist
 trait

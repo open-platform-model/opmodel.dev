@@ -85,6 +85,7 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
 .dia-places .dia-card { padding: 0.5rem 0.5625rem; overflow-wrap: anywhere; }
 .dia-places .dia-cells { grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); }
 .dia-places .all { grid-column: 1 / -1; }
+.dia-places .dia-maybe { border-style: dashed; }
 .dia-moves { display: grid; align-content: center; justify-content: center; gap: 0.5rem; padding: 0.5rem 0.25rem; }
 .dia-move { display: grid; grid-template-columns: 1.25rem minmax(0, auto); gap: 0.5rem; align-items: center; font-size: 0.75rem; line-height: 1.3; }
 .opm-fig.opm-dia .dia-move.back svg { transform: rotate(-90deg); }

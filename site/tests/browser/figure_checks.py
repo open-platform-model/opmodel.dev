@@ -18,7 +18,7 @@ DIAGRAMS = "figure.opm-dia"
 MIN_TEXT_PX = 9
 PHONE_PX = 390
 
-# The three figures no page of the story uses any more. They stay as they were
+# The three older figures that have no diagram in their place. They stay as they were
 # before the diagrams came: each digest covers the markup and the computed
 # look, light and dark (OLD_LOOK). A digest that differs names a change to
 # them; it is never updated to make a run pass.
