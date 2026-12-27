@@ -22,9 +22,9 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def serve():
-    """Serves site/public/ on 127.0.0.1 inside the container; returns the base URL."""
-    handler = functools.partial(_Quiet, directory=str(PUBLIC))
+def serve(directory=PUBLIC):
+    """Serves a built site (default site/public/) on 127.0.0.1 inside the container; returns the base URL."""
+    handler = functools.partial(_Quiet, directory=str(directory))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{server.server_address[1]}"

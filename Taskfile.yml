@@ -170,6 +170,20 @@ tasks:
     cmds:
       - docker run --rm --init --network none --user "$(id -u):$(id -g)" --env HOME=/tmp --env PYTHONDONTWRITEBYTECODE=1 --volume "$(pwd -P):/work/repo" --entrypoint python3 "$(sh site/scripts/run-in-image.sh qa-tag)" /work/repo/site/tools/og-card.py
 
+  # The image files of the diagrams, for a README, slides or a post. The site
+  # shows the diagrams themselves and never these files, so they lie outside
+  # site/static/. They are committed and never hand-edited.
+  diagrams:images:
+    desc: Make the PNG of every diagram again, in its desktop form, light and dark, into site/diagram-images/ (from the test site, no network)
+    deps: [image, qa:image]
+    cmds:
+      - sh site/scripts/run-in-image.sh diagram-images
+
+  diagrams:check:
+    desc: Fail when a picture in site/diagram-images/ is older than its diagram, missing, edited or left over
+    cmds:
+      - sh site/scripts/check-diagram-images.sh
+
   ci:
     desc: What CI runs for the site - check, the image, the build and the site tests
     cmds:
@@ -254,9 +268,10 @@ tasks:
       - bash .tasks/openspec-check-test.sh
 
   check:
-    desc: Run all checks (openspec)
+    desc: Run all checks (openspec, and the image files of the diagrams)
     cmds:
       - task: openspec:check
+      - task: diagrams:check
 
   check:commit:
     desc: The checks that run before every commit except a tests commit (the OpenSpec check; this repo has no Go or CUE code, so no fmt, vet or lint)

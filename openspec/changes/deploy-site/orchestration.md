@@ -211,17 +211,20 @@ Never write `> [!NOTE] Title`, a foldable `> [!NOTE]-`, or a Starlight `:::note[
 
 A NOTE whose bold title line is exactly **Direction** is a direction note (0018:D3): it names an enhancement, and A renders it labelled Direction, in a box of its own. Added 2026-10-02 by opmodel.dev's `add-enhancements-tab`.
 
-**Figures** are Hugo shortcodes. Write each on its own line, with a blank line before and after, no parameters and no closing tag. Exactly these nine names exist:
+**Figures** are Hugo shortcodes. Write each on its own line, with a blank line before and after, no parameters and no closing tag. Exactly these twelve names exist:
 
 | Shortcode | Figure |
 |---|---|
-| `{{< opm/module-to-cluster >}}` | From module to running objects |
-| `{{< opm/roles-and-artifacts >}}` | Three roles, three artifacts |
-| `{{< opm/component-to-objects >}}` | Component to Kubernetes objects |
+| `{{< opm/module-to-cluster >}}` | From a file to the cluster |
+| `{{< opm/rule-and-value >}}` | A rule and a value |
+| `{{< opm/inside-a-component >}}` | Inside a component |
+| `{{< opm/roles-and-artifacts >}}` | Who brings what |
+| `{{< opm/component-to-objects >}}` | How a component becomes objects |
 | `{{< opm/where-things-live >}}` | Where things live |
 | `{{< opm/three-ways-to-deploy >}}` | Three ways to deploy |
+| `{{< opm/one-module-many-objects >}}` | One module, many objects |
 | `{{< opm/helm-and-opm >}}` | Helm and OPM |
-| `{{< opm/one-trait-any-provider >}}` | One trait, any provider |
+| `{{< opm/one-trait-any-provider >}}` | One need, any provider |
 | `{{< opm/what-opm-models >}}` | What OPM models today |
 | `{{< opm/two-models-one-boundary >}}` | Two models, one boundary |
 
@@ -323,7 +326,7 @@ A may refine names only by reporting them under `deviations` and getting the sup
 | `task preview` | Serves the built `site/public/` on `SITE_PORT` |
 | `task lint:sources` | The section 4.1 lint over the six source roots |
 | `task test:site` | Regression tests proving every check fails when it should. It builds what it needs |
-| `task shots` | Screenshots of every page with a figure, plus extras, in six variants (light, dark, site-dark/OS-light, site-light/OS-dark, phone light, phone dark) into `site/.shots/<page>/<n>-<variant>.png`. Fails if any SVG text is under 9 px at 390 px |
+| `task shots` | Screenshots of every page with a figure, plus extras, in six variants (light, dark, site-dark/OS-light, site-light/OS-dark, phone light, phone dark) into `site/.shots/<page>/<n>-<variant>.png`. Fails when a figure breaks a rule of `site/tests/browser/figure_checks.py` or `shots.py`, among them text under 9 px at 390 px |
 | `task qa:image` | Builds the QA image (`opmodel-dev-qa:<hash>`) if that tag is missing. It needs the network; `task qa` itself runs with `--network none` |
 | `task qa` | `shots`, the axe a11y smoke test and the search smoke test, in `opmodel-dev-qa:<hash of site/tests/browser/Dockerfile>` (Playwright python 1.63.0 by digest, axe-core 4.10.3 from a SHA-256-checked tarball). No published port |
 | `task ci` | `check`, `image`, `build`, `test:site` |
@@ -372,8 +375,9 @@ A may refine names only by reporting them under `deviations` and getting the sup
 
 | File | Contract | May edit |
 |---|---|---|
-| `_partials/opm/figure.html` | The figure frame: dict `id`, `title`, `claim` (caption = accessible label), `width`, `height`, `body`. Tokens `--opm-fig-*` follow `html.dark` | C |
-| `_partials/opm/figures/<name>.html` and `_shortcodes/opm/<name>.html` | One per figure in section 4 | C |
+| `_partials/opm/diagram.html` | The frame of a diagram built from page elements: dict `title`, `caption`, `description`, `body` | C |
+| `_partials/opm/figure.html` | The frame of the three older SVG figures: dict `id`, `title`, `claim` (caption = accessible label), `width`, `height`, `body`. Tokens `--opm-fig-*` follow `html.dark` | C |
+| `_partials/opm/diagrams/<name>.html` (an older figure: `_partials/opm/figures/<name>.html`) and `_shortcodes/opm/<name>.html` | One per figure | C |
 | `_partials/opm/section-children.html` | A section's child list, ordered by `weight`, then title | D |
 | `_partials/opm/source.html` | Maps a page to `{repo, path, editURL, viewURL}` from `/src/<repo>/docs/site/`. "Edit" goes to `edit/main`; "View source" appears only for a version mapped to a ref | B |
 | `_partials/opm/build-stamp.html`, called from the Hextra hook `_partials/custom/footer.html` | The footer stamp | B |

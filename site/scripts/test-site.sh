@@ -134,6 +134,88 @@ dq() { tr -d '"' < "$1"; }
 # refresh_of FILE: the URL a meta-refresh page sends to.
 refresh_of() { grep -oE 'url=[^"> ]+' "$1" | head -n 1 | cut -c5-; }
 
+# figures_of FILE: every figure of a built page on a line of its own, in page
+# order, from its <figure to its </figure>.
+figures_of() {
+  tr '\n' ' ' < "$1" | sed 's#</figure>#</figure>\n#g' |
+    awk 'match($0, /<figure class="?opm-fig/) { print substr($0, RSTART) }'
+}
+
+# caption_of, label_of, drawing_of: the caption, the accessible label and the
+# drawing (all between its role=img tag and the caption) of the figure on
+# stdin. The label goes first: it may hold a ">". A name set as code in a
+# caption counts as its words.
+caption_of() { sed -n 's#.*<figcaption>\(.*\)</figcaption>.*#\1#p' | sed 's#</\{0,1\}code>##g'; }
+label_of() { sed -n 's#.*aria-label="\([^"]*\)".*#\1#p'; }
+drawing_of() { sed 's#aria-label="[^"]*"##; s#^.*role="\{0,1\}img"\{0,1\}[^>]*>##; s#<figcaption.*##; s#</figure>.*##'; }
+
+# words_of: the words of the drawing on stdin, as a reader reads them (a place
+# where a long word may break is not a space).
+SHY=$(printf '\302\255')
+words_of() { sed "s/<wbr>//g; s/&shy;//g; s/$SHY//g; s/<[^>]*>/ /g; s/&nbsp;/ /g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g" | tr -s ' \t'; }
+
+# diagram_faults FIGURE CAPTION WORDS NAMES [ORDER]: what is wrong with a figure (one
+# line of figures_of) that _partials/opm/diagram.html should have drawn.
+# CAPTION is the sentence under it, "" for the landing, which shows none.
+# WORDS, one per line, must stand in the drawing; NAMES, separated by spaces,
+# in the description too, in either case. ORDER is a pattern of words that
+# follow each other.
+diagram_faults() {
+  [ -n "$1" ] || { echo "it is not drawn by opm/diagram.html"; return 0; }
+  d=$(printf '%s\n' "$1" | drawing_of); w=$(printf '%s\n' "$d" | words_of)
+  l=$(printf '%s\n' "$1" | label_of); c=$(printf '%s\n' "$1" | caption_of)
+  if [ -n "$2" ]; then [ "$c" = "$2" ] || echo "its caption is \"$c\""
+  else case "$1" in *'<figcaption'*) echo "it shows a caption" ;; esac; fi
+  n=$(printf '%s\n' "$1" | sed 's#aria-label="[^"]*"##' | grep -oE 'role="?img' | wc -l | tr -d ' ')
+  [ "$n" = 1 ] || echo "it is $n pictures for a screen reader, not one"
+  [ -n "$l" ] && [ "$l" != "$c" ] && [ ${#l} -gt ${#2} ] || echo "it has no full description of its own"
+  for t in $4; do
+    printf '%s\n' "$l" | grep -qiF -- "$t" || echo "its description does not name $t"
+  done
+  printf '%s\n' "$3" | while IFS= read -r t; do
+    [ -z "$t" ] || printf '%s\n' "$w" | grep -qiF -- "$t" || echo "it does not say \"$t\""
+  done
+  [ -z "${5:-}" ] || printf '%s\n' "$w" | grep -qi -- "$5" || echo "its steps are missing or in another order"
+  # A diagram can stand twice on a page, so nothing in it has an id. The words
+  # are "fits", "does not fit" and "refused", never a sign for them; Helm and
+  # the old names of the people are not part of the story.
+  printf '%s\n' "$d" | grep -qE '<[^>]* id=' && echo "something in it has an id"
+  printf '%s\n%s\n' "$w" "$l" | grep -qiE '✓|✔|✗|✘|helm|deployer|module author' && echo "it shows a check or a cross, or names Helm, a deployer or a module author"
+  return 0
+}
+
+# role_faults: the boxes of the drawings on stdin that do not have the colour
+# of the one they name: the author, you, the platform, or nobody (neutral).
+# In "One need, any provider" the app that asks is an author's only in the row
+# of OPM, so those boxes are not held here.
+role_faults() {
+  grep -oE '<div class="?dia-card [^>]*>(<span class="?dia-who"?>[^<]*|<b>[^<]*)' |
+    sed -E 's/<div class="?dia-card ([^">]*)"?[^>]*><[^>]*>/\1|/' | while IFS='|' read -r class who; do
+    case "$who" in
+      "The app asks") continue ;;
+      *author*|"The app"|Component|Module|"Module "*) want=author ;;
+      *platform*|Platform) want=team ;;
+      "You get") want=neutral ;;
+      You|"You "*|*". You "*|"Instance shop") want=deployer ;;
+      *) want=neutral ;;
+    esac
+    has=$(printf '%s\n' $class | grep -xE 'author|deployer|team|neutral' | tr '\n' ' ')
+    case "$has" in "$want ") ;; *) echo "the box \"$who\" has the colour of $class, not of $want" ;; esac
+  done
+}
+
+# raw_colours: the colours in the stylesheet on stdin that are no token of the
+# diagrams (--opm-fig-*, --role-*), so that they could not follow the theme
+# switch: every word of a colour, border or background that is not a token, a
+# mix of tokens, a line style or a length.
+raw_colours() {
+  tr '\n' ' ' | sed 's#/\*[^*]*\*\([^/*][^*]*\*\)*/##g' | tr '{};' '\n\n\n' |
+    grep -E '^[[:space:]]*[a-z-]*(color|background|border|outline|fill|stroke|shadow|decoration|column-rule|filter)[a-z-]*:' | while IFS= read -r line; do
+    printf '%s\n' "${line#*:}" | sed -E 's/var\(--(opm-fig|role)-[a-z0-9-]+//g' | tr ' ,()' '\n\n\n\n' |
+      grep -vE '^(|solid|dashed|none|inherit|transparent|currentColor|color-mix|in|oklab|-?[0-9.]+(px|rem|em|%)?)$' | sed "s/^/$(printf '%s' "${line%%:*}" | tr -d '[:space:]'): /"
+  done
+}
+
 # fixture_pull SRC DST [CONFIG]: the all-local opm-docs pull (docs-kit C7 and
 # C16 --local, no network) of every bundle tree SRC/lock.json names into DST
 # (a tab segment as <project>@<segment>, a docs bundle as
@@ -293,24 +375,362 @@ if [ $rc -eq 0 ]; then
     ok "dialect/alerts" "TIP and NOTE render as Hextra alerts with the bold title line; no [! left"
   else bad "dialect/alerts" "quickstart alerts did not render as Hextra alerts with their bold title" "$q"; fi
 
-  # Parameterless figure shortcodes: all nine render as drawn figures (the count
-  # takes an alert standing in a figure's place as one of the nine). Every drawn
-  # figure's svg[role=img] carries its caption as its accessible label. The
+  # Parameterless figure shortcodes: all twelve render as drawn figures (the count
+  # takes an alert standing in a figure's place as one of the twelve). In an
+  # older drawing the svg[role=img] carries the caption as its accessible
+  # label; a diagram (opm-dia) has a caption and a description of its own. The
   # escaped example shows as text, and no shortcode is left unexpanded.
   s=$P/docs/start/index.html
   raw=$(find "$P" -name '*.html' -exec grep -l '{{<' {} + 2>/dev/null)
   drawn=$(count '<figure class="?opm-fig' "$s")
   inplace=$(count 'data-alert=' "$s")
-  labelled=$(tr '\n' ' ' < "$s" | sed 's#</figure>#</figure>\n#g' | awk '
-    /<figure class="?opm-fig/ && /role="?img/ {
-      l = $0; sub(/.*aria-label="/, "", l); sub(/".*/, "", l)
-      if (match($0, /<figcaption>[^<]*<\/figcaption>/) && l != "" && l == substr($0, RSTART + 12, RLENGTH - 25)) n++
-    }
-    END { print n + 0 }')
-  if [ "$drawn" -ge 1 ] && [ $((drawn + inplace)) -eq 9 ] && [ "$labelled" -eq "$drawn" ] &&
+  labelled=$(figures_of "$s" | while IFS= read -r f; do
+    c=$(printf '%s\n' "$f" | caption_of); l=$(printf '%s\n' "$f" | label_of)
+    case "$f" in
+      '<figure class="opm-fig opm-dia"'*) [ -n "$c" ] && [ -n "$l" ] && [ "$l" != "$c" ] && echo x ;;
+      *) [ -n "$c" ] && [ "$l" = "$c" ] && echo x ;;
+    esac
+  done | wc -l | tr -d ' ')
+  if [ "$drawn" -ge 1 ] && [ $((drawn + inplace)) -eq 12 ] && [ "$labelled" -eq "$drawn" ] &&
      [ "$(count '\{\{&lt; opm/helm-and-opm &gt;\}\}' "$s")" = 1 ] && [ "$(count '\{\{&lt;' "$s")" = 1 ] && [ -z "$raw" ]; then
-    ok "dialect/shortcodes" "nine opm/ shortcodes render ($drawn drawn, $inplace not drawn yet); each drawn figure is labelled by its caption; the escaped one shows as text; no raw {{< left"
+    ok "dialect/shortcodes" "twelve opm/ shortcodes render ($drawn drawn, $inplace not drawn yet); each drawing is labelled by its caption, each diagram by a description of its own; the escaped one shows as text; no raw {{< left"
   else bad "dialect/shortcodes" "figure shortcodes did not render as expected ($drawn drawn, $inplace in place, $labelled labelled)${raw:+ (raw {{< in: $raw)}"; fi
+
+  # The diagram "From a file to the cluster" (opm/module-to-cluster), and its
+  # shorter form on the landing, which shows no caption: one picture with a
+  # description, that tells the four steps and explains each word it uses.
+  story='web_app
+shop
+the description of an app, published with a version
+a module with your values, a name and a namespace
+the catalogs that a cluster uses
+rules
+Deployment
+Service
+Record'
+  steps='the author describes the app.*you fill in values.*the platform decides the objects.*it runs'
+  mtc=$(figures_of "$s" | grep -F '<figure class="opm-fig opm-dia" data-title="From a file to the cluster"')
+  why=$(diagram_faults "$mtc" "Your 3 goes into the instance and comes out in the Deployment. The app never says which Kubernetes objects it becomes: the platform does." "$story
+one part of the app
+the author describes the app Module web_app the description of an app, published with a version Setting: replicas a whole number, at least 1 Component: web one part of the app: a container that keeps no data, reachable on a port
+you fill in values Instance shop a module with your values, a name and a namespace replicas: 3
+the platform decides the objects Platform the catalogs that a cluster uses, with the rules
+a container that keeps no data becomes a Deployment reachable on a port becomes a Service
+it runs Your cluster Deployment shop-web replicas: 3 Service shop-web Record of shop what was applied" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
+  if [ -z "$why" ]; then ok "diagram/module-to-cluster" "one picture with its caption and a full description; it tells the four steps and explains module, component, instance and platform"
+  else bad "diagram/module-to-cluster" "$why"; fi
+  why=$(diagram_faults "$(figures_of "$P/index.html" | grep -F '<figure class="opm-fig opm-dia"')" "" "$story
+the author describes the app Module web_app the description of an app, published with a version a container that keeps no data, reachable on a port replicas: a whole number, at least 1
+you fill in values Instance shop a module with your values, a name and a namespace replicas: 3
+the platform decides the objects Platform the catalogs that a cluster uses, with their rules
+keeps no data: a Deployment reachable on a port: a Service
+it runs Your cluster Deployment replicas: 3 Service Record of shop" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
+  if [ -z "$why" ]; then ok "diagram/landing-overview" "the landing shows the four steps as one picture with a full description and no caption"
+  else bad "diagram/landing-overview" "$why"; fi
+
+  # The other diagrams: five that took the place of an older drawing under the
+  # same name, and three with a name of their own.
+  # diagram_case NAME TITLE CAPTION WORDS NAMES ORDER [NUMBERS] [NEVER], as in
+  # diagram_faults; web_app runs with 3 replicas wherever one of them shows a
+  # number, and NUMBERS is a pattern of what else may stand there. NEVER is a
+  # pattern of words, in this case, that the drawing must not say. What the
+  # description says of facts that could change places stands in told below.
+  diagram_case() {
+    f=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"")
+    why=$(diagram_faults "$f" "$3" "$4" "$5" "$6" | tr '\n' ';')
+    other=$(printf '%s\n' "$f" | drawing_of | words_of | grep -oE 'replicas:? [0-9]+|[0-9]+ replicas' | grep -vxE "replicas:? (3${7:+|$7})|3 replicas" | tr '\n' ';')
+    [ -z "$other" ] || why="${why}another number than your 3: $other"
+    never=""
+    [ -z "${8:-}" ] || never=$(printf '%s\n' "$f" | drawing_of | words_of | grep -oE -- "$8" | sort -u | tr '\n' ';')
+    [ -z "$never" ] || why="${why}it must not say: $never"
+    if [ -z "$why" ]; then ok "diagram/$1" "\"$2\": one picture with its caption and a full description, and the words it has to explain"
+    else bad "diagram/$1" "$why"; fi
+  }
+  diagram_case component-to-objects "How a component becomes objects" \
+    "Every rule that finds what it needs in the component is used. The app does not choose between them." \
+    'Component web
+a rule that turns a component into objects
+container
+scaling
+expose
+stateless
+shop-web
+3 replicas
+Autoscaler
+fits
+makes nothing
+does not fit
+Deployment needs: container, stateless Deployment shop-web 3 replicas
+Service needs: container, expose Service shop-web
+Autoscaler (HPA) needs: scaling fits, makes nothing the number is fixed
+StatefulSet needs: container, stateful does not fit web is stateless
+Component web what it has: container scaling expose stateless keeps no data' "web Deployment Service autoscaler StatefulSet shop-web 3" \
+    'component web.*transformer.*deployment.*service.*statefulset.*does not fit'
+  diagram_case roles-and-artifacts "Who brings what" \
+    "The author builds with a catalog, and the platform team chooses which catalogs its cluster uses. Your instance brings the two together." \
+    'Catalog
+building blocks
+rules
+The author
+The platform team
+Module web_app
+Instance shop
+Platform
+Building blocks container, scaling, expose Rules when to make a Deployment, a Service
+The author Module web_app describes the app with the blocks
+You Instance shop a module, your values, a name and a namespace
+The platform team Platform chooses the catalogs that a cluster uses
+Kubernetes objects your instance, turned into objects by the rules of the platform' "catalog author module platform instance objects" \
+    'catalog.*the author.*module.*\<you\>.*instance.*kubernetes objects'
+  diagram_case where-things-live "Where things live" \
+    "The registry holds what is published, your machine holds your files, and the cluster holds what runs. Each arrow is a command, and points to where its result goes." \
+    'where published things are kept
+template
+web_app
+opm module init
+opm module publish
+opm instance init
+opm instance apply
+turn shop into Kubernetes objects
+replicas: 3
+Platform
+only when the cluster has none
+the versions that your instance names
+the catalogs that this cluster uses
+Deployment
+Service
+ModuleInstance
+record
+Registry where published things are kept Templates to start from Modules web_app Catalogs blocks and rules
+opm module init a template
+opm module publish your module
+opm instance init web_app, to deploy
+opm instance apply turn shop into Kubernetes objects
+Module only when you write one Instance shop replicas: 3 Platform only when the cluster has none
+Platform the catalogs that this cluster uses Objects of shop Deployment, Service ModuleInstance shop the record' "registry machine cluster template init publish apply shop 3 platform record" \
+    'registry.*your machine.*only when the cluster has none.*cluster.*the catalogs that this cluster uses'
+  diagram_case three-ways-to-deploy "Three ways to deploy" \
+    "One instance has one owner: the CLI or the controller applies and records it, never both." \
+    'You start from
+Applied by
+Recorded in
+of shop, on your machine
+ModuleInstance shop
+ModulePackage shop
+points at instance files, for example in Git
+Instance files of shop, on your machine Applied by opm CLI Recorded in ModuleInstance shop owner: cli
+ModuleInstance shop from kubectl or Git Applied by OPM controller Recorded in ModuleInstance shop the same one, owner: controller
+ModulePackage shop points at instance files, for example in Git Applied by OPM controller Recorded in ModulePackage shop in its own status' "CLI controller ModuleInstance ModulePackage Git owner" \
+    'instance files.*cli.*moduleinstance.*owner: cli.*moduleinstance.*controller.*owner: controller.*modulepackage.*controller.*modulepackage'
+  diagram_case one-trait-any-provider "One need, any provider" \
+    "The app says what it needs, and the platform decides who delivers it. Another provider needs no change in the app." \
+    'provider
+a catalog that makes the objects for a backup tool
+Example
+nobody has published a provider yet
+Kubernetes does this for storage The app asks PersistentVolumeClaim storage: 10Gi The cluster decides StorageClass which storage system delivers it You get A volume
+OPM does it for more, such as backup Example
+The platform decides Provider a catalog that makes the objects for a backup tool, such as k8up or Velero You get Backups made by that tool' "PersistentVolumeClaim StorageClass volume backup provider example" \
+    'persistentvolumeclaim.*storageclass.*volume.*backup.*provider.*backups'
+  # The rule stands as in web_app; each value stands before its own result. The
+  # refusal is said in plain words: the message of opm is another one from 1.4 on.
+  diagram_case rule-and-value "A rule and a value" \
+    "CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops." \
+    'replicas: int & >=1 | *1
+in module web_app
+a whole number
+at least 1
+when you say nothing
+author
+you
+replicas: 3
+replicas: 0
+refused
+before anything reaches the cluster
+the rule says at least 1
+int a whole number >=1 at least 1 *1 1, when you say nothing
+You write replicas: 3 = You get 3
+You write nothing = You get 1 , the default
+You write replicas: 0 = You get Refused' "replicas whole 3 nothing 1 0 refused cluster" \
+    'replicas: int & >=1 | \*1.*replicas: 3.*3.*nothing.*1.*replicas: 0.*refused' '0|1' \
+    'out of bounds?'
+  # The lines stand in the order of web_app's components.cue, and no word in the
+  # drawing is an object: that is the platform's part of the story.
+  diagram_case inside-a-component "Inside a component" \
+    "Two lines choose the building blocks, and spec fills them in. None of them asks for a Deployment or a Service." \
+    'web_app
+Component web
+one part of
+bp.#StatelessWorkload
+tr.#Expose
+Blueprint
+a ready-made set of resources and traits
+resource
+something that must exist
+trait
+how it behaves
+stateless
+#config.replicas
+bp.#StatelessWorkload Blueprint , a ready-made set of resources and traits. This one brings, among others:
+container resource: something that must exist scaling trait: how it behaves stateless label: keeps no data
+tr.#Expose expose trait: reachable on a port
+image: #config.image
+scaling: count: #config.replicas ... } Fills in the container and the scaling. #config holds the settings of the module, so your 3 arrives here. expose: {
+type: #config.serviceType } } Fills in how it is reached.' "web component blueprint resource trait container scaling expose spec" \
+    'web.*bp\.#statelessworkload.*container.*scaling.*tr\.#expose.*spec: {.*container.*#config\.replicas.*expose' "" \
+    '\<(Deployment|Service|StatefulSet|Pod)s?\>'
+  # The minifier drops the spaces before a line, but for the lines in a <pre>.
+  if grep -qE '^    scaling: count: #config\.replicas' "$s" && grep -qE '^    type: #config\.serviceType' "$s"; then
+    ok "diagram/indented" "the lines of components.cue keep their indentation"
+  else bad "diagram/indented" "the lines of components.cue lost their indentation"; fi
+  diagram_case one-module-many-objects "One module, many objects" \
+    "Seafile, deployed as files with a web address, has three components. The same rules turn each of them into its objects." \
+    'Component
+web address
+StatefulSet files-seafile, with a disk
+Service files-seafile
+HTTPRoute files-seafile
+StatefulSet files-mariadb, with a disk
+Service files-mariadb
+Deployment files-memcached
+Service files-memcached
+Component seafile keeps data, is reachable on a port, has a web address Objects
+Component mariadb keeps data, is reachable on a port Objects
+Component memcached keeps no data, is reachable on a port Objects' "seafile mariadb memcached files-seafile files-mariadb files-memcached StatefulSet Deployment Service HTTPRoute disk" \
+    'seafile.*files-seafile.*mariadb.*files-mariadb.*memcached.*files-memcached' "" \
+    'PersistentVolumeClaims?|nine|seven'
+  # The objects that a render makes with catalog 4 and with catalog 5, each drawn
+  # once. The claims of the disks are not among them: catalog 4 makes them as
+  # objects, in catalog 5 the StatefulSet does, and under other names.
+  objects=$(figures_of "$s" | grep -F '<figure class="opm-fig opm-dia" data-title="One module, many objects"' | drawing_of | words_of |
+    grep -oE '[A-Z][A-Za-z]+ files-[a-z-]+' | sort | tr '\n' ';')
+  want='Deployment files-memcached;HTTPRoute files-seafile;Service files-mariadb;Service files-memcached;Service files-seafile;StatefulSet files-mariadb;StatefulSet files-seafile;'
+  if [ "$objects" = "$want" ]; then ok "diagram/seafile-objects" "the diagram of Seafile shows the objects of every render, each once"
+  else bad "diagram/seafile-objects" "it shows: ${objects:-no object}"; fi
+
+  # told NAME TITLE PHRASES [PAGE]: each line of PHRASES stands in the
+  # description of the diagram on PAGE, by default the start page. They are the facts that a reader who hears the diagram has only
+  # from there, and that would still name every word if two changed places.
+  told() {
+    l=$(figures_of "${4:-$s}" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"" | label_of)
+    why=$(printf '%s\n' "$3" | while IFS= read -r t; do printf '%s\n' "$l" | grep -qF -- "$t" || echo "it does not say \"$t\""; done | tr '\n' ';')
+    if [ -z "$why" ]; then ok "diagram/$1-told" "the description of \"$2\" says which fact belongs to what"
+    else bad "diagram/$1-told" "$why"; fi
+  }
+  told module-to-cluster "From a file to the cluster" 'a component, web, one part of the app: a container that keeps no data and is reachable on a port
+A container that keeps no data becomes a Deployment, and one that is reachable on a port becomes a Service.
+You set replicas to 3.
+the Deployment shop-web with 3 replicas'
+  told landing-overview "From a file to the cluster" 'It has a container that keeps no data and is reachable on a port
+Keeping no data makes a Deployment, and being reachable on a port makes a Service.
+You set replicas to 3.
+the Deployment with 3 replicas' "$P/index.html"
+  told inside-a-component "Inside a component" 'It brings, among others, the resource container, something that must exist, the trait scaling, how it behaves, and the label stateless: it keeps no data.
+tr.#Expose brings the trait expose: reachable on a port.
+the container, with its image from #config.image, and the scaling, with its count from #config.replicas
+its type from #config.serviceType'
+  told rule-and-value "A rule and a value" 'You write replicas: 3 and get 3.
+You write nothing and get 1, the default.
+You write replicas: 0 and it is refused'
+  told component-to-objects "How a component becomes objects" 'The Deployment transformer needs a container and stateless: it makes the Deployment shop-web with 3 replicas.
+The Service transformer needs a container and expose: it makes the Service shop-web.
+The autoscaler transformer needs scaling: it fits, but makes nothing, because the number is fixed.
+The StatefulSet transformer needs a container and stateful: it does not fit, because web is stateless.'
+  told roles-and-artifacts "Who brings what" 'building blocks for apps, such as container, scaling and expose, and the rules that turn them into objects, such as when to make a Deployment or a Service.
+The building blocks go into the module web_app, with which the author describes the app.
+The module goes into your instance, shop
+The rules go into the platform: the platform team chooses the catalogs that a cluster uses.
+your instance is turned into Kubernetes objects by the rules of the platform'
+  told where-things-live "Where things live" 'The registry is where published things are kept
+a platform only when the cluster has none: opm makes it from the versions that your instance names. The cluster is where shop runs
+the ModuleInstance shop, the record
+Each arrow is a command, and points to where its result goes.
+From the registry to your machine, opm module init brings a template, and opm instance init writes an instance of web_app, to deploy.
+From your machine to the registry, opm module publish brings your module.
+From your machine to the cluster, opm instance apply brings shop'
+  told three-ways-to-deploy "Three ways to deploy" 'You start from instance files on your machine. The opm CLI applies them and records them in a ModuleInstance with owner cli.
+You start from a ModuleInstance from kubectl or Git. The OPM controller applies it and records it in the same ModuleInstance, with owner controller.
+You start from a ModulePackage, which points at instance files, for example in Git. The OPM controller applies them and records them in the status of that ModulePackage.'
+  told one-trait-any-provider "One need, any provider" 'the app asks with a PersistentVolumeClaim
+the cluster decides with a StorageClass
+nobody has published a provider yet
+The platform decides on a provider, a catalog that makes the objects for a backup tool'
+  told one-module-many-objects "One module, many objects" 'The component seafile keeps data, is reachable on a port and has a web address. It becomes the StatefulSet files-seafile with a disk, the Service files-seafile and the HTTPRoute files-seafile.
+The component mariadb keeps data and is reachable on a port. It becomes the StatefulSet files-mariadb with a disk and the Service files-mariadb.
+The component memcached keeps no data and is reachable on a port. It becomes the Deployment files-memcached and the Service files-memcached.'
+
+  # The colour of a box says whose it is, and every colour is a token, so it
+  # follows the theme switch. Each rule first finds a fault of its own.
+  why=""
+  [ "$(echo '<div class="dia-card team mod"><span class=dia-who>The author</span></div><div class="dia-card author"><b>Module</b></div>' | role_faults | wc -l)" -eq 1 ] || why="the rule does not see an author in the colour of the platform;"
+  [ "$(echo '<div class="dia-card team neutral"><b>Platform</b></div>' | role_faults | wc -l)" -eq 1 ] || why="${why}the rule does not see a box with two colours;"
+  cards=$(cat "$s" "$P/index.html" | tr '\n' ' ' | grep -oE '<div class="?dia-card' | wc -l)
+  held=$(cat "$s" "$P/index.html" | tr '\n' ' ' | sed -E 's/> +</></g' | grep -oE '<div class="?dia-card [^>]*>(<span class="?dia-who"?>|<b>)' | wc -l)
+  [ "$cards" -gt 0 ] && [ "$cards" = "$held" ] || why="${why}it reads $held of $cards boxes;"
+  why=$why$(cat "$s" "$P/index.html" | tr '\n' ' ' | sed -E 's/> +</></g' | role_faults | tr '\n' ';')
+  if [ -z "$why" ]; then ok "diagram/roles" "each of the $cards boxes has the colour of the one it names"
+  else bad "diagram/roles" "$why"; fi
+  why=""
+  for c in 'border-left: 2px solid red' 'color: #fff' 'background: var(--hx-color-primary-600)' 'fill: rgb(1 2 3)' 'text-shadow: 0 0 1px #000' '-webkit-text-fill-color: red'; do
+    [ -n "$(echo ".dia-x { $c; }" | raw_colours)" ] || why="${why}the rule does not see \"$c\";"
+  done
+  why=$why$(raw_colours < "$SITE/assets/css/opm/diagrams.css" | sort -u | tr '\n' ';')
+  why=$why$(grep -rhoE '(style|fill|stroke|color)="[^"]*"' "$SITE/layouts/_partials/opm/diagrams" | grep -vxE 'style="--cols:[0-9]"|(fill|stroke)="(none|currentColor)"' | sort -u | tr '\n' ';')
+  for t in $(grep -oE 'var\(--(opm-fig|role)-[a-z0-9-]+' "$SITE/assets/css/opm/diagrams.css" | sed 's/^var(//' | sort -u); do
+    grep -qE -- "$t:" "$SITE/assets/css/opm/figures.css" || why="${why}$t is not defined in figures.css;"
+  done
+  if [ -z "$why" ]; then ok "diagram/colours" "every colour of diagrams.css and of the bodies is a token that figures.css defines"
+  else bad "diagram/colours" "no token: $why"; fi
+
+  # What only the replaced drawings used is gone: every drawing that is left is
+  # one a shortcode calls, every class figures.css styles stands in a figure of
+  # the start page, which draws them all, and every figure token is used.
+  why=""
+  for f in "$SITE"/layouts/_partials/opm/figures/*.html; do
+    grep -rqF "partial \"opm/figures/${f##*/}\"" "$SITE/layouts/_shortcodes" || why="${why}no shortcode calls opm/figures/${f##*/};"
+  done
+  figures_of "$s" | grep -oE ' class=("[^"]*"|[^ >"]+)' | sed 's/^ class=//' | tr -d '"' | tr ' ' '\n' | sort -u > "$OUT/$name/figure-classes"
+  styled=$(tr '\n' ' ' < "$SITE/assets/css/opm/figures.css" | sed 's#/\*[^*]*\*\([^/*][^*]*\*\)*/##g' | grep -oE '[^{};]+\{' |
+    grep -F '.opm-fig' | grep -oE '\.[a-z][a-z0-9-]*' | cut -c2- | sort -u)
+  [ -n "$styled" ] && [ -s "$OUT/$name/figure-classes" ] || why="${why}no class to compare;"
+  for c in $styled; do
+    grep -qxF -- "$c" "$OUT/$name/figure-classes" || why="${why}figures.css styles .$c, which no figure has;"
+  done
+  for t in $(grep -oE '^ *--opm-fig-[a-z0-9-]+:' "$SITE/assets/css/opm/figures.css" | tr -d ' :' | sort -u); do
+    grep -rqE -- "var\($t[),]" "$SITE/assets/css" "$SITE/layouts" || why="${why}nothing uses $t;"
+  done
+  if [ -z "$why" ]; then ok "diagram/leftovers" "every drawing is called by a shortcode; every class and token of figures.css is used by a figure"
+  else bad "diagram/leftovers" "$why"; fi
+
+  # The search finds a diagram by its caption and never by a word inside it:
+  # every run of three words or more in each drawing is looked for in the
+  # page's search fragment (one gzip file a page), but for words that a caption
+  # of the page says too.
+  frag=$(for f in "$P"/pagefind/fragment/*; do zcat "$f" 2>/dev/null | grep -aF '"url":"/docs/start/"'; done)
+  said=$(figures_of "$s" | caption_of)
+  why=""
+  [ -n "$frag" ] || why="no search fragment of /docs/start/"
+  while IFS='|' read -r t c; do
+    f=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$t\"")
+    runs=$(printf '%s\n' "$f" | drawing_of | sed 's/<[^>]*>/\n/g; s/&nbsp;/ /g; s/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' | sed 's/  */ /g; s/^ //; s/ $//' | grep -E '[^ ]+ [^ ]+ [^ ]+' |
+      while IFS= read -r r; do printf '%s\n' "$said" | grep -qF -- "$r" || printf '%s\n' "$r"; done)
+    [ -n "$runs" ] || why="${why:+$why; }$t: no words in the drawing to look for"
+    printf '%s' "$frag" | grep -qaF -- "$c" || why="${why:+$why; }$t: the caption is not in the index"
+    found=$(printf '%s\n' "$runs" | while IFS= read -r r; do [ -z "$r" ] || ! printf '%s' "$frag" | grep -qaF -- "$r" || echo "$r"; done)
+    [ -z "$found" ] || why="${why:+$why; }$t: in the index: $(printf '%s' "$found" | tr '\n' '|')"
+  done <<EOF
+From a file to the cluster|Your 3 goes into the instance and comes out in the Deployment.
+How a component becomes objects|Every rule that finds what it needs in the component is used.
+Who brings what|The author builds with a catalog, and the platform team chooses which catalogs its cluster uses.
+Where things live|The registry holds what is published, your machine holds your files, and the cluster holds what runs.
+Three ways to deploy|One instance has one owner: the CLI or the controller applies and records it, never both.
+One need, any provider|The app says what it needs, and the platform decides who delivers it.
+A rule and a value|CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops.
+Inside a component|None of them asks for a Deployment or a Service.
+One module, many objects|The same rules turn each of them into its objects.
+EOF
+  if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the caption of each of the nine diagrams and none of the words inside them"
+  else bad "search/diagrams" "$why"; fi
 
   # Inline figure SVG passes the minifier byte for byte.
   if grep -q 'component <tspan' "$s"; then ok "dialect/svg-space" "the figure keeps the space before its <tspan>"
@@ -361,7 +781,7 @@ if [ $rc -eq 0 ]; then
       !f && /[{][{][<%]/ { print "  " F ": " $0 }
       /[]][(]\/docs\// || /^ ? ? ?[[][^]]+[]]:[ \t]*\/docs\// { print "  " F ": " $0 }' "$m"
   done)
-  if [ -z "$mdbad" ] && grep -q '^_Figure: From module to running objects_$' "$P/docs/start/index.md" &&
+  if [ -z "$mdbad" ] && grep -q '^_Figure: From a file to the cluster_$' "$P/docs/start/index.md" &&
      grep -qF '](https://opmodel.dev/v1.0/docs/concepts/fixture-concept/#why)' "$P/docs/start/quickstart.md"; then
     ok "markdown" "the .md outputs link into /v1.0/, show figure titles, and hold no shortcode outside a code fence"
   else bad "markdown" "a Markdown output still holds /docs/ links or shortcodes:
@@ -369,17 +789,16 @@ $mdbad"; fi
 
   # The Markdown outputs name each figure as the page draws it. The fixture's
   # start page calls every figure shortcode once, so the titles its figures draw
-  # (their svg <title>) and its .md output's "_Figure: <title>_" lines must be
-  # the same nine, in page order: an entry of _partials/opm/figure-titles.html
-  # that drifts from its shortcode's title fails here.
-  page_titles=$(tr '\n' ' ' < "$P/docs/start/index.html" | sed 's#</figure>#</figure>\n#g' | awk '
-    match($0, /<figure class="?opm-fig/) {
-      f = substr($0, RSTART)
-      if (match(f, /<title>[^<]*<\/title>/)) print substr(f, RSTART + 7, RLENGTH - 15)
-    }')
+  # (an svg <title>, a diagram's data-title) and its .md output's
+  # "_Figure: <title>_" lines must be the same twelve, in page order: an entry of
+  # _partials/opm/figure-titles.html that drifts from its shortcode's title
+  # fails here.
+  page_titles=$(figures_of "$P/docs/start/index.html" | awk '
+    match($0, /^<figure[^>]* data-title="[^"]*"/) { t = substr($0, RSTART, RLENGTH); sub(/.* data-title="/, "", t); sub(/"$/, "", t); print t; next }
+    match($0, /<title>[^<]*<\/title>/) { print substr($0, RSTART + 7, RLENGTH - 15) }')
   md_titles=$(sed -n 's/^_Figure: \(.*\)_$/\1/p' "$P/docs/start/index.md")
-  if [ "$(printf '%s\n' "$page_titles" | grep -c .)" -eq 9 ] && [ "$page_titles" = "$md_titles" ]; then
-    ok "markdown/figure-titles" "the .md output names all nine figures as the page draws them"
+  if [ "$(printf '%s\n' "$page_titles" | grep -c .)" -eq 12 ] && [ "$page_titles" = "$md_titles" ]; then
+    ok "markdown/figure-titles" "the .md output names all twelve figures as the page draws them"
   else bad "markdown/figure-titles" "the .md output names the figures differently from the page:
      page: $(printf '%s' "$page_titles" | tr '\n' '|')
      .md:  $(printf '%s' "$md_titles" | tr '\n' '|')"; fi
@@ -1391,6 +1810,54 @@ else
   if [ -z "$why" ]; then ok "$name/enhancement-links" "a source link into the section resolves to /enhancements/... from the default and the other version"
   else bad "$name/enhancement-links" "$why"; fi
 fi
+
+# ---------------------------------------------------------------------------
+# The image files of the diagrams (site/diagram-images/): each case changes one
+# thing in a copy whose pictures are recorded as fresh, and the check must name
+# it. Whether the committed pictures are fresh is task diagrams:check, so this
+# section passes also while they are old.
+DI=$OUT/diagram-images
+diagram_images() { SITE_DIR=$DI/$1 sh "$SCRIPTS/check-diagram-images.sh" $2 > "$DI/$1.log" 2>&1; }
+# images_case CASE MESSAGE COMMAND: the check fails after COMMAND, run in the
+# copy, and prints MESSAGE; with an empty MESSAGE it still passes.
+images_case() {
+  mkdir -p "$DI/$1"
+  mkdir -p "$DI/$1/tests/browser"; cp "$SITE/tests/browser/Dockerfile" "$DI/$1/tests/browser/"
+  for e in config layouts assets static themes tools diagram-images; do
+    [ ! -d "$SITE/$e" ] || cp -R "$SITE/$e" "$DI/$1/"
+  done
+  if ! diagram_images "$1" --record; then bad "diagram-images/$1" "recording the pictures failed" "$DI/$1.log"; return 0; fi
+  if ! diagram_images "$1" ""; then bad "diagram-images/$1" "fresh pictures fail" "$DI/$1.log"; return 0; fi
+  (cd "$DI/$1" && eval "$3")
+  diagram_images "$1" ""; rc=$?
+  if [ -z "$2" ]; then
+    if [ $rc -eq 0 ]; then ok "diagram-images/$1" "passes"; else bad "diagram-images/$1" "it fails" "$DI/$1.log"; fi
+  elif [ $rc -eq 0 ]; then bad "diagram-images/$1" "the check passed"
+  elif ! grep -qF -- "$2" "$DI/$1.log"; then bad "diagram-images/$1" "missing: $2" "$DI/$1.log"
+  else ok "diagram-images/$1" "failed as expected: $2"; fi
+}
+dia=layouts/_partials/opm/diagrams
+images_case unchanged "" ":"
+images_case body-changed "changed since the pictures were made: $dia/rule-and-value.html" "echo '<b>new</b>' >> $dia/rule-and-value.html"
+images_case caption-changed "changed since the pictures were made: layouts/_shortcodes/opm/rule-and-value.html" "sed -i 's/CUE puts/CUE brings/' layouts/_shortcodes/opm/rule-and-value.html"
+images_case style-changed "changed since the pictures were made: assets/css/opm/skin.css" "echo 'body { color: red; }' >> assets/css/opm/skin.css"
+images_case style-added "added since the pictures were made: assets/css/opm/zz-new.css" "echo '.dia { color: red; }' > assets/css/opm/zz-new.css"
+images_case theme-changed "changed since the pictures were made: themes/hextra/assets/css/styles.css" "echo 'body { color: red; }' >> themes/hextra/assets/css/styles.css"
+images_case frame-changed "changed since the pictures were made: layouts/_partials/opm/diagram.html" "echo '<b>new</b>' >> layouts/_partials/opm/diagram.html"
+images_case font-changed "changed since the pictures were made: static/fonts/Geist-Variable.woff2" "echo x >> static/fonts/Geist-Variable.woff2"
+images_case tool-changed "changed since the pictures were made: tools/diagram-images.py" "echo '# new' >> tools/diagram-images.py"
+images_case page-changed "changed since the pictures were made: layouts/_partials/opm/docs-main.html" "echo '<b>new</b>' >> layouts/_partials/opm/docs-main.html"
+images_case sidebar-changed "changed since the pictures were made: layouts/_partials/sidebar.html" "echo '<b>new</b>' >> layouts/_partials/sidebar.html"
+images_case config-changed "changed since the pictures were made: config/_default/hugo.toml" "echo '# new' >> config/_default/hugo.toml"
+images_case browser-changed "changed since the pictures were made: tests/browser/Dockerfile" "echo '# new' >> tests/browser/Dockerfile"
+images_case style-gone "gone since the pictures were made: assets/css/opm/toc.css" "rm assets/css/opm/toc.css"
+images_case older-figure "" "echo '<g></g>' >> layouts/_partials/opm/figures/helm-and-opm.html"
+images_case new-diagram "no picture: diagram-images/new-one-light.png" "echo '<b>new</b>' > $dia/new-one.html"
+images_case picture-gone "no picture: diagram-images/rule-and-value-dark.png" "rm diagram-images/rule-and-value-dark.png"
+images_case picture-edited "not as the command made it: diagram-images/rule-and-value-light.png" "echo x >> diagram-images/rule-and-value-light.png"
+images_case picture-not-recorded "not in the record: diagram-images/rule-and-value-dark.png" "sed -i '/rule-and-value-dark.png/d' diagram-images/made-from.sha256"
+images_case picture-left-over "belongs to no diagram: diagram-images/old-one-light.png" "cp diagram-images/rule-and-value-light.png diagram-images/old-one-light.png"
+images_case no-record "no record of what the pictures were made from" "rm diagram-images/made-from.sha256"
 
 # ---------------------------------------------------------------------------
 # Checks: each case's build fails the way its expect file says.

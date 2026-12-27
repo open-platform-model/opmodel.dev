@@ -1,15 +1,16 @@
 /*
- * Figures (layouts/_partials/opm/figure.html and opm/figures/*), the port of
- * the Astro site's figure.css. Figure tokens --opm-fig-* are set from
- * Hextra's palette for light and re-set under html.dark, the class Hextra's
- * theme toggle sets, so a figure follows the site toggle, not the OS.
- * One colour per role: blue = module author, green = deployer, orange =
- * platform team; published and Kubernetes things stay neutral.
+ * What every figure shares: the tokens --opm-fig-*, the frame, and one colour
+ * per role. The tokens are set from Hextra's palette for light and re-set
+ * under html.dark, the class Hextra's theme toggle sets, so a figure follows
+ * the site toggle, not the OS. Blue = the author, green (.deployer) = you,
+ * orange = the platform team; published and Kubernetes things stay neutral.
+ * The rules below .neutral draw the three older SVG figures
+ * (layouts/_partials/opm/figure.html and opm/figures/*); the diagrams of page
+ * elements have theirs in diagrams.css.
  */
 :root {
   --opm-fig-text: var(--hx-color-gray-900);
   --opm-fig-muted: var(--hx-color-gray-600);
-  --opm-fig-strong: var(--hx-color-gray-700);
   --opm-fig-bg: #fff;
   --opm-fig-subtle: var(--hx-color-gray-100);
   --opm-fig-line: var(--hx-color-gray-300);
@@ -23,13 +24,13 @@
   --opm-fig-orange-low: oklch(95.4% .038 75.164);
   --opm-fig-orange: oklch(64.6% .222 41.116);
   --opm-fig-orange-high: oklch(47% .157 37.304);
-  --opm-fig-red: oklch(57.7% .245 27.325);
   --opm-fig-red-high: oklch(50.5% .213 27.518);
+  --opm-fig-mark: oklch(85.2% .199 91.936);
+  --opm-fig-mark-text: oklch(21.6% .006 56.043);
 }
 html.dark {
   --opm-fig-text: var(--hx-color-gray-100);
   --opm-fig-muted: var(--hx-color-gray-400);
-  --opm-fig-strong: var(--hx-color-gray-300);
   --opm-fig-bg: var(--hx-color-dark);
   --opm-fig-subtle: var(--hx-color-neutral-800);
   --opm-fig-line: var(--hx-color-neutral-600);
@@ -43,8 +44,9 @@ html.dark {
   --opm-fig-orange-low: oklch(26.6% .079 36.259);
   --opm-fig-orange: oklch(75% .183 55.934);
   --opm-fig-orange-high: oklch(90.1% .076 70.697);
-  --opm-fig-red: oklch(70.4% .191 22.216);
   --opm-fig-red-high: oklch(80.8% .114 19.571);
+  --opm-fig-mark: oklch(85.2% .199 91.936);
+  --opm-fig-mark-text: oklch(21.6% .006 56.043);
 }
 .opm-fig { max-width: 26rem; margin: 2rem auto; }
 .opm-fig svg { display: block; width: 100%; height: auto; color: var(--opm-fig-muted); font-family: var(--hx-font-sans); }
@@ -71,20 +73,8 @@ html.dark {
 .opm-fig .zone-label { fill: var(--opm-fig-muted); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
 .opm-fig .tag rect { fill: var(--opm-fig-bg); stroke: var(--role-stroke); stroke-width: 1; }
 .opm-fig .tag text { fill: var(--role-text); font-family: var(--hx-font-mono); font-size: 10.5px; }
-.opm-fig .req rect { fill: none; stroke: var(--opm-fig-line); stroke-width: 1; }
-.opm-fig .req text { fill: var(--opm-fig-strong); font-family: var(--hx-font-mono); font-size: 10px; }
-.opm-fig .req.miss rect { stroke: var(--opm-fig-red); }
-.opm-fig .req.miss text { fill: var(--opm-fig-red-high); }
 .opm-fig .none rect { fill: none; stroke: var(--opm-fig-line-2); stroke-width: 1.25; stroke-dasharray: 3 3; }
 .opm-fig .none text { fill: var(--opm-fig-muted); font-size: 11.5px; }
-.opm-fig .nomatch rect { fill: none; stroke: none; }
-.opm-fig .nomatch text { fill: var(--opm-fig-red-high); font-size: 11.5px; font-weight: 600; }
 .opm-fig .cmd { fill: var(--opm-fig-text); font-family: var(--hx-font-mono); font-size: 10.5px; }
-.opm-fig .tool rect { fill: var(--opm-fig-bg); stroke: var(--opm-fig-strong); stroke-width: 1.5; }
-.opm-fig .tool text { fill: var(--opm-fig-text); font-size: 12px; font-weight: 600; }
-.opm-fig .tool text.mono { font-size: 11px; }
-.opm-fig .pill { fill: var(--opm-fig-bg); }
 .opm-fig .obj text.note { fill: var(--opm-fig-muted); font-family: var(--hx-font-mono); font-size: 10.5px; }
 .opm-fig .body.small { font-size: 10.5px; }
-.opm-fig .tool text.sub { fill: var(--opm-fig-muted); font-size: 10.5px; font-weight: 400; }
-.opm-fig .obj text.note.small { font-size: 10px; }

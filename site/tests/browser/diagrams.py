@@ -8,7 +8,7 @@ console error, page error or failed request, and no label may render under
 MIN_TEXT_PX (a diagram fitted to the column would shrink its labels; the
 section draws them at their natural size in a scroller), and every label
 must pass axe's colour-contrast rule (WCAG 2.1 AA) in both themes. shots.py's figure
-rule cannot see these: it measures only figure:has(svg[role=img]).
+rules cannot see these: they measure only figure.opm-fig.
 
 Before the pages, the rule proves it can fail: on a diagram page it draws a
 diagram with a syntax error and one squeezed into a narrow box, and the run

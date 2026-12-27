@@ -7,7 +7,7 @@ Router only. Facts and rules are in `AGENTS.md`.
 | Pull or pin a docs bundle, change the trust policy, bump `opm-docs`, recover from a bad bundle, add a site version or a catalog tab, or work on the edge build | `references/site-bundles.md` | `site/` |
 | Work on the Catalogs or Enhancements section: its adapter, its data or its fixtures | `references/site-bundles.md` | `site/catalogs/`, `site/enhancements/` |
 | Change a published URL, a redirect, the base path, `noindex` or the sitemap | `references/site-urls.md` | `site/layouts/` |
-| Change an image, a Docker run flag, the network rule, git dates or a host requirement; or regenerate brand rasters or run the comment rule | `references/build-environment.md` | `site/scripts/` |
+| Change an image, a Docker run flag, the network rule, git dates or a host requirement; or regenerate brand rasters or the image files of the diagrams, or run the comment rule | `references/build-environment.md` | `site/scripts/` |
 | Change a Hextra override or a vendored file | `AGENTS.md` | `site/themes/`, `site/scripts/` |
 | Add or change a site check | `AGENTS.md` | `site/scripts/`, `site/tests/` |
 | Change a layout, partial, shortcode or style | `AGENTS.md` | `site/layouts/`, `site/assets/` |

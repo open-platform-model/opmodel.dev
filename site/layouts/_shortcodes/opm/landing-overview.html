@@ -1,8 +1,6 @@
-{{- /* Figure: the landing's overview (content/_index.md only). Site-owned, so
-       it is not in the page dialect (docs-kit C11's figure names) and source
-       pages never call it; the docs keep opm/module-to-cluster, whose story it
-       tells with less detail and a third transformer. Drawn without the
-       visible caption, beside the hero text; the claim stays the SVG's
-       accessible label. The SVG body is _partials/opm/figures/landing-overview.html. */ -}}
-{{- $claim := `The module author’s Module and the deployer’s Values make a module instance, which is rendered against the platform team’s Platform. The platform’s Deployment, Service and Backup transformers emit one set of Kubernetes objects, which is applied to the cluster. There, Kubernetes’ built-in controllers watch the Deployment and the Service, and a backup controller watches the backup object.` -}}
-{{- partial "opm/figure.html" (dict "id" "lov" "title" "From module to cluster" "claim" $claim "caption" false "width" 372 "height" 498 "body" (partial "opm/figures/landing-overview.html" .)) -}}
+{{- /* The landing's picture (content/_index.md only), a shorter diagram 1. Site-owned:
+       it is not one of the page dialect's names, and it shows no caption,
+       because it stands beside the hero text. */ -}}
+{{- $caption := `Your 3 goes into the instance and comes out in the Deployment. The app never says which Kubernetes objects it becomes: the platform does.` -}}
+{{- $description := `Four steps, each going into the next. 1. The author describes the app: the module web_app, the description of an app, published with a version. It has a container that keeps no data and is reachable on a port, and a setting, replicas, a whole number of at least 1. 2. You fill in values: the instance shop is the module with your values, a name and a namespace. You set replicas to 3. 3. The platform decides the objects: it is the catalogs that a cluster uses, with their rules. Keeping no data makes a Deployment, and being reachable on a port makes a Service. 4. It runs: your cluster holds the Deployment with 3 replicas, the Service, and a record of shop.` -}}
+{{- partial "opm/diagram.html" (dict "title" "From a file to the cluster" "caption" $caption "description" $description "showCaption" false "body" (partial "opm/diagrams/landing-overview.html" .)) -}}

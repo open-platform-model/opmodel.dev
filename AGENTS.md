@@ -36,7 +36,8 @@ site/catalogs/         content adapter, unversioned Catalogs section
 site/themes/hextra/    vendored Hextra
 site/scripts/          runner, build, checks, generators
 site/static/           fonts, favicons and images
-site/tools/            brand raster generators
+site/tools/            generators of the brand rasters and of the diagrams' image files
+site/diagram-images/   a PNG of each diagram for use outside the site, generated and committed
 site/tests/            fixtures, check cases, subpath, versions and browser QA
 site/data/             build data, generated and gitignored
 ```
@@ -53,14 +54,16 @@ site/data/             build data, generated and gitignored
 | `task test:site` | Prove every check fails on its fixture, then the two-version test | Changing a check or a script |
 | `task shots` / `task qa` | Screenshots in six variants; then axe and search smoke tests | Visual changes; read the PNGs first |
 | `task ci` | `check`, `image`, `build`, `test:site` | Before a PR |
-| `task check` | OpenSpec validation and the durable-decisions check | Before a PR |
-| `task check:commit` | The same OpenSpec check; the repo has no code to format, vet or lint | Before every commit except a tests commit |
+| `task check` | OpenSpec validation, the durable-decisions check and `task diagrams:check` | Before a PR |
+| `task check:commit` | The OpenSpec part of `task check`; the repo has no code to format, vet or lint | Before every commit except a tests commit |
 | `task ci:lint` | Lint the workflows with actionlint | Changing a workflow |
 | `task workflows:scan` | Scan the workflows and the Dependabot file with zizmor in a pinned image, no network; any finding fails (`DIR=<absolute folder>` scans another folder) | Changing a workflow or `dependabot.yml`; not in `check` or `ci` |
 | `task workflows:scan:test` | Prove the scan on six small trees and check the workflow and config files (Docker and jq) | Changing the scan, a workflow or `dependabot.yml` |
 | `task openspec:lock` | Rewrite `.tasks/openspec/package-lock.json` with npm in a pinned Node image (network); never run npm on the host | Bumping the OpenSpec CLI, after its version changes in `package.json`, the `openspec:check` message and `README.md` |
 | `task image`, `task qa:image` | Build an image whose hash tag is missing (network) | First run, or a Dockerfile change |
 | `task brand:favicons`, `task brand:og` | Regenerate the committed brand rasters | Changing the marks or the site title |
+| `task diagrams:images` | Make the committed PNG files of the diagrams again | Changing a diagram, its caption, a stylesheet, a font, the page frame, `hugo.toml` or the QA image |
+| `task diagrams:check` | Fail when one of those files is older than its diagram; no build | In `check` and `ci` |
 | `task cite-lint` | The enhancement comment rule (network, host Go) | Not in `check` or `ci`; run on request |
 | `task clean` | Remove generated files | Stale output |
 
@@ -69,7 +72,7 @@ site/data/             build data, generated and gitignored
 - Box-drawing tables and ASCII art use monospace-safe symbols: `[x]` and `[ ]`, `OK` and `FAIL`. Never `✓` or `✗`: their width varies by font and breaks alignment.
 - One CSS file per owner under `site/assets/css/opm/`, concatenated in file-name order; add a file, there is no list to edit. Use Hextra's CSS variables and key dark mode on `html.dark`.
 - Sidebar, section lists and pager order by `weight`, then title.
-- Link OPM terms to the canonical glossary in the `opm` repository; do not define them here.
+- Link OPM terms to the canonical glossary in the `opm` repository; do not define them here. One exception: a diagram may explain a term in a few words, in the meaning of the glossary, because a diagram holds no links.
 - Update the layout above when you add a directory.
 - Write for four readers: Module Author (CUE definitions, reference docs), Platform Operator (deployment guides, CLI reference), End-user (getting started, concepts), Contributor (architecture, design).
 

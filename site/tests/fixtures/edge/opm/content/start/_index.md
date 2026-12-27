@@ -42,6 +42,18 @@ Each figure the site draws, one shortcode each.
 
 {{< opm/two-models-one-boundary >}}
 
+## A rule and a value
+
+{{< opm/rule-and-value >}}
+
+## Inside a component
+
+{{< opm/inside-a-component >}}
+
+## One module, many objects
+
+{{< opm/one-module-many-objects >}}
+
 ## Showing a shortcode as text
 
 A page escapes a shortcode it shows as an example, because Hugo expands shortcodes inside code fences too:

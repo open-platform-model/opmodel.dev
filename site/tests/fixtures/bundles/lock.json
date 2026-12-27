@@ -1,6 +1,6 @@
 {
   "schema": "docs.opmodel.dev/lock/v1",
-  "tool": "0.14.0",
+  "tool": "0.15.0",
   "config": "sha256:e1d5f8bd1edaf3609e0cd9240dc268c6fbae6d28718ca4d5b948e703a6db302c",
   "bundles": [
     {
@@ -48,14 +48,14 @@
       "revision": 0,
       "commit": "590eb85c71e4e17d287c3d6ced8544ccc4bbde92",
       "dialect": 1,
-      "builtBy": "0.14.0",
+      "builtBy": "0.15.0",
       "dir": "enhancements/edge"
     }
   ],
   "history": [
     {
       "project": "catalog-opm",
-      "digest": "sha256:daa2203e2201e89948dfcafae34619672423ad6bb63d161396dd3d20e56920d6",
+      "digest": "sha256:7dcea6392284f8b4f385ae9fd4fc3188d7537bf07183104dabb51cc6aff177ab",
       "path": "catalog-opm/history.json"
     }
   ],

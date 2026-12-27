@@ -5,7 +5,9 @@ the WCAG 2.1 A and AA rules, the first page that holds a direction note
 section's pages (qa_common.enhancement_pages), each once its diagrams are
 drawn, and the Catalogs section's pages (qa_common.catalog_pages). Any violation fails the run.
 
-Two more checks, each its own function: the breadcrumb is a landmark that
+Three more checks, each its own function: every diagram of the version, on
+whichever page, passes the colour-contrast rule in both themes
+(check_diagrams), the breadcrumb is a landmark that
 marks the current page and clips no crumb on a phone (check_breadcrumb), and
 the phone menu opens where a reader needs it (check_drawer)."""
 
@@ -13,6 +15,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+from figure_checks import contrast, contrast_canary
 from qa_common import AXE, PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, serve, wait_for_diagrams
 
 TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
@@ -50,6 +53,7 @@ def main():
                 else:
                     print(f"ok   {theme} {url}: no violations ({len(result['passes'])} rules passed)")
                 page.context.close()
+        failures += check_diagrams(browser, base, version)
         failures += check_breadcrumb(browser, base, version)
         failures += check_drawer(browser, base, version)
         browser.close()
@@ -58,6 +62,31 @@ def main():
         return 1
     print(f"a11y: OK, {len(urls)} pages x 2 themes, WCAG 2.1 A and AA")
     return 0
+
+
+def check_diagrams(browser, base, version):
+    """The colour-contrast rule on the diagrams of every page of the version,
+    in both themes, after the rule found pale words in a broken one. Returns
+    the number of failures."""
+    failures = len(contrast_canary(browser, base, f"/{version}/docs/start/"))
+    urls = ["/" + html.parent.relative_to(PUBLIC).as_posix() + "/"
+            for html in sorted((PUBLIC / version).rglob("index.html"))
+            if "pagefind" not in html.parts and "opm-dia" in html.read_text(errors="ignore")]
+    if not urls:
+        print(f"FAIL diagrams: no page of {version} draws a diagram")
+        return failures + 1
+    for url in urls:
+        for theme in ("light", "dark"):
+            page = new_page(browser, 1280, theme, theme)
+            page.goto(base + url, wait_until="networkidle")
+            low = contrast(page)
+            page.context.close()
+            for m in low:
+                print(f"FAIL diagrams {theme} {url}: {m}")
+            if not low:
+                print(f"ok   diagrams {theme} {url}: every word passes WCAG AA contrast")
+            failures += len(low)
+    return failures
 
 
 QUICKSTART = "/docs/start/quickstart/"

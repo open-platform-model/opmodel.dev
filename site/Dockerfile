@@ -22,8 +22,8 @@ ARG PAGEFIND_SHA256=afb824a9e7f64905a934900481cea5be679c03975e527329e0e5e6cc70f5
 # (docs-kit contract C12, build-image pattern). The page dialect is
 # docs-kit's C11, enforced by this binary; the site keeps no copy of its
 # conformance cases.
-ARG OPM_DOCS_VERSION=0.14.0
-ARG OPM_DOCS_SHA256=cebe46bd33e8c5c98d7f085f44a2153c4188250fddeccaa129cedfad8ea88007
+ARG OPM_DOCS_VERSION=0.15.0
+ARG OPM_DOCS_SHA256=a2476fd0a775dc497ef93be67de58da7861ae09cd4d99c27bb3c3d51291f5f6e
 WORKDIR /dl
 RUN wget -q "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz" -O hugo.tgz \
  && echo "${HUGO_SHA256}  hugo.tgz" | sha256sum -c - \
