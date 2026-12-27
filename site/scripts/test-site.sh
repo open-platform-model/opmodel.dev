@@ -483,7 +483,7 @@ The platform team Platform chooses the catalogs that a cluster uses
 Kubernetes objects your instance, turned into objects by the rules of the platform' "catalog author module platform instance objects" \
     'catalog.*the author.*module.*\<you\>.*instance.*kubernetes objects'
   diagram_case where-things-live "Where things live" \
-    "The registry holds what is published, your machine holds your files, and the cluster holds what runs. Each arrow shows what a command moves." \
+    "The registry holds what is published, your machine holds your files, and the cluster holds what runs. Each arrow is a command, and points to where its result goes." \
     'where published things are kept
 template
 web_app
@@ -557,7 +557,7 @@ You write replicas: 0 = You get Refused' "replicas whole 3 nothing 1 0 refused c
   # The lines stand in the order of web_app's components.cue, and no word in the
   # drawing is an object: that is the platform's part of the story.
   diagram_case inside-a-component "Inside a component" \
-    "Two lines choose the building blocks, and spec fills them in. None of them names a Deployment or a Service." \
+    "Two lines choose the building blocks, and spec fills them in. None of them asks for a Deployment or a Service." \
     'web_app
 Component web
 one part of
@@ -644,7 +644,7 @@ your instance is turned into Kubernetes objects by the rules of the platform'
   told where-things-live "Where things live" 'The registry is where published things are kept
 a platform only when the cluster has none: opm makes it from the versions that your instance names. The cluster is where shop runs
 the ModuleInstance shop, the record
-From the registry to your machine, opm module init brings a template, and opm instance init brings web_app
+From the registry to your machine, opm module init brings a template, and opm instance init writes an instance of web_app, to deploy.
 From your machine to the registry, opm module publish brings your module.
 From your machine to the cluster, opm instance apply brings shop'
   told three-ways-to-deploy "Three ways to deploy" 'You start from instance files on your machine. The opm CLI applies them and records them in a ModuleInstance with owner cli.
@@ -725,7 +725,7 @@ Where things live|The registry holds what is published, your machine holds your 
 Three ways to deploy|One instance has one owner: the CLI or the controller applies and records it, never both.
 One need, any provider|The app says what it needs, and the platform decides who delivers it.
 A rule and a value|CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops.
-Inside a component|None of them names a Deployment or a Service.
+Inside a component|None of them asks for a Deployment or a Service.
 One module, many objects|The same rules turn each of them into its objects.
 EOF
   if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the caption of each of the nine diagrams and none of the words inside them"
