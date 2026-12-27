@@ -1274,6 +1274,11 @@ main (unreleased) changed expose v1alpha1 edge traits/expose-v1alpha1 +host
   has edge/traits/ '<a href=/catalogs/opm/4.4/traits/backup-v1alpha1/>backup'
   has edge/traits/ 'the history starts here'
   has edge/ '<a href=/catalogs/opm/4.5/blueprints/stateless-workload/>stateless-workload</a>'; has edge/ 'no change'
+  # The button under the title that leads down to it, with this segment's news.
+  hint() { dq "$C/$1index.html" | tr '\n' ' ' | sed -n 's#.*<p class=opm-tl-hint not-prose><a href=\#what-changed>\(.*\)</a></p>.*#\1#p' | sed 's#</a></p>.*##; s#<svg class=opm-tl-icon data-state=\([a-z]*\)[^>]*>#[\1]#g; s#<[^>]*>##g'; }
+  got=$(hint edge/traits/); [ "$got" = 'What changed in main (unreleased): [new]1 new version, [changed]2 changed' ] || why="${why:+$why; }edge/traits/ button: $got"
+  got=$(hint 4.5/traits/); [ "$got" = 'What changed in 4.5: [added]1 added, [changed]1 changed, [removed]1 removed' ] || why="${why:+$why; }4.5/traits/ button: $got"
+  hasnt 4.4/traits/ 'opm-tl-hint'; hasnt 4.5/blueprints/ 'opm-tl-hint'; hasnt edge/traits/expose/ 'opm-tl-hint'
   # The list of members first, then the timeline.
   dq "$C/edge/traits/index.html" | awk '{ s = s $0 " " } END { c = index(s, "opm-cards-list"); t = index(s, "<ol class=\"opm-timeline"); if (!t) t = index(s, "<ol class=opm-timeline"); exit !(c && t && c < t) }' || why="${why:+$why; }edge/traits/ does not show the timeline after its members"
   for l in '  - New version, `v1alpha1` to `v1alpha2` (1 trait; `v1alpha1` is still here too): [expose](https://opmodel.dev/catalogs/opm/edge/traits/expose/)' \

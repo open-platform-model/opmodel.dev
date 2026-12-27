@@ -5,12 +5,6 @@
        opm/history-words.html, which the Markdown output uses too. */ -}}
 {{- $c := .Page.Params.catalog -}}
 {{- $w := partial "opm/history-words.html" $c -}}
-{{- $icons := dict
-  "new" `<path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2"/>`
-  "added" `<path d="M8 3.2v9.6M3.2 8h9.6"/>`
-  "changed" `<path d="M3 5.6h8.5M9 3l2.8 2.6L9 8.2M13 10.6H4.5M7 8.2l-2.8 2.4L7 13"/>`
-  "removed" `<path d="M4 4l8 8M12 4l-8 8"/>`
--}}
 <ol class="opm-timeline not-prose">
   {{- range $w.rows }}
   <li class="opm-tl-row">
@@ -23,7 +17,7 @@
     {{- range .entries }}
     {{- $state := .state }}
     <div class="opm-tl-entry" data-state="{{ $state }}">
-      <p class="opm-tl-state"><svg viewBox="0 0 16 16" aria-hidden="true">{{ index $icons $state | safeHTML }}</svg><b>{{ index $w.states $state }}</b>{{ with .sub }} <span class="opm-tl-sub">{{ . }}</span>{{ end }}</p>
+      <p class="opm-tl-state">{{ partial "opm/history-icon.html" $state }}<b>{{ index $w.states $state }}</b>{{ with .sub }} <span class="opm-tl-sub">{{ . }}</span>{{ end }}</p>
       {{- $many := gt (len .lists) 1 }}
       {{- range .lists }}
       {{- if eq $state "new" }}
