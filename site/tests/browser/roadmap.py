@@ -2,7 +2,8 @@
 
 It runs on the built site, so on the real roadmap and the real enhancements,
 and it knows no text of the roadmap file: the words can change without this
-check. test-site.sh holds the page's content on a fixture.
+check. test-site.sh holds the page's content on a fixture, and
+roadmap_details.py opens the cards.
 
 - check_places: at 1280 px every card lies in the row and under the stage that
   fit what it says (Released in under the first stage and nowhere else, Idea

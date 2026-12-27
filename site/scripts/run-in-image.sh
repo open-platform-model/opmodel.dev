@@ -16,7 +16,7 @@
 #   run-in-image.sh qa-image build opmodel-dev-qa:<first 12 hex of sha256(site/tests/browser/Dockerfile)> if missing (network)
 #   run-in-image.sh qa-tag   print that tag
 #   run-in-image.sh shots    site/tests/browser/shots.py and diagrams.py over the built site/public/, --network none -> site/.shots/
-#   run-in-image.sh qa       shots.py and diagrams.py, then a11y.py, roadmap.py, search.py and theme_reveal.py, --network none, no published port
+#   run-in-image.sh qa       shots.py and diagrams.py, then a11y.py, roadmap.py, roadmap_details.py, search.py and theme_reveal.py, --network none, no published port
 #   run-in-image.sh diagram-images  build the test site into site/.check/diagram-images/, then site/tools/diagram-images.py
 #                            over it, --network none -> site/diagram-images/ and its made-from.sha256
 #
@@ -155,7 +155,7 @@ case "$mode" in
     qa_image >/dev/null
     b=/work/repo/site/tests/browser
     cmd="python3 $b/shots.py && python3 $b/diagrams.py"
-    if [ "$mode" = qa ]; then cmd="$cmd && python3 $b/a11y.py && python3 $b/roadmap.py && python3 $b/search.py && python3 $b/theme_reveal.py"; fi
+    if [ "$mode" = qa ]; then cmd="$cmd && python3 $b/a11y.py && python3 $b/roadmap.py && python3 $b/roadmap_details.py && python3 $b/search.py && python3 $b/theme_reveal.py"; fi
     run --network none --env PYTHONDONTWRITEBYTECODE=1 --entrypoint sh "$(qa_tag)" -c "$cmd" ;;
   diagram-images)
     # The test site, the one build that draws every diagram, goes to its own

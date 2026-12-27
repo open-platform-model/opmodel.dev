@@ -1192,8 +1192,10 @@ if [ $rc -eq 0 ]; then ok "$name" "the site builds with a roadmap, in two versio
 tabs_of() { dq "$1" | tr '\n' ' ' | sed 's#</nav>.*##' | grep -oE '<a title href=[^ >]+' | sed 's/.*href=//' | tr '\n' ' '; }
 # main_of FILE: the page without its navbar, sidebar and footer, on one line.
 main_of() { dq "$1" | tr '\n' ' ' | sed 's#.*<main#<main#; s#</main>.*##'; }
-# card_of ID: the card of the main on stdin, up to the next card.
-card_of() { sed 's/<[^<>]*data-item=/\n&/g' | awk -v id="$1" 'match($0, /^<[^<>]*data-item=[^ >]+/) { t = substr($0, 1, RLENGTH); sub(/.*data-item=/, "", t); if (t == id) print }'; }
+# card_of ID: the card of the main on stdin, up to the next card or details.
+card_of() { sed 's/<[^<>]*data-item=/\n&/g; s/data-details=/\n&/g' | awk -v id="$1" 'match($0, /^<[^<>]*data-item=[^ >]+/) { t = substr($0, 1, RLENGTH); sub(/.*data-item=/, "", t); if (t == id) print }'; }
+# details_of ID: the details of a card, up to the next details, card, cell, row or key.
+details_of() { sed 's/data-details=/\n&/g; s/<[^<>]*data-item=/\n&/g; s/<div[^<>]* role=\(cell\|row\)[ >]/\n&/g; s/<ul[^<>]*opm-rm-key/\n&/g; s/<p[^<>]*opm-rm-foot/\n&/g' | awk -v id="$1" 'match($0, /^data-details=[^ >]+/) { t = substr($0, 1, RLENGTH); sub(/data-details=/, "", t); if (t == id) print "<" $0 }'; }
 # card_words ID: its words, without the empty cells and the row after it.
 card_words() { card_of "$1" | words_of | sed 's/ Nothing yet .*//; s/ Nothing planned .*//; s/ Trust the fixture .*//'; }
 
@@ -1283,6 +1285,109 @@ dream|Publish a whole fixture|Idea|-|-
 CARDS
   if [ -z "$why" ]; then ok "roadmap/cards" "a card shows the status, the steps and the button of its enhancement; Released in and the version under the first stage; Idea or No design yet, and no button, without one"
   else bad "roadmap/cards" "$why"; fi
+
+  # The details of each card, which wait closed in the page: an element with
+  # data-details=<id of the card>. "+" is what they say, "-" what they do not,
+  # "=" the only pages they link to. How they open is tests/browser/roadmap_details.py's.
+  why=""; id=""
+  n=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | sort -u | wc -l); all=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | wc -l)
+  [ "$n" -eq 10 ] && [ "$all" -eq 10 ] || why="$all details for $n cards, want one for each of the 10"
+  while IFS= read -r line; do
+    case "$line" in
+      '['*) id=$(printf '%s' "$line" | tr -d '[]'); c=$(printf '%s\n' "$m" | details_of "$id"); cw=$(printf '%s\n' "$c" | words_of | sed 's/&#34;//g; s/&quot;//g; s/&#39;/'"'"'/g')
+        [ -n "$c" ] || why="${why:+$why; }no details of $id" ;;
+      *) [ -n "$c" ] || continue
+        t=$(printf '%s' "${line#??}" | tr -d '"')
+        case "$line" in
+          '+ '*) printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id does not say \"$t\"" ;;
+          '- '*) ! printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id says \"$t\"" ;;
+          '= '*) got=$(printf '%s\n' "$c" | grep -oE '<a [^>]*href=[^ >]+' | sed 's/.*href=//' | sort -u | tr '\n' ' '); [ "${got% }" = "$t" ] || why="${why:+$why; }$id links ${got:-nothing}, want ${t:-nothing}" ;;
+        esac ;;
+    esac
+  done <<'DETAILS'
+[released-plain]
++ Describe a fixture once
++ Released in 1.0
++ It is part of what the fixture is.
++ 21 December 2026
++ What a fixture is
+- It is done when
+- Good to know
+- Enhancement 0
+= /v1.0/docs/concepts/fixture-concept/
+[released-with-design]
++ Deploy a fixture by hand
++ Released in 1.2
++ It came out with a design.
++ 24 December 2026
++ Fixture Delivered
++ 2 of 2 steps
+= /enhancements/0040/
+[drafted]
++ Keep <keys> & "passwords" apart
++ Draft
++ Mark a setting as secret once.
++ Good to know The old way goes in 2.0.
++ Fixture No Specs
++ 1 of 4 steps
+- It is done when
+- Released in
+= /enhancements/0042/
+[drafted-legacy]
++ Move a running fixture
++ Draft
++ Its enhancement counts no steps.
++ Fixture Live Entry
+- 0 of 0
+= /enhancements/0001/
+[agreed]
++ Upgrade one app at a time
++ Accepted
++ Each app uses the version that its author tested.
++ Today A change renders every app again.
++ It is done when Two apps use two versions side by side.
++ Module-Dictated Catalog Versions and the Generated Platform
++ 2 of 5 steps
+- Good to know
+- Released in
+= /enhancements/0026/
+[agreed-again]
++ Generate the platform
++ Accepted
++ A second card of the same enhancement.
+- It is done when
+- A change renders every app again.
+= /enhancements/0026/
+[turned-down]
++ Describe a fixture by voice
++ Rejected
++ Its enhancement was rejected.
++ Fixture Rejected
+- 0 of 0
+= /enhancements/0041/
+[undesigned]
++ Swap a fixture provider
++ No design yet
++ Nobody has designed it yet.
+- Enhancement 0
+= 
+[undesigned-v2]
++ Roll a fixture back
++ No design yet
++ Nobody has designed this one either.
+- Enhancement 0
+= 
+[dream]
++ Publish a whole fixture
++ Idea
++ Define it once and build others on it.
+- No design yet
+- It is done when
+- Enhancement 0
+= 
+DETAILS
+  if [ -z "$why" ]; then ok "roadmap/details" "each card has its details: what it brings, how it is today, when it is done, the day of a release, its enhancement with title, status, steps and button, its page to read more, and no heading over nothing"
+  else bad "roadmap/details" "$why"; fi
 fi
 
 # The status is read, never written down: with other data the same file gives
@@ -1851,6 +1956,8 @@ if [ $rc -eq 0 ]; then
      ! printf '%s' "$r" | grep -qE 'href=/(enhancements|roadmap)/'; then
     ok "$name/roadmap" "the Roadmap tab and the buttons of its cards stay under /opm/docs/"
   else bad "$name/roadmap" "the tab or a button of the roadmap is missing, or leaves /opm/docs/"; fi
+  if printf '%s' "$r" | grep -qE 'href=/opm/docs/v1.0/docs/concepts/fixture-concept/[ >]'; then ok "$name/roadmap-details" "the page to read more of a card stays under /opm/docs/"
+  else bad "$name/roadmap-details" "the details of a card do not link /opm/docs/v1.0/docs/concepts/fixture-concept/"; fi
 
   adapter=$(find "$R" -maxdepth 1 -name 'v1.0.*.pagefind.*js' | head -n 1)
   if [ -n "$adapter" ] && grep -qF '/opm/docs/v1.0/pagefind/' "$adapter" && dq "$adapter" | grep -qF 'baseUrl:/opm/docs/v1.0/'; then

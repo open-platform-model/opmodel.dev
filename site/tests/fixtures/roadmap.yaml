@@ -78,3 +78,4 @@ items:
     title: Describe a fixture once
     what: It is part of what the fixture is.
     since: {version: "1.0", day: "2026-12-21"}
+    link: {title: What a fixture is, path: /concepts/fixture-concept/}
