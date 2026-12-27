@@ -8,6 +8,9 @@
  * .author, .deployer, .team and .neutral set (figures.css).
  */
 .opm-fig.opm-dia { max-width: 52rem; }
+/* No single word alone on a last line. */
+.opm-fig.opm-dia figcaption { text-wrap: balance; }
+.opm-dia .dia { text-wrap: pretty; }
 .opm-dia .dia { container-type: inline-size; font-family: var(--hx-font-sans); font-size: 0.8125rem; line-height: 1.4; color: var(--opm-fig-text); text-align: start; }
 .opm-dia .dia * { box-sizing: border-box; }
 .opm-dia .dia b { font-weight: 600; }
@@ -26,6 +29,7 @@
 .dia-chip { padding: 0.25rem 0.5rem; border: 1px solid var(--role-stroke); border-radius: 6px; background: var(--opm-fig-bg); line-height: 1.3; }
 .dia-chip small { display: block; font-size: 0.71875rem; color: var(--opm-fig-muted); }
 .dia-zone { min-width: 0; padding: 0.625rem; border: 1.5px dashed var(--opm-fig-line-2); border-radius: 12px; }
+.dia-nw { white-space: nowrap; }
 .dia-mut { color: var(--opm-fig-muted); }
 .dia-no { font-weight: 600; color: var(--opm-fig-red-high); }
 html.dark .opm-fig.opm-dia .dia code { background: none; }
@@ -42,9 +46,9 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
 /* Steps in a row: 1, 4, 8 and 9. */
 .dia-steps { display: grid; grid-template-columns: minmax(0, 1fr); }
 .dia-steps + .dia-steps { margin-top: 0.625rem; }
-.dia-band { margin: 0 0 0.375rem; font-size: 0.78125rem; font-weight: 600; color: var(--opm-fig-muted); }
+.dia-band { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.5rem; margin: 0 0 0.375rem; font-size: 0.78125rem; font-weight: 600; color: var(--opm-fig-muted); }
 .dia-steps + .dia-band { margin-top: 0.875rem; }
-.dia-example { display: inline-block; margin-inline-start: 0.25rem; padding: 0.0625rem 0.5rem; border: 1px dashed var(--opm-fig-line-2); border-radius: 6px; font-weight: 400; }
+.dia-example { padding: 0.0625rem 0.5rem; border: 1px dashed var(--opm-fig-line-2); border-radius: 6px; font-weight: 400; }
 /* The landing's shorter picture: cells beside each other, to stay on the first screen. */
 .dia-short .dia-card { padding-block: 0.5rem; }
 .dia-short .dia-cells { display: flex; flex-wrap: wrap; }
