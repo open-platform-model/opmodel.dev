@@ -45,7 +45,8 @@ It also measures the figures (figure_checks.py), and the run fails when
   the yellow 3 twice, where you write it and where it arrives;
 - a figure's colours do not follow the theme switch;
 - one of the three figures that no page of the story uses looks different from
-  before (OLD_FIGURES).
+  before (OLD_FIGURES), on a page of an older version when the default one does
+  not draw it.
 The rules about diagrams, their layout and their colours first prove, on a
 diagram broken for each, that they can fail (canary). The page rules do not:
 the older drawings, the diagram that opens a page, the feature cards.
@@ -157,6 +158,36 @@ def shoot_direction(browser, base, version, errors):
         print(f"{url}: direction note x {len(VARIANTS)} variants -> .shots/direction/{slug(url)}/")
 
 
+def old_problems(url, title, seen):
+    """What is wrong with an older figure: seen is its LOOK in light and dark."""
+    digest = hashlib.sha256("".join(seen).encode()).hexdigest()[:16]
+    if digest == OLD_FIGURES[title]:
+        return []
+    return [f"{url}: the figure {title!r} does not look as before (digest {digest}, not {OLD_FIGURES[title]})"]
+
+
+def check_old_figures(browser, base, others, titles):
+    """The OLD_FIGURES that no page of the default version draws, on the first
+    page of another version that does; one that no version draws is named, and
+    is not compared. Returns the failures as strings."""
+    failures = []
+    for title in sorted(titles):
+        url = next((u for v in others for u in figure_pages(v)
+                    if f"<title>{title}</title>" in (PUBLIC / u.strip("/") / "index.html").read_text(errors="ignore")), None)
+        if not url:
+            print(f"the older figure {title!r} is on no page of any version: not compared")
+            continue
+        seen = []
+        for theme in ("light", "dark"):
+            page = new_page(browser, 1280, theme, theme)
+            page.goto(base + url, wait_until="networkidle")
+            seen.append(page.locator(FIGURES).filter(has=page.locator("svg > title", has_text=title)).first.evaluate(LOOK))
+            page.context.close()
+        print(f"{url}: the older figure {title!r}, which the default version does not draw")
+        failures += old_problems(url, title, seen)
+    return failures
+
+
 def check_landing(browser, base, version):
     """LANDING_FOLD on the landing; returns the failures as strings."""
     failures = []
@@ -251,6 +282,7 @@ def main():
         ]
     failures = []
     errors = []
+    compared = set()
     with sync_playwright() as p:
         browser = p.chromium.launch()
         failures += canary(browser, base, f"/{version}{START}")
@@ -311,10 +343,10 @@ def main():
                 if i in diagrams and url != f"/{version}/" and not turned(beside[i][True], beside[i][False]):
                     failures.append(f"{url} figure {i + 1} at 1280: the diagram is still stacked")
             for title, seen in looks.items():
-                digest = hashlib.sha256("".join(seen).encode()).hexdigest()[:16]
-                if digest != OLD_FIGURES[title]:
-                    failures.append(f"{url}: the figure {title!r} does not look as before (digest {digest}, not {OLD_FIGURES[title]})")
+                failures += old_problems(url, title, seen)
+                compared.add(title)
             print(f"{url}: {count} figure(s) x {len(VARIANTS)} variants -> .shots/{name}/")
+        failures += check_old_figures(browser, base, others, set(OLD_FIGURES) - compared)
         for url, what, kind in extras:
             name = kind if kind in ("search", "switch", "catalog-switch") else slug(url.replace("404.html", "404"))
             (OUT / name).mkdir(parents=True, exist_ok=True)

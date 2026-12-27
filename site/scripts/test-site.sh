@@ -199,7 +199,8 @@ role_faults() {
       You|"You "*|*". You "*|"Instance shop") want=deployer ;;
       *) want=neutral ;;
     esac
-    case " $class " in *" $want "*) ;; *) echo "the box \"$who\" has the colour of $class, not of $want" ;; esac
+    has=$(printf '%s\n' $class | grep -xE 'author|deployer|team|neutral' | tr '\n' ' ')
+    case "$has" in "$want ") ;; *) echo "the box \"$who\" has the colour of $class, not of $want" ;; esac
   done
 }
 
@@ -209,9 +210,9 @@ role_faults() {
 # mix of tokens, a line style or a length.
 raw_colours() {
   tr '\n' ' ' | sed 's#/\*[^*]*\*\([^/*][^*]*\*\)*/##g' | tr '{};' '\n\n\n' |
-    grep -E '^ *(color|background|border|outline|fill|stroke|box-shadow|text-decoration)[a-z-]*:' | while IFS= read -r line; do
+    grep -E '^[[:space:]]*[a-z-]*(color|background|border|outline|fill|stroke|shadow|decoration|column-rule|filter)[a-z-]*:' | while IFS= read -r line; do
     printf '%s\n' "${line#*:}" | sed -E 's/var\(--(opm-fig|role)-[a-z0-9-]+//g' | tr ' ,()' '\n\n\n\n' |
-      grep -vE '^(|solid|dashed|none|inherit|transparent|currentColor|color-mix|in|oklab|-?[0-9.]+(px|rem|em|%)?)$' | sed "s/^/$(printf '%s' "${line%%:*}" | tr -d ' '): /"
+      grep -vE '^(|solid|dashed|none|inherit|transparent|currentColor|color-mix|in|oklab|-?[0-9.]+(px|rem|em|%)?)$' | sed "s/^/$(printf '%s' "${line%%:*}" | tr -d '[:space:]'): /"
   done
 }
 
@@ -410,10 +411,20 @@ Record'
   steps='the author describes the app.*you fill in values.*the platform decides the objects.*it runs'
   mtc=$(figures_of "$s" | grep -F '<figure class="opm-fig opm-dia" data-title="From a file to the cluster"')
   why=$(diagram_faults "$mtc" "Your 3 goes into the instance and comes out in the Deployment. The app never says which Kubernetes objects it becomes: the platform does." "$story
-one part of the app" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
+one part of the app
+the author describes the app Module web_app the description of an app, published with a version Setting: replicas a whole number, at least 1 Component: web
+you fill in values Instance shop a module with your values, a name and a namespace replicas: 3
+the platform decides the objects Platform the catalogs that a cluster uses, with the rules
+a container that keeps no data becomes a Deployment reachable on a port becomes a Service
+it runs Your cluster Deployment shop-web replicas: 3 Service shop-web Record of shop what was applied" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
   if [ -z "$why" ]; then ok "diagram/module-to-cluster" "one picture with its caption and a full description; it tells the four steps and explains module, component, instance and platform"
   else bad "diagram/module-to-cluster" "$why"; fi
-  why=$(diagram_faults "$(figures_of "$P/index.html" | grep -F '<figure class="opm-fig opm-dia"')" "" "$story" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
+  why=$(diagram_faults "$(figures_of "$P/index.html" | grep -F '<figure class="opm-fig opm-dia"')" "" "$story
+the author describes the app Module web_app
+you fill in values Instance shop a module with your values, a name and a namespace replicas: 3
+the platform decides the objects Platform the catalogs that a cluster uses, with their rules
+keeps no data: a Deployment reachable on a port: a Service
+it runs Your cluster Deployment replicas: 3 Service Record of shop" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
   if [ -z "$why" ]; then ok "diagram/landing-overview" "the landing shows the four steps as one picture with a full description and no caption"
   else bad "diagram/landing-overview" "$why"; fi
 
@@ -452,7 +463,8 @@ does not fit
 Deployment needs: container, stateless Deployment shop-web 3 replicas
 Service needs: container, expose Service shop-web
 Autoscaler (HPA) needs: scaling fits, makes nothing
-StatefulSet needs: container, stateful does not fit' "web Deployment Service autoscaler StatefulSet shop-web 3" \
+StatefulSet needs: container, stateful does not fit
+Component web what it has: container scaling expose stateless keeps no data' "web Deployment Service autoscaler StatefulSet shop-web 3" \
     'component web.*transformer.*deployment.*service.*statefulset.*does not fit'
   diagram_case roles-and-artifacts "Who brings what" \
     "The author builds with a catalog, and the platform team chooses which catalogs its cluster uses. Your instance brings the two together." \
@@ -463,7 +475,12 @@ The author
 The platform team
 Module web_app
 Instance shop
-Platform' "catalog author module platform instance objects" \
+Platform
+Building blocks container, scaling, expose Rules when to make a Deployment, a Service
+The author Module web_app describes the app with the blocks
+You Instance shop a module, your values, a name and a namespace
+The platform team Platform chooses the catalogs that a cluster uses
+Kubernetes objects your instance, turned into objects by the rules of the platform' "catalog author module platform instance objects" \
     'catalog.*the author.*module.*\<you\>.*instance.*kubernetes objects'
   diagram_case where-things-live "Where things live" \
     "The registry holds what is published, your machine holds your files, and the cluster holds what runs. Each arrow shows what a command moves." \
@@ -483,7 +500,14 @@ the catalogs that this cluster uses
 Deployment
 Service
 ModuleInstance
-record' "registry machine cluster template init publish apply shop 3 platform record" \
+record
+Registry where published things are kept Templates to start from Modules web_app Catalogs blocks and rules
+opm module init a template
+opm module publish your module
+opm instance init web_app, to deploy
+opm instance apply turn shop into Kubernetes objects
+Module only when you write one Instance shop replicas: 3 Platform only when the cluster has none
+Platform the catalogs that this cluster uses Objects of shop Deployment, Service ModuleInstance shop the record' "registry machine cluster template init publish apply shop 3 platform record" \
     'registry.*your machine.*only when the cluster has none.*cluster.*the catalogs that this cluster uses'
   diagram_case three-ways-to-deploy "Three ways to deploy" \
     "One instance has one owner: the CLI or the controller applies and records it, never both." \
@@ -493,14 +517,20 @@ Recorded in
 of shop, on your machine
 ModuleInstance shop
 ModulePackage shop
-points at instance files, for example in Git' "CLI controller ModuleInstance ModulePackage Git owner" \
+points at instance files, for example in Git
+Instance files of shop, on your machine Applied by opm CLI Recorded in ModuleInstance shop owner: cli
+ModuleInstance shop from kubectl or Git Applied by OPM controller Recorded in ModuleInstance shop the same one, owner: controller
+ModulePackage shop points at instance files, for example in Git Applied by OPM controller Recorded in ModulePackage shop in its own status' "CLI controller ModuleInstance ModulePackage Git owner" \
     'instance files.*cli.*moduleinstance.*owner: cli.*moduleinstance.*controller.*owner: controller.*modulepackage.*controller.*modulepackage'
   diagram_case one-trait-any-provider "One need, any provider" \
     "The app says what it needs, and the platform decides who delivers it. Another provider needs no change in the app." \
     'provider
 a catalog that makes the objects for a backup tool
 Example
-nobody has published a provider yet' "PersistentVolumeClaim StorageClass volume backup provider example" \
+nobody has published a provider yet
+Kubernetes does this for storage The app asks PersistentVolumeClaim storage: 10Gi The cluster decides StorageClass which storage system delivers it You get A volume
+OPM does it for more, such as backup Example
+The platform decides Provider a catalog that makes the objects for a backup tool, such as k8up or Velero You get Backups made by that tool' "PersistentVolumeClaim StorageClass volume backup provider example" \
     'persistentvolumeclaim.*storageclass.*volume.*backup.*provider.*backups'
   # The rule stands as in web_app; each value stands before its own result. The
   # refusal is said in plain words: the message of opm is another one from 1.4 on.
@@ -517,7 +547,11 @@ replicas: 3
 replicas: 0
 refused
 before anything reaches the cluster
-the rule says at least 1' "replicas whole 3 nothing 1 0 refused cluster" \
+the rule says at least 1
+int a whole number >=1 at least 1 *1 1, when you say nothing
+You write replicas: 3 = You get 3
+You write nothing = You get 1 , the default
+You write replicas: 0 = You get Refused' "replicas whole 3 nothing 1 0 refused cluster" \
     'replicas: int & >=1 | \*1.*replicas: 3.*3.*nothing.*1.*replicas: 0.*refused' '0|1' \
     'out of bounds?'
   # The lines stand in the order of web_app's components.cue, and no word in the
@@ -536,7 +570,12 @@ something that must exist
 trait
 how it behaves
 stateless
-#config.replicas' "web component blueprint resource trait container scaling expose spec" \
+#config.replicas
+bp.#StatelessWorkload Blueprint , a ready-made set of resources and traits. This one brings, among others:
+container resource: something that must exist scaling trait: how it behaves stateless label: keeps no data
+tr.#Expose expose trait: reachable on a port
+image: #config.image
+scaling: count: #config.replicas' "web component blueprint resource trait container scaling expose spec" \
     'web.*bp\.#statelessworkload.*container.*scaling.*tr\.#expose.*spec: {.*container.*#config\.replicas.*expose' "" \
     '\<(Deployment|Service|StatefulSet|Pod)s?\>'
   # The minifier drops the spaces before a line, but for the lines in a <pre>.
@@ -553,7 +592,10 @@ HTTPRoute files-seafile
 StatefulSet files-mariadb, with a disk
 Service files-mariadb
 Deployment files-memcached
-Service files-memcached' "seafile mariadb memcached files-seafile files-mariadb files-memcached StatefulSet Deployment Service HTTPRoute disk" \
+Service files-memcached
+Component seafile keeps data, is reachable on a port, has a web address Objects
+Component mariadb keeps data, is reachable on a port Objects
+Component memcached keeps no data, is reachable on a port Objects' "seafile mariadb memcached files-seafile files-mariadb files-memcached StatefulSet Deployment Service HTTPRoute disk" \
     'seafile.*files-seafile.*mariadb.*files-mariadb.*memcached.*files-memcached' "" \
     'PersistentVolumeClaims?|nine|seven'
   # The objects that a render makes with catalog 4 and with catalog 5, each drawn
@@ -565,11 +607,11 @@ Service files-memcached' "seafile mariadb memcached files-seafile files-mariadb 
   if [ "$objects" = "$want" ]; then ok "diagram/seafile-objects" "the diagram of Seafile shows the objects of every render, each once"
   else bad "diagram/seafile-objects" "it shows: ${objects:-no object}"; fi
 
-  # told NAME TITLE PHRASES: each line of PHRASES stands in the description of
-  # the diagram. They are the facts that a reader who hears the diagram has only
+  # told NAME TITLE PHRASES [PAGE]: each line of PHRASES stands in the
+  # description of the diagram on PAGE, by default the start page. They are the facts that a reader who hears the diagram has only
   # from there, and that would still name every word if two changed places.
   told() {
-    l=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"" | label_of)
+    l=$(figures_of "${4:-$s}" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"" | label_of)
     why=$(printf '%s\n' "$3" | while IFS= read -r t; do printf '%s\n' "$l" | grep -qF -- "$t" || echo "it does not say \"$t\""; done | tr '\n' ';')
     if [ -z "$why" ]; then ok "diagram/$1-told" "the description of \"$2\" says which fact belongs to what"
     else bad "diagram/$1-told" "$why"; fi
@@ -577,6 +619,13 @@ Service files-memcached' "seafile mariadb memcached files-seafile files-mariadb 
   told module-to-cluster "From a file to the cluster" 'A container that keeps no data becomes a Deployment, and one that is reachable on a port becomes a Service.
 You set replicas to 3.
 the Deployment shop-web with 3 replicas'
+  told landing-overview "From a file to the cluster" 'Keeping no data makes a Deployment, and being reachable on a port makes a Service.
+You set replicas to 3.
+the Deployment with 3 replicas' "$P/index.html"
+  told inside-a-component "Inside a component" 'It brings, among others, the resource container, something that must exist, the trait scaling, how it behaves, and the label stateless: it keeps no data.
+tr.#Expose brings the trait expose: reachable on a port.
+the container, with its image from #config.image, and the scaling, with its count from #config.replicas
+its type from #config.serviceType'
   told rule-and-value "A rule and a value" 'You write replicas: 3 and get 3.
 You write nothing and get 1, the default.
 You write replicas: 0 and it is refused'
@@ -598,14 +647,15 @@ You start from a ModulePackage, which points at instance files, for example in G
 the cluster decides with a StorageClass
 nobody has published a provider yet
 The platform decides on a provider'
-  told one-module-many-objects "One module, many objects" 'It becomes the StatefulSet files-seafile with a disk, the Service files-seafile and the HTTPRoute files-seafile.
-It becomes the StatefulSet files-mariadb with a disk and the Service files-mariadb.
-It becomes the Deployment files-memcached and the Service files-memcached.'
+  told one-module-many-objects "One module, many objects" 'The component seafile keeps data, is reachable on a port and has a web address. It becomes the StatefulSet files-seafile with a disk, the Service files-seafile and the HTTPRoute files-seafile.
+The component mariadb keeps data and is reachable on a port. It becomes the StatefulSet files-mariadb with a disk and the Service files-mariadb.
+The component memcached keeps no data and is reachable on a port. It becomes the Deployment files-memcached and the Service files-memcached.'
 
   # The colour of a box says whose it is, and every colour is a token, so it
   # follows the theme switch. Each rule first finds a fault of its own.
   why=""
   [ "$(echo '<div class="dia-card team mod"><span class=dia-who>The author</span></div><div class="dia-card author"><b>Module</b></div>' | role_faults | wc -l)" -eq 1 ] || why="the rule does not see an author in the colour of the platform;"
+  [ "$(echo '<div class="dia-card team neutral"><b>Platform</b></div>' | role_faults | wc -l)" -eq 1 ] || why="${why}the rule does not see a box with two colours;"
   cards=$(cat "$s" "$P/index.html" | tr '\n' ' ' | grep -oE '<div class="?dia-card' | wc -l)
   held=$(cat "$s" "$P/index.html" | tr '\n' ' ' | sed -E 's/> +</></g' | grep -oE '<div class="?dia-card [^>]*>(<span class="?dia-who"?>|<b>)' | wc -l)
   [ "$cards" -gt 0 ] && [ "$cards" = "$held" ] || why="${why}it reads $held of $cards boxes;"
@@ -613,12 +663,15 @@ It becomes the Deployment files-memcached and the Service files-memcached.'
   if [ -z "$why" ]; then ok "diagram/roles" "each of the $cards boxes has the colour of the one it names"
   else bad "diagram/roles" "$why"; fi
   why=""
-  for c in 'border-left: 2px solid red' 'color: #fff' 'background: var(--hx-color-primary-600)' 'fill: rgb(1 2 3)'; do
+  for c in 'border-left: 2px solid red' 'color: #fff' 'background: var(--hx-color-primary-600)' 'fill: rgb(1 2 3)' 'text-shadow: 0 0 1px #000' '-webkit-text-fill-color: red'; do
     [ -n "$(echo ".dia-x { $c; }" | raw_colours)" ] || why="${why}the rule does not see \"$c\";"
   done
   why=$why$(raw_colours < "$SITE/assets/css/opm/diagrams.css" | sort -u | tr '\n' ';')
   why=$why$(grep -rhoE '(style|fill|stroke|color)="[^"]*"' "$SITE/layouts/_partials/opm/diagrams" | grep -vxE 'style="--cols:[0-9]"|(fill|stroke)="(none|currentColor)"' | sort -u | tr '\n' ';')
-  if [ -z "$why" ]; then ok "diagram/colours" "every colour of diagrams.css and of the bodies is a token"
+  for t in $(grep -oE 'var\(--(opm-fig|role)-[a-z0-9-]+' "$SITE/assets/css/opm/diagrams.css" | sed 's/^var(//' | sort -u); do
+    grep -qE -- "$t:" "$SITE/assets/css/opm/figures.css" || why="${why}$t is not defined in figures.css;"
+  done
+  if [ -z "$why" ]; then ok "diagram/colours" "every colour of diagrams.css and of the bodies is a token that figures.css defines"
   else bad "diagram/colours" "no token: $why"; fi
 
   # What only the replaced drawings used is gone: every drawing that is left is
@@ -1761,7 +1814,8 @@ diagram_images() { SITE_DIR=$DI/$1 sh "$SCRIPTS/check-diagram-images.sh" $2 > "$
 # copy, and prints MESSAGE; with an empty MESSAGE it still passes.
 images_case() {
   mkdir -p "$DI/$1"
-  for e in layouts assets static themes tools diagram-images; do
+  mkdir -p "$DI/$1/tests/browser"; cp "$SITE/tests/browser/Dockerfile" "$DI/$1/tests/browser/"
+  for e in config layouts assets static themes tools diagram-images; do
     [ ! -d "$SITE/$e" ] || cp -R "$SITE/$e" "$DI/$1/"
   done
   if ! diagram_images "$1" --record; then bad "diagram-images/$1" "recording the pictures failed" "$DI/$1.log"; return 0; fi
@@ -1784,6 +1838,9 @@ images_case theme-changed "changed since the pictures were made: themes/hextra/a
 images_case frame-changed "changed since the pictures were made: layouts/_partials/opm/diagram.html" "echo '<b>new</b>' >> layouts/_partials/opm/diagram.html"
 images_case font-changed "changed since the pictures were made: static/fonts/Geist-Variable.woff2" "echo x >> static/fonts/Geist-Variable.woff2"
 images_case tool-changed "changed since the pictures were made: tools/diagram-images.py" "echo '# new' >> tools/diagram-images.py"
+images_case page-changed "changed since the pictures were made: layouts/_partials/opm/docs-main.html" "echo '<b>new</b>' >> layouts/_partials/opm/docs-main.html"
+images_case config-changed "changed since the pictures were made: config/_default/hugo.toml" "echo '# new' >> config/_default/hugo.toml"
+images_case browser-changed "changed since the pictures were made: tests/browser/Dockerfile" "echo '# new' >> tests/browser/Dockerfile"
 images_case style-gone "gone since the pictures were made: assets/css/opm/toc.css" "rm assets/css/opm/toc.css"
 images_case older-figure "" "echo '<g></g>' >> layouts/_partials/opm/figures/helm-and-opm.html"
 images_case new-diagram "no picture: diagram-images/new-one-light.png" "echo '<b>new</b>' > $dia/new-one.html"

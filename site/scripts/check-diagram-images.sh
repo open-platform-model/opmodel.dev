@@ -13,7 +13,9 @@
 # every picture. Every stylesheet of the site counts, not only diagrams.css
 # and figures.css, because a rule in any of them can reach a diagram: a false
 # alarm costs one run of the task, a missed change an old picture that nobody
-# notices. The three older SVG figures have no pictures and do not count.
+# notices. So do the frame of a docs page, the head, the site's settings and the
+# browser's image, which set the room, the fonts and the drawing itself. The
+# theme's own templates are not watched. The three older SVG figures have no pictures and do not count.
 set -eu
 SITE_DIR=${SITE_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 cd "$SITE_DIR"
@@ -28,6 +30,10 @@ sources() {
   find "$BODIES" assets/css themes/hextra/assets/css static/fonts -type f \( -name '*.html' -o -name '*.css' -o -name '*.woff2' \)
   grep -lF 'partial "opm/diagram.html"' layouts/_shortcodes/opm/*.html
   echo layouts/_partials/opm/diagram.html
+  echo layouts/_partials/opm/docs-main.html
+  echo layouts/_partials/custom/head-end.html
+  echo config/_default/hugo.toml
+  echo tests/browser/Dockerfile
   echo tools/diagram-images.py
 }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT

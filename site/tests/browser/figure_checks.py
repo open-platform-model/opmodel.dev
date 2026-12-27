@@ -134,7 +134,9 @@ MOVES = {
 
 # What an arrow joins, by the title of its diagram: (words of the box that it
 # comes from, words of the box that it goes into). Held in both layouts, so two
-# boxes that change places are noticed also where the words stay the same.
+# boxes that change places are noticed also where the words stay the same. A box
+# is the outermost one: which cell in it an arrow starts beside is not seen, so
+# test-site.sh holds the order of the cells.
 _STEPS = [("Module web_app", ["Instance shop"]), ("Instance shop", ["Platform", "the catalogs that a cluster uses"]),
           ("the catalogs that a cluster uses", ["Your cluster"])]
 INTO = {
