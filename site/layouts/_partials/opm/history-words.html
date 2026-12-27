@@ -1,0 +1,41 @@
+{{- /* The words of the "What changed" timeline, for the page and its Markdown
+       copy: takes the page's params.catalog and returns {rows, states,
+       earlier}. rows is the timeline (opm/history-timeline.html), each "new"
+       entry with a sub line and each of its groups with a count, or "" when
+       it is the only one, and each item with its href. states names each
+       state. */ -}}
+{{- $c := . -}}
+{{- $h := $c.history | transform.Unmarshal -}}
+{{- $nouns := dict "resource" (slice "resource" "resources") "trait" (slice "trait" "traits") "blueprint" (slice "blueprint" "blueprints") -}}
+{{- $rows := slice -}}
+{{- range $row := $h.timeline -}}
+  {{- $entries := slice -}}
+  {{- range $e := $row.entries -}}
+    {{- $lists := slice -}}
+    {{- $kinds := dict -}}
+    {{- range (cond (eq $e.state "new") $e.groups (slice (dict "items" $e.items))) -}}
+      {{- $items := slice -}}
+      {{- $gk := dict -}}
+      {{- range $it := .items -}}
+        {{- $href := (partial "opm/history-link.html" (dict "catalog" $c "item" $it)).RelPermalink -}}
+        {{- if eq $e.state "changed" -}}{{- $href = printf "%s#%s" $href (anchorize (printf "Changes in %s" $row.label)) -}}{{- end -}}
+        {{- $items = $items | append (merge $it (dict "href" $href)) -}}
+        {{- $kinds = merge $kinds (dict $it.kind true) -}}{{- $gk = merge $gk (dict $it.kind true) -}}
+      {{- end -}}
+      {{- $n := len $items -}}
+      {{- $noun := slice "building block" "building blocks" -}}
+      {{- if eq (len $gk) 1 -}}{{- range $k, $_ := $gk -}}{{- $noun = index $nouns $k -}}{{- end -}}{{- end -}}
+      {{- $lists = $lists | append (merge . (dict "items" $items "count" (printf "%d %s" $n (index $noun (cond (eq $n 1) 0 1))))) -}}
+    {{- end -}}
+    {{- $sub := "" -}}
+    {{- if eq $e.state "new" -}}
+      {{- $noun := slice "building block" "building blocks" -}}
+      {{- if eq (len $kinds) 1 -}}{{- range $k, $_ := $kinds -}}{{- $noun = index $nouns $k -}}{{- end -}}{{- end -}}
+      {{- $n := int $e.count -}}
+      {{- $sub = cond (eq $n 1) (printf "1 %s, still here" (index $noun 0)) (printf "%d %s, all still here" $n (index $noun 1)) -}}
+    {{- end -}}
+    {{- $entries = $entries | append (dict "state" $e.state "sub" $sub "lists" $lists) -}}
+  {{- end -}}
+  {{- $rows = $rows | append (dict "segment" $row.segment "label" $row.label "floor" $row.floor "entries" $entries "earlier" $row.earlier) -}}
+{{- end -}}
+{{- return dict "rows" $rows "states" (dict "new" "New version" "added" "Added" "changed" "Changed" "removed" "Removed") -}}

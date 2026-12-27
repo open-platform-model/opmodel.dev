@@ -1,2 +1,2 @@
-+ removed member link "/catalogs/opm/4.5/blueprints/gone/" names no page
++ catalogs: catalog-opm edge: the version history names stateless-workload in 4.5, which has no page there ("/catalogs/opm/4.5/blueprints/gone")
 - == output guards

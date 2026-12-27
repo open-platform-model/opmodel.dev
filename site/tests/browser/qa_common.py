@@ -132,8 +132,8 @@ def catalog_pages():
         pages.append(f"/catalogs/{name}/edge/")
     # With a version history (docs-kit C13): the member page with the most
     # badges (all three, where one has them) and the one with the longest
-    # "Changes in" list. The kind index above already shows "Removed in"
-    # where its segment removed a member.
+    # "Changes in" list. The kind index above already shows the
+    # "What changed" timeline.
     found = sorted(h for s in segs for h in (PUBLIC / "catalogs" / name / s).glob("*/*/index.html") if "pagefind" not in h.parts)
     texts = [(h, h.read_text(errors="ignore")) for h in found]
     with_badges = [(t.count("opm-history-badge"), h) for h, t in texts if "opm-history-badge" in t]

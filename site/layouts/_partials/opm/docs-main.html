@@ -10,7 +10,15 @@
        page, whose INDEX table is the list). On /catalogs/ (params.picker, which
        scripts/gen-catalogs.sh sets) the catalog cards,
        opm/catalog-picker.html, take the place of .Content, whose Markdown
-       list only feeds the page's Markdown twin. */ -}}
+       list only feeds the page's Markdown twin. A Catalogs page with a
+       "What changed" section (catalogs/_content.gotmpl marks where it starts)
+       shows its children first and that section after them. */ -}}
+{{- $content := .Content -}}
+{{- $after := "" -}}
+{{- if and .Params.catalog .IsSection -}}
+  {{- $parts := split .Content "<!--opm:history-->" -}}
+  {{- if eq (len $parts) 2 -}}{{- $content = index $parts 0 | safeHTML -}}{{- $after = index $parts 1 | safeHTML -}}{{- end -}}
+{{- end -}}
   <div class="hx:mx-auto hx:flex hextra-max-page-width">
     {{ partial "sidebar.html" (dict "context" .) }}
     {{ partial "toc.html" . }}
@@ -26,8 +34,9 @@
             </div>
           {{ end }}
           {{ partial "custom/content-begin.html" . }}
-          {{- if .Params.picker }}{{ partial "opm/catalog-picker.html" . }}{{ else }}{{ .Content }}{{ end }}
+          {{- if .Params.picker }}{{ partial "opm/catalog-picker.html" . }}{{ else }}{{ $content }}{{ end }}
           {{- if and .IsSection (ne .Params.cards false) }}{{ partial "opm/section-children.html" . }}{{ end }}
+          {{- $after }}
           {{ partial "custom/content-end.html" . }}
         </div>
         {{ partial "components/last-updated.html" . }}

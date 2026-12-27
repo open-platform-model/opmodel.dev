@@ -1,9 +1,79 @@
 /* Catalogs version history (docs-kit C13): the badge row under a member's
-   title (type badge first, then origin, "Changed in", "Newer version").
-   Colours come from Hextra's badge. */
+   title (type badge first, then origin, "Changed in", "Older version",
+   "Newer version"), with the colours of Hextra's badge; and the "What changed"
+   timeline of a kind index (_shortcodes/opm/catalog-history.html). */
 
 .opm-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; margin: -0.25rem 0 1.25rem; }
 .opm-badges .opm-type-badge { margin: 0; }
 .opm-history-link { display: inline-flex; border-radius: 9999px; text-decoration: none; }
 .opm-history-link:hover .hextra-badge > div { text-decoration: underline; text-underline-offset: 2px; }
 .opm-history-link:focus-visible { outline: 2px solid var(--hx-color-primary-600); outline-offset: 2px; }
+
+/* The timeline. A state (what happened) is a symbol on the line and a coloured
+   word without a box; a name is the only thing with a pill, so the two are
+   never taken for each other. Each state differs in shape and symbol too, not
+   by colour alone. */
+.opm-timeline {
+  --tl-gutter: 5.4rem; --tl-line: 3.62rem;
+  --tl-rule: #e5e7eb; --tl-dot: #d1d5db; --tl-muted: #4b5563; --tl-text: #111827; --tl-ink: #fff; --tl-page: #fff;
+  --tl-new: #7e22ce; --tl-added: #15803d; --tl-changed: #1d4ed8; --tl-removed: #b91c1c;
+  --tl-old-bg: #f3f4f6; --tl-old-line: #d1d5db; --tl-new-bg: #f3e8ff; --tl-new-line: #c084fc; --tl-new-text: #6b21a8;
+  list-style: none; margin: 1.5rem 0 0; padding: 0; color: var(--tl-text); font-size: 0.9375rem; line-height: 1.5rem;
+}
+html.dark .opm-timeline {
+  --tl-rule: #303030; --tl-dot: #525252; --tl-muted: #b3b3b3; --tl-text: #f5f5f5; --tl-ink: #0a0a0a; --tl-page: var(--hx-color-dark);
+  --tl-new: #c084fc; --tl-added: #4ade80; --tl-changed: #7db0ff; --tl-removed: #f87171;
+  --tl-old-bg: #1f1f1f; --tl-old-line: #525252; --tl-new-bg: #3b0764; --tl-new-line: #a855f7; --tl-new-text: #e9d5ff;
+}
+.opm-timeline :is(p, ul, li) { margin: 0; padding: 0; list-style: none; }
+.opm-tl-row { position: relative; padding-inline-start: var(--tl-gutter) !important; padding-bottom: 1.5rem !important; }
+.opm-tl-row::before { content: ""; position: absolute; inset-inline-start: var(--tl-line); top: 0.75rem; bottom: -0.75rem; width: 2px; background: var(--tl-rule); }
+.opm-tl-row:last-child::before { display: none; }
+.opm-tl-row:last-child { padding-bottom: 0 !important; }
+.opm-tl-version { position: absolute; inset-inline-start: 0; top: 0; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.opm-tl-version.opm-tl-quiet { font-weight: 500; color: var(--tl-muted); }
+.opm-tl-row:has(> .opm-tl-none) { padding-bottom: 0.875rem !important; }
+.opm-tl-row:last-child:has(> .opm-tl-none) { padding-bottom: 0 !important; }
+.opm-tl-none { color: var(--tl-muted); }
+.opm-tl-none::before { content: ""; position: absolute; inset-inline-start: calc(var(--tl-line) + 1px - 4.5px); top: 0.47rem; width: 9px; height: 9px; border-radius: 50%; background: var(--tl-dot); }
+.opm-tl-entry { --tl-c: var(--tl-changed); position: relative; }
+.opm-tl-entry + .opm-tl-entry { margin-top: 1.25rem; }
+.opm-tl-entry[data-state="new"] { --tl-c: var(--tl-new); }
+.opm-tl-entry[data-state="added"] { --tl-c: var(--tl-added); }
+.opm-tl-entry[data-state="removed"] { --tl-c: var(--tl-removed); }
+.opm-tl-state b { color: var(--tl-c); font-size: 1rem; font-weight: 700; }
+.opm-tl-sub { color: var(--tl-muted); font-size: 0.875rem; }
+.opm-tl-state .opm-tl-sub { margin-inline-start: 0.4rem; }
+.opm-tl-ver, .opm-tl-note { font-family: var(--hx-font-mono); font-size: 0.8125rem; }
+.opm-tl-state svg {
+  position: absolute; inset-inline-start: calc(var(--tl-line) - var(--tl-gutter) + 1px - 12px); top: 0; width: 24px; height: 24px; padding: 4.5px;
+  background: var(--tl-c); color: var(--tl-ink); border-radius: 50%;
+  fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
+.opm-tl-entry[data-state="changed"] .opm-tl-state svg { border-radius: 7px; }
+.opm-tl-entry[data-state="added"] .opm-tl-state svg { border-radius: 2px; }
+.opm-tl-entry[data-state="removed"] .opm-tl-state svg { background: var(--tl-page); color: var(--tl-c); border: 2px solid var(--tl-c); padding: 2.5px; }
+.opm-tl-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; margin: 0.5rem 0 !important; }
+.opm-tl-ver { line-height: 1.25rem; padding: 1px 7px; border: 1px solid var(--tl-old-line); border-radius: 6px; background: var(--tl-old-bg); color: var(--tl-muted); }
+.opm-tl-old { border-style: dashed; }
+.opm-tl-new { border-color: var(--tl-new-line); background: var(--tl-new-bg); color: var(--tl-new-text); font-weight: 650; }
+.opm-tl-arrow { color: var(--tl-new); font-weight: 700; }
+.opm-tl-names + .opm-tl-step { margin-top: 0.9rem !important; }
+.opm-tl-names { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.opm-tl-state + .opm-tl-names { margin-top: 0.4rem; }
+.opm-tl-names a { display: block; border: 1px solid var(--tl-rule); border-radius: 0.8rem; padding: 0.05rem 0.7rem; font-size: 0.875rem; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.opm-tl-names a:hover { border-color: var(--tl-c); text-decoration: underline; text-underline-offset: 3px; }
+.opm-tl-names a:focus-visible { outline: 2px solid var(--hx-color-primary-600); outline-offset: 2px; }
+.opm-tl-note { color: var(--tl-c); }
+.opm-tl-note + .opm-tl-note { margin-inline-start: 0.25rem; }
+.opm-tl-entry[data-state="removed"] .opm-tl-names a { border-style: dashed; border-color: var(--tl-dot); color: var(--tl-muted); text-decoration: line-through; }
+/* One version of a member that is still there: only the version is struck. */
+.opm-tl-entry[data-state="removed"] .opm-tl-names a:has(.opm-tl-note) { color: inherit; text-decoration: none; }
+.opm-tl-entry[data-state="removed"] .opm-tl-note { text-decoration: line-through; }
+.opm-tl-earlier { font-size: 0.9375rem; margin-top: 1rem; padding-inline-start: 5.4rem; }
+.opm-timeline .opm-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+@media (max-width: 640px) {
+  .opm-timeline { --tl-gutter: 5.15rem; }
+  .opm-tl-state .opm-tl-sub { display: block; margin: 0; }
+  .opm-tl-earlier { padding-inline-start: 5.15rem; }
+}

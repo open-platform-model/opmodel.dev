@@ -1,0 +1,129 @@
+{{- /* The data of the "What changed" timeline of a Catalogs kind index (or of
+       the segment's landing, for the kinds with no index left there): what
+       happened to the kind's members in this segment and the five before it,
+       from C13's history only (docs-kit). Takes {history, segment, kinds,
+       labels, pages}: history is the whole history.json, kinds the member
+       kinds to show, labels each segment's label, pages each segment's member
+       pages, segment: "<kind>/<name>": apiVersion: page. Returns the segments
+       newest first, or an empty slice when nothing happened in any of them:
+         {segment, label, floor, earlier, entries}, floor true at the
+         segment the history starts with, which has nothing to be compared
+         with; earlier the segment before, "" when that one is the floor;
+         entries, one per state, in this order:
+         {state "new", count, groups: [{from, to, kept, items}]}: a member
+           whose newest apiVersion is one the segment before did not have,
+           grouped by the step; kept when the old one is still there;
+         {state "added", items}: a member the segment before did not have;
+         {state "changed", items}: changes[<segment>];
+         {state "removed", items}: removed[<segment>], without the versions a
+           new one replaced. An item with an apiVersion is one version of a
+           member that is still there.
+         An item is {name, kind, segment, page, apiVersion, notes, back}:
+         segment and page name the page it links, notes are the fields that
+         came or went. A member's lineage says which apiVersions a segment
+         has, newest first. */ -}}
+{{- $h := .history -}}
+{{- $segs := $h.segments -}}
+{{- $labels := .labels -}}
+{{- $pages := .pages -}}
+{{- $kinds := .kinds -}}
+{{- $at := -1 -}}
+{{- range $i, $s := $segs -}}{{- if eq $s $.segment -}}{{- $at = $i -}}{{- end -}}{{- end -}}
+{{- $members := dict -}}
+{{- range $fqn, $m := $h.members -}}{{- $members = merge $members (dict (printf "%s/%s@%s" $m.kind $m.name $m.apiVersion) $m) -}}{{- end -}}
+{{- $out := slice -}}
+{{- $any := false -}}
+{{- if ge $at 0 -}}
+{{- range $back := seq 0 (math.Min 5 $at) -}}
+  {{- $i := sub $at (int $back) -}}
+  {{- $seg := index $segs $i -}}
+  {{- $row := dict "segment" $seg "label" (index $labels $seg | default $seg) "floor" (eq $i 0) "earlier" (cond (gt $i 1) (index $segs (sub $i 1)) "") "entries" slice -}}
+  {{- if gt $i 0 -}}
+    {{- $before := index $segs (sub $i 1) -}}
+    {{- $steps := dict -}}
+    {{- $count := 0 -}}
+    {{- $added := slice -}}
+    {{- $changed := slice -}}
+    {{- $removed := slice -}}
+    {{- $gone := index $h.removed $seg | default slice -}}
+    {{- range $kn, $line := $h.lineage -}}
+      {{- $kind := index (split $kn "/") 0 -}}
+      {{- if in $kinds $kind -}}
+        {{- $name := strings.TrimPrefix (printf "%s/" $kind) $kn -}}
+        {{- $now := index $line $seg | default slice -}}
+        {{- $was := index $line $before | default slice -}}
+        {{- $here := index (index $pages $seg | default dict) $kn | default dict -}}
+        {{- $item := dict "name" $name "kind" $kind "segment" $seg "apiVersion" "" "notes" slice "back" false -}}
+        {{- $replaced := "" -}}
+        {{- if $now -}}
+          {{- $top := index $now 0 -}}
+          {{- if not $was -}}
+            {{- $back := false -}}
+            {{- range first $i $segs -}}{{- if index $line . -}}{{- $back = true -}}{{- end -}}{{- end -}}
+            {{- $added = $added | append (merge $item (dict "page" (index $here $top) "back" $back)) -}}
+          {{- else if not (in $was $top) -}}
+            {{- $replaced = index $was 0 -}}
+            {{- $kept := in $now $replaced -}}
+            {{- $key := printf "%s %s %t" $replaced $top $kept -}}
+            {{- $group := index $steps $key | default (dict "from" $replaced "to" $top "kept" $kept "items" slice) -}}
+            {{- $steps = merge $steps (dict $key (merge $group (dict "items" ($group.items | append (merge $item (dict "page" (index $here $top))))))) -}}
+            {{- $count = add $count 1 -}}
+          {{- end -}}
+          {{- range $v := $now -}}
+            {{- with index $members (printf "%s@%s" $kn $v) -}}{{- with index .changes $seg -}}
+              {{- /* The fields that came or went, by their own name, without
+                     those inside another one; every other change is only
+                     said to be there, and the member's page lists it. */ -}}
+              {{- $notes := slice -}}
+              {{- $more := 0 -}}
+              {{- $other := false -}}
+              {{- $all := . -}}
+              {{- range . -}}
+                {{- $c := . -}}
+                {{- if in (slice "added" "removed") .op -}}
+                  {{- $inside := false -}}
+                  {{- range $all -}}{{- if and (eq .op $c.op) (hasPrefix $c.path (printf "%s." .path)) -}}{{- $inside = true -}}{{- end -}}{{- end -}}
+                  {{- if not $inside -}}
+                    {{- if lt (len $notes) 2 -}}
+                      {{- $parts := split .path "." -}}
+                      {{- $notes = $notes | append (printf "%s%s" (cond (eq .op "added") "+" "−") (index $parts (sub (len $parts) 1))) -}}
+                    {{- else -}}{{- $more = add $more 1 -}}{{- end -}}
+                  {{- end -}}
+                {{- else -}}{{- $other = true -}}{{- end -}}
+              {{- end -}}
+              {{- if $more -}}{{- $notes = $notes | append (printf "and %d more" $more) -}}{{- end -}}
+              {{- $changed = $changed | append (merge $item (dict "page" (index $here $v) "apiVersion" (cond (eq $v $top) "" $v) "notes" $notes "details" (or $other (not $notes)))) -}}
+            {{- end -}}{{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $first := true -}}
+        {{- range $gone -}}
+          {{- if and (eq .kind $kind) (eq .name $name) (ne .apiVersion $replaced) -}}
+            {{- if $now -}}
+              {{- $removed = $removed | append (merge $item (dict "segment" .lastIn "page" .page "apiVersion" .apiVersion)) -}}
+            {{- else if eq .apiVersion (index $was 0) -}}
+              {{- $removed = $removed | append (merge $item (dict "segment" .lastIn "page" .page)) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $entries := slice -}}
+    {{- if $steps -}}
+      {{- /* The largest group first. */ -}}
+      {{- $groups := slice -}}
+      {{- range $key, $g := $steps -}}{{- $groups = $groups | append (dict "k" (printf "%06d %s" (sub 999999 (len $g.items)) $key) "g" $g) -}}{{- end -}}
+      {{- $sorted := slice -}}
+      {{- range sort $groups "k" -}}{{- $sorted = $sorted | append .g -}}{{- end -}}
+      {{- $entries = $entries | append (dict "state" "new" "count" $count "groups" $sorted) -}}
+    {{- end -}}
+    {{- with $added -}}{{- $entries = $entries | append (dict "state" "added" "items" .) -}}{{- end -}}
+    {{- with $changed -}}{{- $entries = $entries | append (dict "state" "changed" "items" .) -}}{{- end -}}
+    {{- with $removed -}}{{- $entries = $entries | append (dict "state" "removed" "items" .) -}}{{- end -}}
+    {{- if $entries -}}{{- $any = true -}}{{- end -}}
+    {{- $row = merge $row (dict "entries" $entries) -}}
+  {{- end -}}
+  {{- $out = $out | append $row -}}
+{{- end -}}
+{{- end -}}
+{{- return (cond $any $out slice) -}}

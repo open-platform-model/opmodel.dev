@@ -1,0 +1,13 @@
+{{- /* Where the "What changed" timeline goes on: takes {page, row}, row its
+       last one, and returns the same page in the segment before, when that
+       page has a timeline of its own, else false. */ -}}
+{{- $out := false -}}
+{{- $c := .page.Params.catalog -}}
+{{- if .row.earlier -}}
+  {{- $here := strings.TrimPrefix (printf "/catalogs/%s/%s" $c.name $c.segment) .page.Path -}}
+  {{- with site.GetPage (printf "/catalogs/%s/%s%s" $c.name .row.earlier $here) -}}
+    {{- with .Params.catalog.history -}}{{- if (transform.Unmarshal .).timeline -}}{{- $out = true -}}{{- end -}}{{- end -}}
+    {{- if $out -}}{{- $out = . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}
