@@ -62,7 +62,7 @@ site/data/             build data, generated and gitignored
 | `task openspec:lock` | Rewrite `.tasks/openspec/package-lock.json` with npm in a pinned Node image (network); never run npm on the host | Bumping the OpenSpec CLI, after its version changes in `package.json`, the `openspec:check` message and `README.md` |
 | `task image`, `task qa:image` | Build an image whose hash tag is missing (network) | First run, or a Dockerfile change |
 | `task brand:favicons`, `task brand:og` | Regenerate the committed brand rasters | Changing the marks or the site title |
-| `task diagrams:images` | Make the committed PNG files of the diagrams again | Changing a diagram, its caption, a stylesheet or a font |
+| `task diagrams:images` | Make the committed PNG files of the diagrams again | Changing a diagram, its caption, a stylesheet, a font, the page frame, `hugo.toml` or the QA image |
 | `task diagrams:check` | Fail when one of those files is older than its diagram; no build | In `check` and `ci` |
 | `task cite-lint` | The enhancement comment rule (network, host Go) | Not in `check` or `ci`; run on request |
 | `task clean` | Remove generated files | Stale output |
