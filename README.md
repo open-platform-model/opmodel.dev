@@ -290,6 +290,15 @@ The content adapter `site/enhancements/_content.gotmpl` reads the bundle's `mani
 
 `/roadmap/` is one page outside every version, with a tab after Enhancements. Its words are in `site/roadmap/roadmap.yaml`: the summary, the four stages, the rows and the cards, with every field explained at the top of the file. A card names its enhancement by number, and the page takes the status and the steps from `data/enhancements.json` of the section bundle, so a card follows its enhancement at the next build with no change here. `gen-mounts.sh` writes the page and its tab only for a build that has the Enhancements section. The page is in no sitemap, `llms.txt` or search index. The status labels are `layouts/_partials/opm/status-pill.html`, with one colour per status in `assets/css/opm/status.css`. The fixture builds read `site/tests/fixtures/roadmap.yaml` in its place.
 
+**Changing a card.** Everything is in `site/roadmap/roadmap.yaml`, under `items`. Never write a status there.
+
+1. Find the card by its `title`, or copy one for a new card and give it its own `id`.
+2. Change its words, or its `stage` or `row` to move it. When the work is released, set `stage: today` and add `since: {version: "1.7", day: "2027-01-31"}`, the version and the day in quotes, and take out `today` and `done`.
+3. `task build`, then `task preview`, and look at `/roadmap/`. A mistake stops the build with the name of the card, such as `roadmap: card "secrets": stage "v3" does not exist`.
+4. Open a pull request. The page changes when it is merged.
+
+A card whose enhancement is delivered, superseded, rejected or withdrawn, and which still stands under a later stage, does not stop the build. The build prints a warning with the name of the card, and GitHub shows it on the run: move the card, or take it out. The stages, the headline and the text under it change by hand too; look at them when a release changes what is next.
+
 `task versions:test` (part of `task test:site`) builds two versions into `site/.check/versions-test/`, never `site/public/`: `v1.0` from the real docs bundles of the last `task bundles:pull` (run it first; the test fails naming it otherwise) and `v0.9` from the fixture docs bundles relabelled, with `site/tests/versions/two-versions.conf` as `OPM_VERSIONS_CONF`, and checks that each publishes its own bundles' pages, the switcher, the redirects, one Catalogs and one Enhancements section outside both, and the stamp.
 
 ## Implementation Status
