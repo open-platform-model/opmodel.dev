@@ -11,9 +11,10 @@
 }
 
 /* The short title replaces the long one on a phone, so the header does not
-   overflow. */
+   overflow, and from the width at which the tabs show (48rem) until they fit
+   beside it. */
 .opm-title-short { display: none; }
-@media (max-width: 30rem) {
+@media (max-width: 30rem), (min-width: 48rem) and (max-width: 65.999rem) {
   .opm-title-long { display: none; }
   .opm-title-short { display: inline; }
 }

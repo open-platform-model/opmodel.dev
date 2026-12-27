@@ -78,6 +78,9 @@ MENU = """() => {
     .sort((a, b) => a.r.left - b.r.left)
   const wrong = []
   const box = nav.getBoundingClientRect()
+  // The title and the switch beside it, squeezed into each other.
+  const brand = nav.querySelector('.opm-brand')
+  if ([brand, ...brand.children].some(e => e.scrollWidth > e.clientWidth + 1)) wrong.push('the title and the version do not fit')
   for (const [i, x] of items.entries()) {
     if (x.r.left < -0.5 || x.r.right > document.documentElement.clientWidth + 0.5) wrong.push(`"${x.name}" leaves the window`)
     if (x.r.top < box.top - 1 || x.r.bottom > box.bottom + 1) wrong.push(`"${x.name}" leaves the bar`)

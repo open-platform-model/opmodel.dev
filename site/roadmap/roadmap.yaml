@@ -1,0 +1,142 @@
+# The Roadmap page (/roadmap/). Change this file to change the page: the layout
+# is site/layouts/roadmap/list.html, and every word a reader sees about a card
+# but its status stands here.
+#
+# headline, today   the summary on top.
+# stages            the four columns, in order. state: done (released), now,
+#                   next, or later (ideas).
+# rows              what a person does with OPM, one row each.
+# items             one card each, in the order they stand in a cell:
+#   id            a short name of its own, never shown
+#   stage, row    where the card stands
+#   title, what   what somebody can do with it, in their words
+#   since         only under the done stage: the version, and the day it came out
+#   today, done   how it is now, and when it counts as done
+#   note          good to know
+#   enhancement   the number of its enhancement, in quotes. The card then shows
+#                 the status and steps of that enhancement; never write them here
+#   link          a page to read more: title, and its path under /docs/
+#
+# Write no date that lies ahead: the order is a plan, not a promise.
+headline: 'OPM is stable, and 1.x is still growing.'
+today: 'OPM 1.0 came out on 21 December 2026, and 1.6 is the newest release. The next work rounds off 1.x, starting with secrets. After that, 2.0 opens up the platform: how an app is turned into Kubernetes objects becomes something you can swap.'
+stages:
+  - {id: today, name: Works today, sub: '1.0 to 1.6', state: done}
+  - {id: v1, name: Next in 1.x, sub: 'nothing breaks', state: now}
+  - {id: v2, name: OPM 2.0, sub: 'a new major', state: next}
+  - {id: later, name: After 2.0, sub: 'ideas', state: later}
+rows:
+  - {id: describe, name: Describe an app, sub: for the people who write modules}
+  - {id: run, name: Run it, sub: for the people who deploy and upgrade}
+  - {id: platform, name: Build a platform, sub: for the team that offers it to others}
+  - {id: trust, name: Trust it, sub: for everybody who installs something}
+items:
+  # Works today
+  - id: describe-once
+    stage: today
+    row: describe
+    title: 'Describe an app once, with rules for its settings'
+    what: 'Write what your app is made of, and which values are allowed. A wrong value is refused before anything reaches the cluster.'
+    since: {version: "1.0", day: "2026-12-21"}
+    link: {title: What OPM is, path: /start/what-is-opm/}
+  - id: cli-controller
+    stage: today
+    row: run
+    title: 'Deploy by hand or with the controller'
+    what: 'Start with the command line on your own machine. Hand the running app over to the controller in the cluster when you are ready.'
+    since: {version: "1.0", day: "2026-12-21"}
+    enhancement: "0006"
+    link: {title: Who owns an instance, path: /concepts/who-owns-an-instance/}
+  - id: no-empty-disk
+    stage: today
+    row: run
+    title: 'Upgrade without losing your data'
+    what: 'OPM refuses a new version that would start on an empty disk and leave your data behind on the old one.'
+    since: {version: "1.5", day: "2026-12-26"}
+  - id: provider-in-use
+    stage: today
+    row: platform
+    title: 'Add to a platform by installing a module'
+    what: 'A module can bring new building blocks to a cluster. OPM refuses to delete it while an app still uses them.'
+    since: {version: "1.2", day: "2026-12-24"}
+    enhancement: "0015"
+  # Next in 1.x
+  - id: secrets
+    stage: v1
+    row: describe
+    title: 'Keep passwords out of your app''s settings'
+    what: 'Mark a setting as secret once. Whoever deploys the app gives a value, or points to a Secret that exists already, and can choose differently for each environment.'
+    today: 'A password travels as plain text through the whole render, and the author wires the Secret by hand in two places.'
+    done: 'No rendered object holds the password, except the Secret that stores it. No error message shows it.'
+    note: 'The new way comes beside the old one in 1.x. The old one goes in 2.0.'
+    enhancement: "0013"
+  - id: own-yaml
+    stage: v1
+    row: describe
+    title: 'Bring the YAML you already have'
+    what: 'Add plain manifests or a Kustomize folder to an app. OPM applies, tracks and removes them with everything else.'
+    today: 'Manifests that OPM did not make have to be applied beside it, and nobody cleans them up.'
+    done: 'Removing a manifest from the app removes its object from the cluster.'
+    enhancement: "0007"
+  - id: to-git
+    stage: v1
+    row: run
+    title: 'Move a running app into Git'
+    what: 'Write a running app out as a folder that you can commit. Flux takes over from there, and nothing restarts.'
+    today: 'You write those files by hand, and hope that they match what is running.'
+    done: 'An app is exported, committed and applied by Flux, and no object in the cluster changes.'
+    enhancement: "0014"
+  - id: early-refusal
+    stage: v1
+    row: run
+    title: 'Get a mistake refused by kubectl'
+    what: 'The cluster itself refuses a wrong resource, and names the field.'
+    today: 'The cluster can take it, and the error shows up later in the controller.'
+    done: 'kubectl apply refuses values of the wrong shape and names the field.'
+    enhancement: "0008"
+  - id: signed
+    stage: v1
+    row: trust
+    title: 'Know who built what you install'
+    what: 'Every release is signed, with a record of how it was built. A platform says whose signatures it accepts.'
+    today: 'You trust that the registry holds what the author published.'
+    done: 'A platform refuses a catalog that was not signed by somebody it trusts.'
+    enhancement: "0023"
+  # OPM 2.0
+  - id: swap-provider
+    stage: v2
+    row: platform
+    title: 'Change how apps are rendered, without touching the apps'
+    what: 'What an app asks for, and how a platform answers, become two separate packages. A platform team picks who answers.'
+    today: 'A catalog holds both, so another answer means another catalog.'
+    done: 'One module runs on two platforms that render it differently, with no change to the module.'
+  - id: one-at-a-time
+    stage: v2
+    row: platform
+    title: 'Upgrade a platform one app at a time'
+    what: 'A platform accepts a range of versions, and each app uses the one that its author tested.'
+    today: 'A platform holds one version, and a change of it renders every app again at once.'
+    done: 'Two apps on one platform use two versions side by side.'
+    enhancement: "0026"
+  # After 2.0
+  - id: share-platform
+    stage: later
+    row: platform
+    title: 'Publish a whole platform and reuse it'
+    what: 'Define a platform once, publish it with a version, and build others on it.'
+  - id: find
+    stage: later
+    row: platform
+    title: 'Search for building blocks from the command line'
+    what: 'Find a catalog or a provider, look inside it, and add it to your platform.'
+  - id: own-kinds
+    stage: later
+    row: platform
+    title: 'Offer an app as a Kubernetes kind of your own'
+    what: 'Your teams create a Database and fill in a few values. They never see which module or version is behind it.'
+    enhancement: "0027"
+  - id: tested-with
+    stage: later
+    row: trust
+    title: 'See which platform the author tested with'
+    what: 'A module carries the platform that it was tested on, so you can compare it with yours.'

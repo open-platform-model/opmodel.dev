@@ -1,0 +1,76 @@
+/* The Roadmap page (layouts/roadmap/list.html). Only the status labels have a
+   colour (status.css); everything else is grey. */
+.opm-rm {
+  --rm-line: var(--hx-color-gray-200);
+  --rm-ink: var(--hx-color-gray-900);
+  --rm-soft: var(--hx-color-gray-600);
+  --rm-bg: #fff;
+  --rm-tint: var(--hx-color-gray-50);
+  --rm-bar: var(--hx-color-gray-300);
+  width: 100%;
+  min-width: 0;
+  padding: 2.5rem 1.5rem 5rem;
+  color: var(--rm-ink);
+}
+html.dark .opm-rm {
+  --rm-line: var(--hx-color-neutral-700);
+  --rm-ink: var(--hx-color-gray-100);
+  --rm-soft: var(--hx-color-gray-400);
+  --rm-bg: var(--hx-color-dark);
+  --rm-tint: oklch(18% 0 0);
+  --rm-bar: oklch(37% 0 0);
+}
+.opm-rm h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.opm-rm-lead { margin-top: 0.6rem; font-size: 1.125rem; color: var(--rm-soft); }
+
+/* The summary and the four stages. */
+.opm-rm-now { margin-top: 2rem; padding: 1.75rem; border: 1px solid var(--rm-line); border-radius: 1rem; background: var(--rm-tint); }
+.opm-rm-now h2 { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.02em; }
+.opm-rm-now > p { max-width: 68ch; margin-top: 0.6rem; color: var(--rm-soft); line-height: 1.6; }
+.opm-rm-track { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 1.75rem; }
+.opm-rm-track i { display: block; height: 0.625rem; margin-bottom: 0.6rem; border-radius: 1rem; background: var(--rm-bar); }
+.opm-rm-track [data-state="done"] i { background: var(--rm-ink); }
+.opm-rm-track [data-state="now"] i { background: linear-gradient(90deg, var(--rm-ink) 25%, var(--rm-bg) 25%); box-shadow: inset 0 0 0 1.5px var(--rm-ink); }
+.opm-rm-track b { display: block; font-size: 0.95rem; font-weight: 600; }
+.opm-rm-track span { font-size: 0.85rem; color: var(--rm-soft); }
+.opm-rm-track a:hover b { text-decoration: underline; }
+.opm-rm :is(a, button):focus-visible { outline: 2px solid var(--rm-ink); outline-offset: 2px; }
+
+/* The table. */
+.opm-rm-map { margin-top: 2rem; border: 1px solid var(--rm-line); border-radius: 1rem; overflow: hidden; }
+.opm-rm-row { display: grid; grid-template-columns: 11rem repeat(4, minmax(0, 1fr)); }
+.opm-rm-row + .opm-rm-row { border-top: 1px solid var(--rm-line); }
+.opm-rm-row > * { min-width: 0; padding: 1rem; scroll-margin-top: calc(var(--hextra-navbar-height) + 1rem); }
+.opm-rm-row > * + * { border-left: 1px solid var(--rm-line); }
+.opm-rm-head { background: var(--rm-tint); font-size: 0.9rem; font-weight: 600; }
+.opm-rm-head small { display: block; font-size: 0.8rem; font-weight: 400; color: var(--rm-soft); }
+.opm-rm-row h3 { font-weight: 600; }
+.opm-rm-row h3 + p { margin-top: 0.25rem; font-size: 0.85rem; line-height: 1.4; color: var(--rm-soft); }
+.opm-rm-none { font-size: 0.85rem; color: var(--rm-soft); }
+
+.opm-rm-card { padding: 0.65rem 0.75rem; border: 1px solid var(--rm-line); border-radius: 0.625rem; background: var(--rm-bg); font-size: 0.9rem; line-height: 1.35; overflow-wrap: break-word; }
+.opm-rm-card + .opm-rm-card { margin-top: 0.5rem; }
+.opm-rm-title { font-weight: 500; }
+.opm-rm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-top: 0.5rem; }
+.opm-rm-steps { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; white-space: nowrap; color: var(--rm-soft); }
+.opm-rm-steps > span { width: 2.5rem; height: 0.3rem; border-radius: 1rem; background: var(--rm-bar); overflow: hidden; }
+.opm-rm-steps i { display: block; height: 100%; background: var(--rm-ink); }
+.opm-rm-button { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.6rem; border: 1px solid var(--rm-bar); border-radius: 0.5rem; background: var(--rm-bg); font-size: 0.78rem; font-weight: 500; white-space: nowrap; }
+.opm-rm-button:hover { border-color: var(--rm-ink); }
+
+.opm-rm-key { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 1rem; font-size: 0.825rem; color: var(--rm-soft); list-style: none; }
+.opm-rm-foot { margin-top: 2rem; font-size: 0.875rem; color: var(--rm-soft); }
+.opm-rm-foot a { text-decoration: underline; }
+
+/* Below this the table is one column: each cell names its stage. */
+@media (max-width: 56rem) {
+  .opm-rm-row { grid-template-columns: 1fr; }
+  .opm-rm-head { display: none; }
+  .opm-rm-row > * + * { border-left: 0; padding-top: 0; }
+  .opm-rm-row > [data-stage]::before { content: attr(data-stage); display: block; margin-bottom: 0.4rem; font-size: 0.8rem; font-weight: 600; color: var(--rm-soft); }
+}
+@media (max-width: 40rem) {
+  .opm-rm { padding: 1.5rem 1rem 5rem; }
+  .opm-rm-now { padding: 1.1rem; }
+  .opm-rm-track { grid-template-columns: 1fr 1fr; gap: 1rem 0.5rem; }
+}

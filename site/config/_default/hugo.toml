@@ -125,8 +125,8 @@ defaultContentVersionInSubdir = true
     # params.opm.versions, an array of {name, label} (so no param key holds a
     # dot), is generated into config/<environment>/hugo.toml.
 
-# Weights 3 and 4 are the Catalogs and Enhancements tabs, between Reference
-# and Search: scripts/gen-mounts.sh writes each into
+# Weights 3 to 5 are the Catalogs, Enhancements and Roadmap tabs, between
+# Reference and Search: scripts/gen-mounts.sh writes each into
 # config/<environment>/hugo.toml only for a build that has its section, so a
 # build without it shows no tab whose link names nothing.
 [menus]
@@ -140,17 +140,17 @@ defaultContentVersionInSubdir = true
     weight = 2
   [[menus.main]]
     name = 'Search'
-    weight = 5
+    weight = 6
     [menus.main.params]
       type = 'search'
   [[menus.main]]
     name = 'GitHub'
-    weight = 6
+    weight = 7
     url = 'https://github.com/open-platform-model'
     [menus.main.params]
       icon = 'github'
   [[menus.main]]
     name = 'Theme'
-    weight = 7
+    weight = 8
     [menus.main.params]
       type = 'theme-toggle'

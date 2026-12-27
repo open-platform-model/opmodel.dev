@@ -32,6 +32,7 @@ site/content/          site-owned pages: landing and section overviews
 site/layouts/          overrides, OPM partials and figure shortcodes
 site/assets/           one CSS file per owner under css/opm/, Pagefind adapter, vendored Mermaid
 site/enhancements/     content adapter, unversioned Enhancements section
+site/roadmap/          the words of the unversioned Roadmap page
 site/catalogs/         content adapter, unversioned Catalogs section
 site/themes/hextra/    vendored Hextra
 site/scripts/          runner, build, checks, generators

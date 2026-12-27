@@ -28,6 +28,9 @@
 #          page's index.html and index.md (its Markdown output) only the
 #          section's Pagefind bundle. Without ENH_DIR,
 #          public/enhancements/ must not exist;
+#   roadmap  with ENH_DIR set, Q2 and stray for public/roadmap/, which belongs
+#          to no version either: one page and nothing beside it. Without
+#          ENH_DIR it must not exist;
 #   catalogs  with CATALOGS set (the build has the Catalogs section), Q2
 #          and stray for public/catalogs/, which belongs to no version: the
 #          /catalogs/ page and every page each segment's manifest.json lists;
@@ -186,6 +189,19 @@ if [ "$mode" = post ]; then
     echo "enhancements: $(wc -l < "$tmp/enh.stubs" | tr -d ' ') alias stubs expected"
   elif [ -e "$E" ]; then
     rc=1; echo "Q2 FAIL enhancements: $E exists, but the build has no enhancements section"
+  fi
+
+  # The Roadmap comes with the section whose statuses it shows: one page.
+  M=$PUBLIC/roadmap
+  if [ -n "${ENH_DIR:-}" ]; then
+    [ -f "$M/index.html" ] || { rc=1; echo "Q2 FAIL roadmap: no page built for:"; echo "  /roadmap/"; }
+    have=$( [ ! -d "$M" ] || (cd "$PUBLIC" && find roadmap -type f ! -path roadmap/index.html) | sort)
+    extra=$(printf '%s\n' "$have" | sed -n 's|^\(.*/\)index\.html$|/\1|p')
+    stray=$(printf '%s\n' "$have" | grep . | grep -v '/index\.html$' || true)
+    if [ -n "$extra" ]; then rc=1; echo "Q2 FAIL roadmap: unexpected pages:"; echo "$extra" | sed 's/^/  /'; fi
+    if [ -n "$stray" ]; then rc=1; echo "STRAY FAIL roadmap: files that are no known output:"; echo "$stray" | sed 's/^/  /'; fi
+  elif [ -e "$M" ]; then
+    rc=1; echo "Q2 FAIL roadmap: $M exists, but the build has no enhancements section"
   fi
 
   # The Catalogs section (CATALOGS set: data/opm/catalogs.json lists its

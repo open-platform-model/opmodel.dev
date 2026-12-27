@@ -1,0 +1,35 @@
+/* One colour for each status of an enhancement: a design in the making is
+   amber, an agreed one blue, a built or released one green, a closed one grey,
+   and work without an enhancement has a dashed frame and no fill. The label is
+   layouts/_partials/opm/status-pill.html. */
+.opm-status {
+  --opm-status-bg: var(--hx-color-gray-100);
+  --opm-status-line: var(--hx-color-gray-400);
+  --opm-status-text: var(--hx-color-gray-800);
+}
+.opm-status[data-status="draft"] { --opm-status-bg: oklch(96.2% 0.059 95.6); --opm-status-line: oklch(82.8% 0.15 84); --opm-status-text: oklch(41.4% 0.112 45.9); }
+.opm-status[data-status="accepted"] { --opm-status-bg: oklch(95% 0.03 255.6); --opm-status-line: oklch(75% 0.12 254); --opm-status-text: oklch(42% 0.18 265); }
+.opm-status[data-status="delivered"] { --opm-status-bg: oklch(96.2% 0.044 156.7); --opm-status-line: oklch(78% 0.13 152); --opm-status-text: oklch(39.3% 0.095 152.5); }
+.opm-status[data-status="none"] { --opm-status-bg: transparent; --opm-status-line: var(--hx-color-gray-300); --opm-status-text: var(--hx-color-gray-600); }
+html.dark .opm-status {
+  --opm-status-bg: var(--hx-color-neutral-800);
+  --opm-status-line: var(--hx-color-neutral-500);
+  --opm-status-text: var(--hx-color-gray-200);
+}
+html.dark .opm-status[data-status="draft"] { --opm-status-bg: oklch(30% 0.06 70); --opm-status-line: oklch(50% 0.1 75); --opm-status-text: oklch(92% 0.1 95); }
+html.dark .opm-status[data-status="accepted"] { --opm-status-bg: oklch(28.2% 0.08 267.9); --opm-status-line: oklch(48% 0.14 262); --opm-status-text: oklch(88% 0.06 254); }
+html.dark .opm-status[data-status="delivered"] { --opm-status-bg: oklch(26.6% 0.065 152.9); --opm-status-line: oklch(46% 0.1 152); --opm-status-text: oklch(92.5% 0.084 156); }
+html.dark .opm-status[data-status="none"] { --opm-status-bg: transparent; --opm-status-line: oklch(37% 0 0); --opm-status-text: var(--hx-color-gray-400); }
+
+.opm-status {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--opm-status-line);
+  border-radius: 1rem;
+  background: var(--opm-status-bg);
+  color: var(--opm-status-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.opm-status[data-status="none"] { border-style: dashed; }
