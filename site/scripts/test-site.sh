@@ -1288,7 +1288,7 @@ CARDS
 
   # The details of each card, which wait closed in the page: an element with
   # data-details=<id of the card>. "+" is what they say, "-" what they do not,
-  # "=" the only pages they link to. How they open is tests/browser/roadmap_details.py's.
+  # "=" the only pages they link to, or nothing. How they open is tests/browser/roadmap_details.py's.
   why=""; id=""
   n=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | sort -u | wc -l); all=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | wc -l)
   [ "$n" -eq 10 ] && [ "$all" -eq 10 ] || why="$all details for $n cards, want one for each of the 10"
@@ -1301,7 +1301,7 @@ CARDS
         case "$line" in
           '+ '*) printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id does not say \"$t\"" ;;
           '- '*) ! printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id says \"$t\"" ;;
-          '= '*) got=$(printf '%s\n' "$c" | grep -oE '<a [^>]*href=[^ >]+' | sed 's/.*href=//' | sort -u | tr '\n' ' '); [ "${got% }" = "$t" ] || why="${why:+$why; }$id links ${got:-nothing}, want ${t:-nothing}" ;;
+          '= '*) got=$(printf '%s\n' "$c" | grep -oE '<a [^>]*href=[^ >]+' | sed 's/.*href=//' | sort -u | tr '\n' ' '); got=${got% }; [ "${got:-nothing}" = "$t" ] || why="${why:+$why; }$id links ${got:-nothing}, want $t" ;;
         esac ;;
     esac
   done <<'DETAILS'
@@ -1370,13 +1370,13 @@ CARDS
 + No design yet
 + Nobody has designed it yet.
 - Enhancement 0
-= 
+= nothing
 [undesigned-v2]
 + Roll a fixture back
 + No design yet
 + Nobody has designed this one either.
 - Enhancement 0
-= 
+= nothing
 [dream]
 + Publish a whole fixture
 + Idea
@@ -1384,7 +1384,7 @@ CARDS
 - No design yet
 - It is done when
 - Enhancement 0
-= 
+= nothing
 DETAILS
   if [ -z "$why" ]; then ok "roadmap/details" "each card has its details: what it brings, how it is today, when it is done, the day of a release, its enhancement with title, status, steps and button, its page to read more, and no heading over nothing"
   else bad "roadmap/details" "$why"; fi
