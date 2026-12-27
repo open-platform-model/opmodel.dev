@@ -342,7 +342,7 @@ Every diagram keeps these rules:
 - Colours come only from the `--opm-fig-*` tokens in `figures.css` and the `--role-*` ones made from them. A rule never names a raw colour, a Hextra colour or `prefers-color-scheme`; raw values appear only where the tokens are defined. The tokens are set again under `html.dark`, so a figure follows the site's theme toggle, not the OS.
 - One colour per role: blue for the author (`author`), green for "you", who deploys the app (`deployer`), orange for the platform team (`team`). Published and Kubernetes things stay neutral (`neutral`). The reader's own value stands in `<mark>`, in yellow, wherever it arrives.
 - An arrow means "goes into", and nothing else.
-- A line of CUE stands like that in the published module or page that the diagram names, and an object with its name comes out of a real render. No check compares them: do it by hand when the module changes.
+- A line of CUE stands like that in the published module or page that the diagram names, and an object with its name comes out of a real render. A diagram stands in every version of the site, so this must hold with each catalog major that a version shows. No check compares them: do it by hand when the module or the catalog changes.
 - No glyph for check or cross: write "fits", "does not fit" or "refused".
 - No text is under 9 px. `task shots` fails on smaller text, on a word broken over two lines, on anything that is cut off or sticks out of its box (also 320 and 360 px wide, and at 150% text), on a page that scrolls sideways on a phone, and on a diagram that is still stacked at 1280 px; each of these checks first proves itself on a diagram broken for it (`site/tests/browser/figure_checks.py`).
 

@@ -1,6 +1,8 @@
 {{- /* Diagram 9: the published module seafile, deployed as files with httpRoute set.
        The objects are those of a real render; without httpRoute there is no
-       HTTPRoute. */ -}}
+       HTTPRoute. The disk is a word and no object, because this diagram stands
+       in every version: seafile 2 (catalog 4) renders a PersistentVolumeClaim for
+       it, and seafile 3 (catalog 5) a claim template inside the StatefulSet. */ -}}
 <div class="dia-steps many">
   <div class="dia-card author">
     <span class="dia-who">Component</span>
@@ -11,9 +13,8 @@
   <div class="dia-card neutral">
     <span class="dia-who">Objects</span>
     <div class="dia-chips">
-      <span class="dia-chip"><b>StatefulSet</b><small>files-seafile</small></span>
+      <span class="dia-chip"><b>StatefulSet</b><small>files-seafile, with a disk</small></span>
       <span class="dia-chip"><b>Service</b><small>files-seafile</small></span>
-      <span class="dia-chip"><b>PersistentVolumeClaim</b><small>files-seafile-data</small></span>
       <span class="dia-chip"><b>HTTPRoute</b><small>files-seafile</small></span>
     </div>
   </div>
@@ -28,9 +29,8 @@
   <div class="dia-card neutral">
     <span class="dia-who">Objects</span>
     <div class="dia-chips">
-      <span class="dia-chip"><b>StatefulSet</b><small>files-mariadb</small></span>
+      <span class="dia-chip"><b>StatefulSet</b><small>files-mariadb, with a disk</small></span>
       <span class="dia-chip"><b>Service</b><small>files-mariadb</small></span>
-      <span class="dia-chip"><b>PersistentVolumeClaim</b><small>files-mariadb-db</small></span>
     </div>
   </div>
 </div>

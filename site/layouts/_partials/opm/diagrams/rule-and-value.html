@@ -1,5 +1,6 @@
 {{- /* Diagram 2: the one idea about CUE. The rule is the line of web_app's
-       module.cue; the refusal is what the Quickstart prints. */ -}}
+       module.cue. The refusal is in plain words, because opm prints another
+       message from 1.4 on, and this diagram stands in every version. */ -}}
 <div class="dia-rule">
   <div class="dia-card author">
     <span class="dia-who">The author's rule, in module web_app</span>
@@ -25,7 +26,7 @@
     <div class="dia-case">
       <div class="dia-card deployer"><span class="dia-who">You write</span><code>replicas: 0</code></div>
       <div class="dia-sign">=</div>
-      <div class="dia-card neutral"><span class="dia-who">You get</span><span class="dia-no">Refused</span> before anything reaches the cluster: <code>out of bound &gt;=1</code></div>
+      <div class="dia-card neutral"><span class="dia-who">You get</span><span class="dia-no">Refused</span> before anything reaches the cluster: the rule says at least 1</div>
     </div>
   </div>
 </div>
