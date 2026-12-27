@@ -8,7 +8,7 @@ page order (a figure that is not drawn yet takes no number). The extras (the
 landing, a docs page, the 404 page, the open search palette and two section
 pages with their child cards, the generated Reference pages the version has
 (cli, a cli command, definitions, the controller reference and a kind page, the library), the Enhancements section's page, graph, a
-draft entry, its decisions and an archived entry, and the Catalogs section's
+draft entry, its decisions and an archived entry, the Roadmap, and the Catalogs section's
 page, newest landing, a member with a spec block, a kind index, the edge
 landing and, with a version history, the members with the most badges and the
 longest change list, and the open segment switch on the member, into site/.shots/catalog-switch/)
@@ -60,7 +60,7 @@ from playwright.sync_api import sync_playwright
 
 from figure_checks import (BESIDE, COLOURS, DIAGRAMS, FIGURES, LOOK, MEASURE, MIN_TEXT_PX, NOT_STACKED, OLD_FIGURES,
                            SIDEWAYS, TIGHT, YELLOW_THREES, canary, colour_problems, measure, turned)
-from qa_common import PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, serve, slug, versions, wait_for_diagrams
+from qa_common import PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, roadmap_pages, serve, slug, versions, wait_for_diagrams
 
 OUT = SITE / ".shots"
 
@@ -265,6 +265,8 @@ def main():
     # The Enhancements section, outside every version: its page, the graph, a
     # draft entry with its decisions and an archived entry.
     extras += [(url, "enhancements page", None) for url in enhancement_pages()]
+    # The Roadmap, outside every version.
+    extras += [(url, "roadmap", None) for url in roadmap_pages()]
     # The Catalogs section, outside every version: its page, the newest
     # minor's landing, a member page with a spec block, a kind index and the
     # edge landing (none without the section).

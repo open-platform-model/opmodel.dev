@@ -122,6 +122,14 @@ if [ -n "$ENH_DIR" ]; then
   echo "gen-mounts: wrote .gen/enhancements/_index.md for the enhancements section ($(printf '%s\n' "$want" | grep -c .) pages, commit $ENH_SHA)"
 fi
 
+# The Roadmap page: outside every version, like the section whose statuses it
+# shows, and only in a build that has that section.
+rm -rf .gen/roadmap
+if [ -n "$ENH_DIR" ]; then
+  mkdir -p .gen/roadmap
+  printf -- '---\ntitle: Roadmap\ndescription: What you can do with OPM today, and what comes next.\nurl: /roadmap/\nsitemap:\n  disable: true\nparams:\n  llms: false\n---\n' > .gen/roadmap/_index.md
+fi
+
 # The docs bundles of a version: "<tree>\t<dir>" per bundle-backed repository.
 DB=data/opm/docs-bundles.json
 [ -f "$DB" ] || { echo "gen-mounts: $DB is missing (gen-docs-bundles.sh runs first)" >&2; exit 1; }
@@ -140,6 +148,7 @@ mkdir -p "$(dirname "$out")"
     for d in enhancements .gen/enhancements; do
       printf '[[mounts]]\n  source = "%s"\n  target = "content/enhancements"\n  [mounts.sites.matrix]\n    versions = ["%s"]\n' "$d" "$def"
     done
+    printf '[[mounts]]\n  source = ".gen/roadmap"\n  target = "content/roadmap"\n  [mounts.sites.matrix]\n    versions = ["%s"]\n' "$def"
   fi
   # The bundles as assets, only the files a bundle may hold, where the
   # adapters site/catalogs/_content.gotmpl and site/enhancements/_content.gotmpl

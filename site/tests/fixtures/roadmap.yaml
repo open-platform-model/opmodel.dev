@@ -1,0 +1,80 @@
+# The roadmap of the test site: test-site.sh lays it over roadmap/roadmap.yaml
+# in every copy, because the real one names enhancements that the fixture
+# bundle does not have. A card for each status and step count of the fixture's
+# enhancements, one for each way to have none, two in one cell, and a row
+# without a card.
+headline: The fixture is stable, and 1.x is still growing.
+today: Fixture 1.0 came out on 21 December 2026. The next work rounds off 1.x.
+stages:
+  - {id: today, name: Works in the fixture, sub: 1.0 to 1.2, state: done}
+  - {id: v1, name: Next in fixture 1.x, sub: nothing breaks, state: now}
+  - {id: v2, name: Fixture 2.0, sub: a new major, state: next}
+  - {id: later, name: After fixture 2.0, sub: ideas, state: later}
+rows:
+  - {id: describe, name: Describe a fixture, sub: for the people who write}
+  - {id: run, name: Run a fixture, sub: for the people who deploy}
+  - {id: platform, name: Build a fixture platform, sub: for the team that offers it}
+  - {id: trust, name: Trust the fixture, sub: for everybody}
+items:
+  # Not in the order of the stages or the rows: the page puts them there.
+  - id: dream
+    stage: later
+    row: platform
+    title: Publish a whole fixture
+    what: Define it once and build others on it.
+  - id: agreed
+    stage: v2
+    row: platform
+    title: Upgrade one app at a time
+    what: Each app uses the version that its author tested.
+    today: A change renders every app again.
+    done: Two apps use two versions side by side.
+    enhancement: "0026"
+  - id: agreed-again
+    stage: v2
+    row: platform
+    title: Generate the platform
+    what: A second card of the same enhancement.
+    enhancement: "0026"
+  - id: undesigned
+    stage: v1
+    row: platform
+    title: Swap a fixture provider
+    what: Nobody has designed it yet.
+  - id: undesigned-v2
+    stage: v2
+    row: run
+    title: Roll a fixture back
+    what: Nobody has designed this one either.
+  - id: drafted-legacy
+    stage: v1
+    row: run
+    title: Move a running fixture
+    what: Its enhancement counts no steps.
+    enhancement: "0001"
+  - id: released-with-design
+    stage: today
+    row: run
+    title: Deploy a fixture by hand
+    what: It came out with a design.
+    since: {version: "1.2", day: "2026-12-24"}
+    enhancement: "0040"
+  - id: turned-down
+    stage: later
+    row: describe
+    title: Describe a fixture by voice
+    what: Its enhancement was rejected.
+    enhancement: "0041"
+  - id: drafted
+    stage: v1
+    row: describe
+    title: 'Keep <keys> & "passwords" apart'
+    what: Mark a setting as secret once.
+    note: The old way goes in 2.0.
+    enhancement: "0042"
+  - id: released-plain
+    stage: today
+    row: describe
+    title: Describe a fixture once
+    what: It is part of what the fixture is.
+    since: {version: "1.0", day: "2026-12-21"}
