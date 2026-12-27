@@ -84,7 +84,8 @@ opmodel.dev/
 │   ├── themes/hextra/          # Vendored Hextra v0.13.0 (runtime files only; hextra.COMMIT)
 │   ├── versions.conf           # Each site version's label, weight and default (see Site versions)
 │   ├── scripts/                # Build, checks, dev server, vendoring, host-side runner and dates
-│   ├── tools/                  # Brand rasters: favicons.py, og-card.{py,html} (task brand:*)
+│   ├── tools/                  # Brand rasters: favicons.py, og-card.{py,html} (task brand:*); diagram-images.py
+│   ├── diagram-images/         # A PNG of each diagram, light and dark, for use outside the site (task diagrams:images)
 │   └── tests/                  # Fixture bundles, check cases, dialect pages, base-path build, browser QA, two-version test
 ├── Taskfile.yml
 └── README.md
@@ -102,11 +103,13 @@ task test:site         # Prove every check fails when it should (fixtures), then
 task shots             # Build, then screenshot every figure page and the extras, and check every Enhancements diagram, into site/.shots/
 task qa                # shots, the axe accessibility, search and theme switch smoke tests
 task ci                # check, image, build, test:site
-task check             # openspec validate
+task check             # openspec validate, and task diagrams:check
 task image             # Build the site's image if its tag is missing
 task qa:image          # Build the QA image if its tag is missing
 task brand:favicons    # Regenerate the favicon PNGs and favicon.ico from the drawn SVGs
 task brand:og          # Regenerate the Open Graph card, site/static/images/og-default.png
+task diagrams:images   # Make the PNG of every diagram again, in site/diagram-images/
+task diagrams:check    # Fail when one of those pictures is older than its diagram
 task bundles:pull      # Pull, verify, lint and unpack every docs bundle of site/bundles.cue into site/.bundles/ (network)
 task versions:test     # A two-version build (v1.0 from the pull, a fixture v0.9) into site/.check/versions-test/
 task clean             # Remove generated files
@@ -122,7 +125,7 @@ The `Site` workflow (`.github/workflows/site.yml`) builds and tests the site on 
 | Workflow scanner tests | `task workflows:scan:test`: proves `task workflows:scan` on six small trees in a temp folder, and checks the files that no scanner rule covers (needs Docker and jq) |
 | Scan the workflows | `task workflows:scan`: zizmor over `.github/`, offline, from a digest-pinned image; any finding fails the job (`task workflows:scan -- --format json` for another output) |
 | Pull the docs bundles | `task bundles:pull`: anonymous, no token; the `browser` job waits for `build` and pulls its lock frozen: `OPM_BUNDLES_FROZEN=<lock> task bundles:pull` |
-| Check, build and test the site | `task ci`: `check` (`openspec:check`, with the Durable decisions check), `image`, `build`, `test:site` |
+| Check, build and test the site | `task ci`: `check` (`openspec:check`, with the Durable decisions check, and `diagrams:check`), `image`, `build`, `test:site` |
 | The build leaves the tree clean | `task ci`, then `git status --porcelain` |
 | Source pages on main (the `sources-main` job, not published) | `task build:edge` (every repository comes from its `edge` docs bundle) |
 | Build for GitHub Pages (interim) | `OPM_BASE_URL=https://open-platform-model.github.io/opmodel.dev/ task build`, after the steps above (see GitHub Pages (interim) below) |
@@ -353,6 +356,15 @@ A new figure name is a change to the page dialect. Add it to docs-kit's C11 and 
 One diagram is site-owned and outside the dialect: the landing's `opm/landing-overview`, a shorter `module-to-cluster`, which only `site/content/_index.md` calls. It is not in C11's figure names or `figure-titles.html` (the home page has no Markdown output). It is stacked at every width, so that the cards below it begin on the first screen (`task shots` checks both), and it passes `showCaption` set to `false`. A dialect figure always shows its caption and never passes `showCaption`.
 
 To check a figure, run `task qa` and read its PNGs in `site/.shots/<page>/` in all six variants: light, dark, both theme and OS mismatches, and phone light and dark. A figure that no page uses yet is only on the test site's start page: `OPM_BUNDLES=site/tests/fixtures/bundles OPM_VERSIONS_CONF=tests/fixtures/versions.conf task build`, then `sh site/scripts/run-in-image.sh shots`, and a plain `task build` afterwards.
+
+### Pictures of the diagrams
+
+`site/diagram-images/` holds a PNG of each diagram, for a README, slides or a post. The site never shows them: it draws the diagrams itself.
+
+- **Which one.** `<name>-light.png` belongs on a light page and `<name>-dark.png` on a dark one, and `<name>` is the name that a page uses. Each has the background of the site's own theme and is readable on any page. In a README on GitHub, `<picture>` with `prefers-color-scheme` shows each reader the right one.
+- **What is in it.** The desktop form with its caption, at double scale: show it 704 px wide or less. The landing's diagram has one form and no caption, and is 448 px wide. A picture has no text for a screen reader, so give it the `description` of its shortcode as its alt text.
+- **After a change.** Run `task diagrams:images`, look at the pictures that `git status` names, and commit them with `made-from.sha256`. It builds the test site into `site/.check/`, where every diagram stands, and leaves `site/public/` alone. Never edit a picture by hand.
+- **When they are old.** `task check` fails (`task diagrams:check`), in CI too, and names what changed. It compares the files that a diagram is made of with the ones that the pictures were made from. Every stylesheet of the site counts, because a rule in any of them can reach a diagram. So a change that no diagram shows can fail too: then the task changes only `made-from.sha256`.
 
 See the main [OPM documentation](https://github.com/open-platform-model) for general contribution guidelines.
 

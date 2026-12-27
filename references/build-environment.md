@@ -1,6 +1,6 @@
 # Build environment: Docker, images, network and host git
 
-Covers how the site is built, served and tested: the two images, the network rule, the host requirements, git dates, the brand tasks and the comment-rule task. Bundle pulls and URLs are not here.
+Covers how the site is built, served and tested: the two images, the network rule, the host requirements, git dates, the brand tasks, the image files of the diagrams and the comment-rule task. Bundle pulls and URLs are not here.
 
 ## Docker only
 
@@ -25,9 +25,10 @@ The host needs git, awk and jq. Git runs on the host for this repository only; n
 
 No other repository needs to be on disk, and there is no source-root variable. To see a branch of a source repository, build its bundle there and pull it locally (`OPM_BUNDLES_LOCAL` on `task bundles:pull build`, or on `task build:edge` to check it against every other `main`).
 
-## Brand marks and comment rule
+## Brand marks, pictures of the diagrams, and comment rule
 
 - `task brand:favicons` and `task brand:og` regenerate the favicons and the Open Graph card in the QA image with no network. The output is committed and never hand-edited: redraw the SVGs, or change the title or description, and rerun. The README has the brand rules.
+- `task diagrams:images` makes the PNG files of the diagrams in `site/diagram-images/` the same way, from a build of the test site in `site/.check/`. They are committed too, but no page shows them. `task diagrams:check`, a part of `task check`, fails when they are older than the diagrams. The README has the rules.
 - `task cite-lint` runs the comment rule of the enhancements repo at a pinned commit, with no exclude. It needs the network and a host Go toolchain, so it is not part of `task check` or `task ci`. CI runs the same rule in a job that calls the reusable workflow of the `.github` repo; keep the pinned commit in the Taskfile equal to that workflow's default at each `.github` pin move, and put any exclude in both places with a reason.
 
 ## Pitfalls

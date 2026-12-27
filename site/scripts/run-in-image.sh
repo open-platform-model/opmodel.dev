@@ -17,6 +17,8 @@
 #   run-in-image.sh qa-tag   print that tag
 #   run-in-image.sh shots    site/tests/browser/shots.py and diagrams.py over the built site/public/, --network none -> site/.shots/
 #   run-in-image.sh qa       shots.py and diagrams.py, then a11y.py, search.py and theme_reveal.py, --network none, no published port
+#   run-in-image.sh diagram-images  build the test site into site/.check/diagram-images/, then site/tools/diagram-images.py
+#                            over it, --network none -> site/diagram-images/ and its made-from.sha256
 #
 # Environment. Each is read from the environment first; an empty value counts as unset.
 #   SITE_PORT          host port for serve (default 1313).
@@ -155,6 +157,17 @@ case "$mode" in
     cmd="python3 $b/shots.py && python3 $b/diagrams.py"
     if [ "$mode" = qa ]; then cmd="$cmd && python3 $b/a11y.py && python3 $b/search.py && python3 $b/theme_reveal.py"; fi
     run --network none --env PYTHONDONTWRITEBYTECODE=1 --entrypoint sh "$(qa_tag)" -c "$cmd" ;;
+  diagram-images)
+    # The test site, the one build that draws every diagram, goes to its own
+    # folder, so site/public/ keeps the last build of the real site. Then the
+    # pictures, then the record that check-diagram-images.sh compares with.
+    image >/dev/null; qa_image >/dev/null; host_steps
+    ( run --network none --env OPM_BUNDLES=/bundles --env OPM_VERSIONS_CONF=tests/fixtures/versions.conf \
+        --env "OPM_SITE_COMMIT=$SITE" --volume "$repo/site/tests/fixtures/bundles:/bundles:ro" \
+        --entrypoint sh "$(tag)" /work/repo/site/scripts/build-all.sh \
+        --public .check/diagram-images/public --check .check/diagram-images/nav )
+    ( run --network none --env PYTHONDONTWRITEBYTECODE=1 --entrypoint python3 "$(qa_tag)" /work/repo/site/tools/diagram-images.py )
+    sh "$repo/site/scripts/check-diagram-images.sh" --record ;;
   pull)
     # The only network step besides the image builds:
     # opm-docs resolves the tabs and site versions of the pull config
