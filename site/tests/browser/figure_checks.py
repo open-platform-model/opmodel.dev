@@ -137,8 +137,8 @@ INTO = {
         "points at instance files": ["OPM controller"],
     },
     "One module, many objects": {
-        "seafile": ["files-seafile", "files-seafile-data"],
-        "mariadb": ["files-mariadb", "files-mariadb-db"],
+        "seafile": ["files-seafile", "HTTPRoute"],
+        "mariadb": ["files-mariadb"],
         "memcached": ["files-memcached"],
     },
 }

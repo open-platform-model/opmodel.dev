@@ -466,7 +466,8 @@ a catalog that makes the objects for a backup tool
 Example
 nobody has published a provider yet' "PersistentVolumeClaim StorageClass volume backup provider example" \
     'persistentvolumeclaim.*storageclass.*volume.*backup.*provider.*backups'
-  # The rule stands as in web_app; each value stands before its own result.
+  # The rule stands as in web_app; each value stands before its own result. The
+  # refusal is said in plain words: the message of opm is another one from 1.4 on.
   diagram_case rule-and-value "A rule and a value" \
     "CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops." \
     'replicas: int & >=1 | *1
@@ -479,8 +480,10 @@ you
 replicas: 3
 replicas: 0
 refused
-before anything reaches the cluster' "replicas whole 3 nothing 1 0 refused cluster" \
-    'replicas: int & >=1 | \*1.*replicas: 3.*3.*nothing.*1.*replicas: 0.*refused' '0|1'
+before anything reaches the cluster
+the rule says at least 1' "replicas whole 3 nothing 1 0 refused cluster" \
+    'replicas: int & >=1 | \*1.*replicas: 3.*3.*nothing.*1.*replicas: 0.*refused' '0|1' \
+    'out of bounds?'
   # The lines stand in the order of web_app's components.cue, and no word in the
   # drawing is an object: that is the platform's part of the story.
   diagram_case inside-a-component "Inside a component" \
@@ -505,25 +508,26 @@ stateless
     ok "diagram/indented" "the lines of components.cue keep their indentation"
   else bad "diagram/indented" "the lines of components.cue lost their indentation"; fi
   diagram_case one-module-many-objects "One module, many objects" \
-    "Seafile, deployed as files with a web address, has three components. The same rules turn them into nine objects." \
+    "Seafile, deployed as files with a web address, has three components. The same rules turn each of them into its objects." \
     'Component
 web address
-StatefulSet files-seafile
+StatefulSet files-seafile, with a disk
 Service files-seafile
-PersistentVolumeClaim files-seafile-data
 HTTPRoute files-seafile
-StatefulSet files-mariadb
+StatefulSet files-mariadb, with a disk
 Service files-mariadb
-PersistentVolumeClaim files-mariadb-db
 Deployment files-memcached
-Service files-memcached' "seafile mariadb memcached files-seafile files-seafile-data files-mariadb files-mariadb-db files-memcached StatefulSet Deployment Service PersistentVolumeClaim HTTPRoute" \
-    'seafile.*files-seafile.*mariadb.*files-mariadb.*memcached.*files-memcached'
-  # Nine objects, each drawn once, and no tenth.
+Service files-memcached' "seafile mariadb memcached files-seafile files-mariadb files-memcached StatefulSet Deployment Service HTTPRoute disk" \
+    'seafile.*files-seafile.*mariadb.*files-mariadb.*memcached.*files-memcached' "" \
+    'PersistentVolumeClaims?|nine|seven'
+  # The objects that a render makes with catalog 4 and with catalog 5, each drawn
+  # once. The claims of the disks are not among them: catalog 4 makes them as
+  # objects, in catalog 5 the StatefulSet does, and under other names.
   objects=$(figures_of "$s" | grep -F '<figure class="opm-fig opm-dia" data-title="One module, many objects"' | drawing_of | words_of |
     grep -oE '[A-Z][A-Za-z]+ files-[a-z-]+' | sort | tr '\n' ';')
-  want='Deployment files-memcached;HTTPRoute files-seafile;PersistentVolumeClaim files-mariadb-db;PersistentVolumeClaim files-seafile-data;Service files-mariadb;Service files-memcached;Service files-seafile;StatefulSet files-mariadb;StatefulSet files-seafile;'
-  if [ "$objects" = "$want" ]; then ok "diagram/nine-objects" "the diagram of Seafile shows its nine objects, each once"
-  else bad "diagram/nine-objects" "it shows: ${objects:-no object}"; fi
+  want='Deployment files-memcached;HTTPRoute files-seafile;Service files-mariadb;Service files-memcached;Service files-seafile;StatefulSet files-mariadb;StatefulSet files-seafile;'
+  if [ "$objects" = "$want" ]; then ok "diagram/seafile-objects" "the diagram of Seafile shows the objects of every render, each once"
+  else bad "diagram/seafile-objects" "it shows: ${objects:-no object}"; fi
 
   # What only the replaced drawings used is gone: every drawing that is left is
   # one a shortcode calls, every class figures.css styles stands in a figure of
@@ -570,7 +574,7 @@ Three ways to deploy|One instance has one owner: the CLI or the controller appli
 One need, any provider|The app says what it needs, and the platform decides who delivers it.
 A rule and a value|CUE puts the rule and your value together. When they agree you get a result, and when they do not, OPM stops.
 Inside a component|None of them names a Deployment or a Service.
-One module, many objects|The same rules turn them into nine objects.
+One module, many objects|The same rules turn each of them into its objects.
 EOF
   if [ -z "$why" ]; then ok "search/diagrams" "the index of the start page holds the caption of each of the nine diagrams and none of the words inside them"
   else bad "search/diagrams" "$why"; fi
