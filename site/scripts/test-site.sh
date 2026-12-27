@@ -1198,6 +1198,10 @@ card_of() { sed 's/<[^<>]*data-item=/\n&/g; s/data-details=/\n&/g' | awk -v id="
 details_of() { sed 's/data-details=/\n&/g; s/<[^<>]*data-item=/\n&/g; s/<div[^<>]* role=\(cell\|row\)[ >]/\n&/g; s/<ul[^<>]*opm-rm-key/\n&/g; s/<p[^<>]*opm-rm-foot/\n&/g' | awk -v id="$1" 'match($0, /^data-details=[^ >]+/) { t = substr($0, 1, RLENGTH); sub(/data-details=/, "", t); if (t == id) print "<" $0 }'; }
 # card_words ID: its words, without the empty cells and the row after it.
 card_words() { card_of "$1" | words_of | sed 's/ Nothing yet .*//; s/ Nothing planned .*//; s/ Trust the fixture .*//'; }
+# late_cards LOG: the cards that the build warned about, sorted, on one line. A
+# warning is a line that GitHub shows on the run's summary: ::warning:: must
+# open it. One that names no card stands as it is.
+late_cards() { grep -E '^::warning( [^:]*)?::' "$1" | sed 's/.*card "\([^"]*\)".*/\1/' | sort | tr '\n' ' '; }
 
 if [ $rc -eq 0 ]; then
   R=$OUT/$name/site/public
@@ -1388,14 +1392,36 @@ CARDS
 DETAILS
   if [ -z "$why" ]; then ok "roadmap/details" "each card has its details: what it brings, how it is today, when it is done, the day of a release, its enhancement with title, status, steps and button, its page to read more, and no heading over nothing"
   else bad "roadmap/details" "$why"; fi
+
+  # turned-down is the one card of the fixture whose enhancement is closed
+  # under a later stage. released-with-design is delivered where it belongs.
+  got=$(late_cards "$OUT/$name/log")
+  if [ "$got" = "turned-down " ]; then ok "roadmap/late" "the build goes on and warns once, of the one card whose enhancement was rejected"
+  else bad "roadmap/late" "the build warned of: ${got:-nothing}, want turned-down"; fi
 fi
+
+# A card is late when its enhancement is delivered or closed and it still stands
+# under a later stage. The build says so, once for each card, and goes on. A
+# card under the first stage is never late, whatever became of its enhancement.
+name=roadmap-late
+copy_site "$name"
+d=$OUT/$name/site/.bundles/enhancements/edge/data/enhancements.json
+jq '{"0026": "delivered", "0042": "delivered", "0001": "superseded", "0041": "withdrawn", "0040": "superseded"} as $to
+  | .entries |= map(.status = ($to[.id] // .status))' "$d" > "$d.tmp" && mv "$d.tmp" "$d"
+build "$name"; rc=$?
+got=$(late_cards "$OUT/$name/log"); want='agreed agreed-again drafted drafted-legacy turned-down '
+if [ $rc -ne 0 ]; then bad "$name" "a late card stopped the build (exit $rc)" "$OUT/$name/log"
+elif [ ! -f "$OUT/$name/site/public/roadmap/index.html" ]; then bad "$name" "no page at /roadmap/"
+elif [ "$got" = "$want" ]; then ok "$name" "the build ends well and warns once of each card under a later stage whose enhancement is delivered, superseded or withdrawn, two cards of one enhancement included, and of none under the first"
+else bad "$name" "the build warned of: ${got:-nothing}, want $want"; fi
 
 # The status is read, never written down: with other data the same file gives
 # another card.
 name=roadmap-status-moves
 copy_site "$name"
 for d in "$OUT/$name/site/.bundles/enhancements/edge/data/enhancements.json"; do
-  jq '(.entries[] | select(.id == "0042")) |= (.status = "accepted" | .progress = {done: 3, total: 4})' "$d" > "$d.tmp" && mv "$d.tmp" "$d"
+  jq '(.entries[] | select(.id == "0042")) |= (.status = "accepted" | .progress = {done: 3, total: 4})
+    | (.entries[] | select(.id == "0041")).status = "draft"' "$d" > "$d.tmp" && mv "$d.tmp" "$d"
 done
 build "$name"; rc=$?
 if [ $rc -ne 0 ]; then bad "$name" "the build failed (exit $rc)" "$OUT/$name/log"
@@ -1403,6 +1429,10 @@ else
   cw=$(main_of "$OUT/$name/site/public/roadmap/index.html" | card_words drafted)
   if printf '%s\n' "$cw" | grep -q 'Accepted.*3 of 4 steps' && ! printf '%s\n' "$cw" | grep -q 'Draft'; then ok "$name" "a card follows the enhancements data to Accepted, 3 of 4 steps, with the roadmap file untouched"
   else bad "$name" "the card of 0042 reads: ${cw:-nothing}"; fi
+  # Here 0041 is a draft again, so no card is late.
+  got=$(late_cards "$OUT/$name/log")
+  if [ -z "$got" ]; then ok "$name/not-late" "no warning while every card's enhancement is a draft, accepted, or delivered under the first stage"
+  else bad "$name/not-late" "the build warned of: $got"; fi
 fi
 
 # Without the Enhancements section the statuses are missing, so there is no
