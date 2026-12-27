@@ -644,6 +644,7 @@ your instance is turned into Kubernetes objects by the rules of the platform'
   told where-things-live "Where things live" 'The registry is where published things are kept
 a platform only when the cluster has none: opm makes it from the versions that your instance names. The cluster is where shop runs
 the ModuleInstance shop, the record
+Each arrow is a command, and points to where its result goes.
 From the registry to your machine, opm module init brings a template, and opm instance init writes an instance of web_app, to deploy.
 From your machine to the registry, opm module publish brings your module.
 From your machine to the cluster, opm instance apply brings shop'
