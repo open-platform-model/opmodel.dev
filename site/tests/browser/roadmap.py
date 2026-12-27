@@ -12,14 +12,20 @@ roadmap_details.py opens the cards.
   the button has, and the steps of the enhancements data (site/.bundles/).
 - check_key: the key gives each word one look, a card's word has the look of
   the key, and the looks are amber, blue, green and dashed without a fill.
+- check_banner: the status banner on the Enhancements pages has the fill, the
+  line and the text colour of the roadmap's label, for each status in both
+  themes, and its words are readable on it. It opens a page of each status
+  that an entry has; a status that no entry has is set on a banner by hand.
+- check_grey: nothing on the roadmap but the status labels has a colour, the
+  details of the closed cards included.
 - check_dates: no day, month, quarter or year ahead stands on the page.
 - check_phone: at 390 and 320 px nothing scrolls sideways or is cut off.
 - check_menu: on a page of each kind, from the width at which the menu shows
   its tabs, the tabs stand on one line, inside the window and off each other.
 
 A card is an element with data-item=<its id>. The table, its rows and its
-headers are found by their roles. The last two checks first prove, on a page
-broken for it, that they can fail."""
+headers are found by their roles. check_grey, check_phone and check_menu also
+prove, on a page broken for it, that they can fail."""
 
 import datetime
 import json
@@ -28,7 +34,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from figure_checks import SIDEWAYS
+from figure_checks import SIDEWAYS, contrast
 from qa_common import SITE, catalog_pages, default_version, enhancement_pages, new_page, roadmap_pages, serve
 
 URL = "/roadmap/"
@@ -41,6 +47,9 @@ KEY = {  # the word: what the key says beside it, the look it has
     "Delivered": ("built", "green"),
     "Released": ("in a version you can install", "green"),
 }
+# Every status an enhancement can have, and its colour everywhere on the site.
+STATUS = {"draft": "amber", "accepted": "blue", "delivered": "green", "rejected": "grey", "superseded": "grey", "withdrawn": "grey"}
+BANNER = ".opm-enh-status"
 # From md (48rem = 768 px) the navbar shows the tabs; below it the phone menu does.
 MENU_WIDTHS = [768, 780, 800, 820, 850, 880, 912, 960, 1000, 1024, 1060, 1100, 1280, 1536]
 MONTHS = "January February March April May June July August September October November December".split()
@@ -55,6 +64,48 @@ LOOK = """(e) => {
   c.fillRect(0, 0, 1, 1)
   return { fill: [...c.getImageData(0, 0, 1, 1).data], dashed: s.borderTopStyle === 'dashed',
            all: [s.backgroundColor, s.borderTopColor, s.borderTopStyle, s.color].join(' | ') }
+}"""
+
+# The three colours of a status on an element, whose line is at its left side:
+# red, green, blue and alpha, so that two ways to write a colour compare equal.
+# seen is the fill as it shows on the page, because some greys of the dark theme
+# are a thin white, too thin to tell its hue by itself.
+COLOURS = """(e) => {
+  const s = getComputedStyle(e)
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const rgba = (...colours) => {
+    c.clearRect(0, 0, 1, 1)
+    for (const colour of colours) { c.fillStyle = colour; c.fillRect(0, 0, 1, 1) }
+    return [...c.getImageData(0, 0, 1, 1).data]
+  }
+  const page = document.documentElement.classList.contains('dark') ? '#000' : '#fff'
+  return { fill: rgba(s.backgroundColor), line: rgba(s.borderLeftColor), text: rgba(s.color), seen: rgba(page, s.backgroundColor) }
+}"""
+
+# What has a colour in main, outside the status labels: each element with its
+# ::before and ::after, and the ones that do not show, because they may open.
+COLOURED = """(main) => {
+  const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  const coloured = (colour) => {
+    for (const layer of ['#808080', colour]) { c.fillStyle = layer; c.fillRect(0, 0, 1, 1) }
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data
+    return Math.max(r, g, b) - Math.min(r, g, b) > 8
+  }
+  const found = new Set()
+  for (const e of [main, ...main.querySelectorAll('*')]) {
+    if (e.closest('.opm-status')) continue
+    for (const part of ['', '::before', '::after']) {
+      const s = getComputedStyle(e, part || null)
+      if (part && s.content === 'none') continue
+      const seen = { text: s.color, fill: s.backgroundColor, picture: s.backgroundImage, shadow: s.boxShadow }
+      for (const side of ['Top', 'Right', 'Bottom', 'Left']) if (parseFloat(s[`border${side}Width`])) seen[`${side.toLowerCase()} line`] = s[`border${side}Color`]
+      if (e instanceof SVGElement) Object.assign(seen, { 'svg fill': s.fill, 'svg line': s.stroke })
+      for (const [what, value] of Object.entries(seen))
+        for (const colour of value.match(/[a-z]+\\([^()]*\\)|#[0-9a-f]+/gi) || [])
+          if (CSS.supports('color', colour) && coloured(colour)) found.add(`the ${what} of ${e.localName}${e.classList.length ? '.' + e.classList[0] : ''}${part} is ${colour}`)
+    }
+  }
+  return [...found]
 }"""
 
 # The words of an element that show, with a space between two pieces that
@@ -224,6 +275,73 @@ def check_key(browser, base):
     return failures
 
 
+def same(a, b):
+    """Whether two colours of COLOURS are one, rounding aside."""
+    return all(abs(x - y) <= 1 for x, y in zip(a, b))
+
+
+def check_banner(browser, base):
+    data = json.loads((SITE / ".bundles/enhancements/edge/data/enhancements.json").read_text())
+    entry = {}
+    for e in data["entries"]:
+        entry.setdefault(e["status"], e["id"])
+    failures = 0
+    for theme in ("light", "dark"):
+        page = opened(browser, base, URL, 1280, theme)
+        label = page.locator("main .opm-status[data-status=draft]").first
+        want = {}
+        for status in STATUS if label.count() else ():
+            # A copy, because the cards of today do not show every status.
+            label.evaluate("(e, status) => { const c = e.cloneNode(true); c.id = `label-${status}`; c.dataset.status = status; e.after(c) }", status)
+            want[status] = page.locator(f"#label-{status}").evaluate(COLOURS)
+        for status, colour in STATUS.items():
+            problems = []
+            number = entry.get(status)
+            # Any entry carries the banner; its words do not matter here.
+            page.goto(f"{base}/enhancements/{number or data['entries'][0]['id']}/", wait_until="networkidle")
+            banner = page.locator(BANNER)
+            if banner.count() != 1:
+                problems.append(f"{page.url} has {banner.count()} status banners")
+            elif number and banner.get_attribute("data-status") != status:
+                problems.append(f"{page.url} says {banner.get_attribute('data-status')}")
+            elif status not in want:
+                problems.append("the roadmap has no label to compare with")
+            else:
+                if not number:
+                    banner.evaluate("(e, status) => e.dataset.status = status", status)
+                look = banner.evaluate(COLOURS)
+                shows = hue({"fill": look["seen"]})
+                if shows != colour:
+                    problems.append(f"it is {shows}, not {colour}")
+                problems += [f"its {part} is {look[part]}, on the roadmap {want[status][part]}" for part in ("fill", "line", "text") if not same(look[part], want[status][part])]
+                problems += [f"its words are hard to read: {low}" for low in contrast(page, BANNER)]
+            failures += report(f"banner {status} {theme}", problems, f"{colour}, the colours of the roadmap ({'entry ' + number if number else 'set by hand'})")
+        # A page of the section that is no entry has no status, so no colour of one.
+        page.goto(base + "/enhancements/", wait_until="networkidle")
+        banner = page.locator(BANNER)
+        found = hue({"fill": banner.evaluate(COLOURS)["seen"]}) if banner.count() == 1 else "not there"
+        failures += report(f"banner of the section page {theme}", [f"it is {found}, not grey"] if found != "grey" else [], "grey, for it has no status")
+        page.context.close()
+    return failures
+
+
+def check_grey(browser, base):
+    failures = 0
+    for theme in ("light", "dark"):
+        page = opened(browser, base, URL, 1280, theme)
+        main = page.locator("main")
+        problems = [] if page.locator(CARDS).count() else ["the page shows no card"]
+        problems += main.evaluate(COLOURED)
+        for broken in ("color: #1d4ed8", "background: linear-gradient(90deg, #15803d 25%, #fff 25%)", "border-left: 1px solid oklch(75% 0.12 254)"):
+            main.evaluate("(e, style) => e.insertAdjacentHTML('beforeend', `<p class=canary style='${style}'>coloured</p>`)", broken)
+            if not any("canary" in x for x in main.evaluate(COLOURED)):
+                problems.append(f"an element with {broken} was not noticed")
+            main.evaluate("e => e.querySelector('.canary').remove()")
+        page.context.close()
+        failures += report(f"grey {theme}", problems, "only the status labels have a colour")
+    return failures
+
+
 def ahead(text, today):
     """The dates in the text that lie after today."""
     found = []
@@ -307,6 +425,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         failures = check_places(browser, base) + check_status(browser, base) + check_key(browser, base)
+        failures += check_banner(browser, base) + check_grey(browser, base)
         failures += check_dates(browser, base) + check_phone(browser, base) + check_menu(browser, base, default_version())
         browser.close()
     print(f"roadmap: FAILED, {failures} problem(s)" if failures else "roadmap: OK")
