@@ -159,11 +159,13 @@ case "$mode" in
     run --network none --env PYTHONDONTWRITEBYTECODE=1 --entrypoint sh "$(qa_tag)" -c "$cmd" ;;
   diagram-images)
     # The test site, the one build that draws every diagram, goes to its own
-    # folder, so site/public/ keeps the last build of the real site. Then the
+    # folder, so site/public/ keeps the last build of the real site. The test
+    # roadmap goes with it, whose cards name the enhancements it has. Then the
     # pictures, then the record that check-diagram-images.sh compares with.
     image >/dev/null; qa_image >/dev/null; host_steps
     ( run --network none --env OPM_BUNDLES=/bundles --env OPM_VERSIONS_CONF=tests/fixtures/versions.conf \
         --env "OPM_SITE_COMMIT=$SITE" --volume "$repo/site/tests/fixtures/bundles:/bundles:ro" \
+        --volume "$repo/site/tests/fixtures/roadmap.yaml:/work/repo/site/roadmap/roadmap.yaml:ro" \
         --entrypoint sh "$(tag)" /work/repo/site/scripts/build-all.sh \
         --public .check/diagram-images/public --check .check/diagram-images/nav )
     ( run --network none --env PYTHONDONTWRITEBYTECODE=1 --entrypoint python3 "$(qa_tag)" /work/repo/site/tools/diagram-images.py )

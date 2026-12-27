@@ -1,0 +1,42 @@
+{{- /* What is wrong in site/roadmap/roadmap.yaml, one line per fault, each
+       naming its card. Takes page, road (the file) and entries (the
+       enhancements by number). layouts/roadmap/list.html stops the build on
+       any of them. */ -}}
+{{- $page := .page -}}{{- $road := .road -}}{{- $entries := .entries -}}
+{{- $stages := dict -}}{{- range $road.stages -}}{{- $stages = merge $stages (dict .id .) -}}{{- end -}}
+{{- $rows := dict -}}{{- range $road.rows -}}{{- $rows = merge $rows (dict .id .) -}}{{- end -}}
+{{- $faults := slice -}}
+{{- $seen := slice -}}
+{{- range $i := $road.items -}}
+  {{- $card := printf "card %q" (string ($i.id | default "")) -}}
+  {{- if not $i.id -}}
+    {{- $card = printf "card %q" (string ($i.title | default "")) -}}
+    {{- $faults = $faults | append (printf "%s: missing id" $card) -}}
+  {{- else if in $seen $i.id -}}
+    {{- $faults = $faults | append (printf "%s: another card has this id" $card) -}}
+  {{- else -}}
+    {{- $seen = $seen | append $i.id -}}
+  {{- end -}}
+  {{- $stage := index $stages (string ($i.stage | default "")) -}}
+  {{- if not $stage -}}{{- $faults = $faults | append (printf "%s: stage %q does not exist" $card (string ($i.stage | default ""))) -}}{{- end -}}
+  {{- if not (index $rows (string ($i.row | default ""))) -}}{{- $faults = $faults | append (printf "%s: row %q does not exist" $card (string ($i.row | default ""))) -}}{{- end -}}
+  {{- range slice "title" "what" -}}
+    {{- if not (index $i .) -}}{{- $faults = $faults | append (printf "%s: missing %s" $card .) -}}{{- end -}}
+  {{- end -}}
+  {{- with $i.enhancement -}}
+    {{- if not (index $entries (string .)) -}}{{- $faults = $faults | append (printf "%s: enhancement %q does not exist (four digits, in quotes)" $card (string .)) -}}{{- end -}}
+  {{- end -}}
+  {{- $version := "" -}}{{- $day := "" -}}
+  {{- with $i.since -}}{{- $version = .version | default "" -}}{{- $day = .day | default "" -}}{{- end -}}
+  {{- if or $i.since (and $stage (eq $stage.state "done")) -}}
+    {{- if not $version -}}{{- $faults = $faults | append (printf "%s: missing since.version" $card) -}}
+    {{- else if ne (printf "%T" $version) "string" -}}{{- $faults = $faults | append (printf "%s: since.version must be in quotes" $card) -}}{{- end -}}
+    {{- if not $day -}}{{- $faults = $faults | append (printf "%s: missing since.day" $card) -}}
+    {{- else if and (eq (printf "%T" $day) "string") (not (findRE `^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$` $day)) -}}{{- $faults = $faults | append (printf "%s: since.day %q is not a day like 2026-12-21" $card $day) -}}{{- end -}}
+  {{- end -}}
+  {{- with $i.link -}}
+    {{- if not (and .title .path) -}}{{- $faults = $faults | append (printf "%s: a link has a title and a path" $card) -}}
+    {{- else if not (site.GetPage (printf "/docs%s" (strings.TrimSuffix "/" .path))) -}}{{- $faults = $faults | append (printf "%s: link %q does not exist under /docs" $card .path) -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $faults -}}

@@ -4,7 +4,8 @@
        status and the steps of a card come from the data of the Enhancements
        section, so nobody writes them twice. scripts/gen-mounts.sh writes the
        page and mounts the file. What a card opens waits closed in the page
-       (opm/roadmap-details.html). Styles: assets/css/opm/roadmap.css. */ -}}
+       (opm/roadmap-details.html). A fault in the file stops the build and names
+       its card (opm/roadmap-faults.html). Styles: assets/css/opm/roadmap.css. */ -}}
 {{ define "main" }}
   {{- $page := . -}}
   {{- $file := resources.Get "roadmap/roadmap.yaml" -}}
@@ -14,6 +15,9 @@
   {{- with resources.Get "bundles/enhancements/edge/data/enhancements.json" -}}
     {{- range (. | transform.Unmarshal).entries -}}{{- $entries = merge $entries (dict .id .) -}}{{- end -}}
   {{- end -}}
+  {{- $faults := partial "opm/roadmap-faults.html" (dict "page" $page "road" $road "entries" $entries) -}}
+  {{- range $faults -}}{{- errorf "roadmap: %s" . -}}{{- end -}}
+  {{- if not $faults -}}
   {{- /* The cell that a stage above the table leads to: its first with a card. */ -}}
   {{- $target := dict -}}
   {{- range $s := $road.stages -}}
@@ -71,4 +75,5 @@
         {{- with site.GetPage "/docs/start/vision" }} The long view is on <a href="{{ .RelPermalink }}">{{ .Title }}</a>.{{ end }}</p>
     </main>
   </div>
+  {{- end }}
 {{ end }}

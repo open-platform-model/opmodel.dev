@@ -30,7 +30,8 @@
 #          public/enhancements/ must not exist;
 #   roadmap  with ENH_DIR set, Q2 and stray for public/roadmap/, which belongs
 #          to no version either: one page and nothing beside it. Without
-#          ENH_DIR it must not exist;
+#          ENH_DIR it must not exist. A card marked late gives a ::warning::
+#          and no failure;
 #   catalogs  with CATALOGS set (the build has the Catalogs section), Q2
 #          and stray for public/catalogs/, which belongs to no version: the
 #          /catalogs/ page and every page each segment's manifest.json lists;
@@ -200,6 +201,11 @@ if [ "$mode" = post ]; then
     stray=$(printf '%s\n' "$have" | grep . | grep -v '/index\.html$' || true)
     if [ -n "$extra" ]; then rc=1; echo "Q2 FAIL roadmap: unexpected pages:"; echo "$extra" | sed 's/^/  /'; fi
     if [ -n "$stray" ]; then rc=1; echo "STRAY FAIL roadmap: files that are no known output:"; echo "$stray" | sed 's/^/  /'; fi
+    # A card whose enhancement is delivered or closed, still under a later
+    # stage (opm/roadmap-card.html). No fault of this build: a warning, which
+    # GitHub shows on the run.
+    [ ! -f "$M/index.html" ] || { grep -oE '<[^<>]*data-late=[^<>]*>' "$M/index.html" || true; } |
+      sed -E 's/.*data-item="?([^" >]+).*data-late="?([0-9]+) ([a-z]+).*/::warning title=Roadmap::card "\1" stands under a later stage, but its enhancement \2 is \3: move it, or take it out, in site\/roadmap\/roadmap.yaml/'
   elif [ -e "$M" ]; then
     rc=1; echo "Q2 FAIL roadmap: $M exists, but the build has no enhancements section"
   fi
