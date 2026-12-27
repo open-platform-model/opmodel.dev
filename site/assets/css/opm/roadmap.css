@@ -48,15 +48,52 @@ html.dark .opm-rm {
 .opm-rm-row h3 + p { margin-top: 0.25rem; font-size: 0.85rem; line-height: 1.4; color: var(--rm-soft); }
 .opm-rm-none { font-size: 0.85rem; color: var(--rm-soft); }
 
-.opm-rm-card { padding: 0.65rem 0.75rem; border: 1px solid var(--rm-line); border-radius: 0.625rem; background: var(--rm-bg); font-size: 0.9rem; line-height: 1.35; overflow-wrap: break-word; }
+.opm-rm-card { position: relative; padding: 0.65rem 0.75rem; border: 1px solid var(--rm-line); border-radius: 0.625rem; background: var(--rm-bg); font-size: 0.9rem; line-height: 1.35; overflow-wrap: break-word; }
 .opm-rm-card + .opm-rm-card { margin-top: 0.5rem; }
-.opm-rm-title { font-weight: 500; }
+/* The title is a button as large as its card; the link lies over it. */
+.opm-rm-title { display: block; width: 100%; font-weight: 500; text-align: start; cursor: pointer; }
+.opm-rm-title::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.opm-rm-card:hover { box-shadow: 0 0 0 2px var(--rm-bar); }
+.opm-rm-card:hover .opm-rm-title { text-decoration: underline; text-underline-offset: 3px; }
+.opm-rm .opm-rm-title:focus-visible { outline: none; }
+.opm-rm-card:has(.opm-rm-title:focus-visible) { outline: 2px solid var(--rm-ink); outline-offset: 2px; }
 .opm-rm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; margin-top: 0.5rem; }
 .opm-rm-steps { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; white-space: nowrap; color: var(--rm-soft); }
 .opm-rm-steps > span { width: 2.5rem; height: 0.3rem; border-radius: 1rem; background: var(--rm-bar); overflow: hidden; }
 .opm-rm-steps i { display: block; height: 100%; background: var(--rm-ink); }
-.opm-rm-button { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.6rem; border: 1px solid var(--rm-bar); border-radius: 0.5rem; background: var(--rm-bg); font-size: 0.78rem; font-weight: 500; white-space: nowrap; }
+.opm-rm-button { position: relative; display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.6rem; border: 1px solid var(--rm-bar); border-radius: 0.5rem; background: var(--rm-bg); font-size: 0.78rem; font-weight: 500; white-space: nowrap; }
 .opm-rm-button:hover { border-color: var(--rm-ink); }
+
+/* What a card opens: at the right side, over the page. While it is open the
+   page behind takes no click, so a click beside it only closes it. */
+.opm-rm-details {
+  inset: 0 0 0 auto;
+  width: min(28rem, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: break-word;
+  border: 0;
+  border-left: 1px solid var(--rm-line);
+  background: var(--rm-bg);
+  color: var(--rm-ink);
+  font-size: 0.925rem;
+  line-height: 1.55;
+  pointer-events: auto;
+}
+.opm-rm-details::backdrop { background: rgb(0 0 0 / 0.35); }
+body:has(.opm-rm-details:popover-open) { pointer-events: none; }
+.opm-rm-close { float: right; padding: 0.25rem 0.7rem; border: 1px solid var(--rm-line); border-radius: 0.5rem; font-size: 0.85rem; cursor: pointer; }
+.opm-rm-close:hover { border-color: var(--rm-ink); }
+.opm-rm-where { font-size: 0.85rem; color: var(--rm-soft); }
+.opm-rm-details h2 { margin: 0.25rem 0 0.6rem; font-size: 1.35rem; font-weight: 650; line-height: 1.25; letter-spacing: -0.015em; }
+.opm-rm-details h2 + .opm-status { margin-bottom: 0.9rem; }
+.opm-rm-details h3 { margin-top: 0.9rem; font-size: 0.8rem; font-weight: 600; color: var(--rm-soft); }
+.opm-rm-details p a { text-decoration: underline; text-underline-offset: 3px; }
+.opm-rm-details .opm-rm-button { margin-top: 0.7rem; padding: 0.45rem 0.9rem; font-size: 0.875rem; }
 
 .opm-rm-key { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin-top: 1rem; font-size: 0.825rem; color: var(--rm-soft); list-style: none; }
 .opm-rm-foot { margin-top: 2rem; font-size: 0.875rem; color: var(--rm-soft); }

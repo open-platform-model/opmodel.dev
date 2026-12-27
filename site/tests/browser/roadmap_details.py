@@ -302,8 +302,8 @@ def check_close(browser, base, scripts, how):
                 page.reload(wait_until="networkidle")
                 break
             page.wait_for_timeout(20)
-    # A click on another card is a click beside the details too: the first ones
-    # go. Whether the other card opens with the same click is left open.
+    # A click on another card is a click beside the details too: it closes
+    # them, and presses nothing that lies under it.
     if len(cards) > 1:
         a, b = cards[0][1], cards[1][1]
         if not open_card(page, a):
@@ -313,8 +313,8 @@ def check_close(browser, base, scripts, how):
             if p:
                 page.mouse.click(*p[0])
             page.wait_for_timeout(STILL)
-            if not p or len(shown(page)) > 1 or page.get_by_role("dialog", name=title_of(a)).count():
-                problems.append("a click on another card does not close the details of the first")
+            if not p or shown(page):
+                problems.append("a click on another card does not just close the details")
     page.context.close()
     return report(f"close {how}", problems, f"{len(cards)} cards closed beside, by Close and by Escape, and opened again")
 

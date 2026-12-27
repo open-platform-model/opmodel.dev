@@ -1,0 +1,37 @@
+{{- /* What a card of the Roadmap opens. Takes the same as opm/roadmap-card.html.
+       A popover, so the browser itself opens it, closes it on Escape and on a
+       click beside it, and leads the focus in and back, with no script. */ -}}
+{{- $i := .item -}}
+<div popover id="card-{{ $i.id }}" class="opm-rm-details" role="dialog" aria-labelledby="card-{{ $i.id }}-title" data-details="{{ $i.id }}">
+  <button type="button" class="opm-rm-close" popovertarget="card-{{ $i.id }}" popovertargetaction="hide">Close</button>
+  <p class="opm-rm-where">{{ .stage.name }}</p>
+  <h2 id="card-{{ $i.id }}-title">{{ $i.title }}</h2>
+  {{ partial "opm/status-pill.html" (partial "opm/roadmap-word.html" .) }}
+  <p>{{ $i.what }}</p>
+  {{- with $i.since }}
+  <h3>Since</h3><p>OPM {{ .version }}, {{ (time.AsTime .day).Format "2 January 2006" }}</p>
+  {{- end }}
+  {{- with $i.today }}
+  <h3>Today</h3><p>{{ . }}</p>
+  {{- end }}
+  {{- with $i.done }}
+  <h3>It is done when</h3><p>{{ . }}</p>
+  {{- end }}
+  {{- with $i.note }}
+  <h3>Good to know</h3><p>{{ . }}</p>
+  {{- end }}
+  <h3>The enhancement</h3>
+  {{- with .entry }}
+  <p>{{ .id }}: {{ replace .title "`" "" }}</p>
+  <div class="opm-rm-meta">
+    {{ partial "opm/status-pill.html" (dict "status" .status) }}
+    {{ partial "opm/roadmap-steps.html" . }}
+  </div>
+  <a class="opm-rm-button" href="{{ with $.page.GetPage (printf "/enhancements/%s" .id) }}{{ .RelPermalink }}{{ end }}">Open enhancement {{ .id }}</a>
+  {{- else }}
+  <p>{{ cond (eq .stage.state "done") "None. It is part of what OPM is." "There is none yet." }}</p>
+  {{- end }}
+  {{- with $i.link }}{{ $title := .title }}{{ with site.GetPage (printf "/docs%s" (strings.TrimSuffix "/" .path)) }}
+  <h3>Read more</h3><p><a href="{{ .RelPermalink }}">{{ $title }}</a></p>
+  {{- end }}{{ end }}
+</div>

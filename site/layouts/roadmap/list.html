@@ -3,7 +3,8 @@
        and the stages across. The words are site/roadmap/roadmap.yaml's; the
        status and the steps of a card come from the data of the Enhancements
        section, so nobody writes them twice. scripts/gen-mounts.sh writes the
-       page and mounts the file. Styles: assets/css/opm/roadmap.css. */ -}}
+       page and mounts the file. What a card opens waits closed in the page
+       (opm/roadmap-details.html). Styles: assets/css/opm/roadmap.css. */ -}}
 {{ define "main" }}
   {{- $page := . -}}
   {{- $file := resources.Get "roadmap/roadmap.yaml" -}}
@@ -63,6 +64,9 @@
         <li>{{ partial "opm/status-pill.html" (dict "status" "delivered") }} built</li>
         <li>{{ partial "opm/status-pill.html" (dict "status" "delivered" "word" "Released") }} in a version you can install</li>
       </ul>
+      {{- range $s := $road.stages }}{{ range where $road.items "stage" $s.id }}
+      {{ partial "opm/roadmap-details.html" (dict "page" $page "item" . "stage" $s "entry" (index $entries (string .enhancement))) }}
+      {{- end }}{{ end }}
       <p class="opm-rm-foot">The order is a plan and not a promise, so there are no dates ahead.
         {{- with site.GetPage "/docs/start/vision" }} The long view is on <a href="{{ .RelPermalink }}">{{ .Title }}</a>.{{ end }}</p>
     </main>

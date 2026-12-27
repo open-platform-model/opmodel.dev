@@ -1,27 +1,14 @@
-{{- /* One card of the Roadmap (layouts/roadmap/list.html). Takes page, item
-       (from site/roadmap/roadmap.yaml), stage, and entry, the data of the
-       item's enhancement when it has one. A released card says the version it
-       came in, any other the status of its enhancement, and one without an
-       enhancement that nobody has designed it: an idea in the last stage, "No
-       design yet" before. */ -}}
-{{- $i := .item -}}
-{{- $e := .entry -}}
-{{- $status := "none" -}}
-{{- $word := cond (eq .stage.state "later") "Idea" "No design yet" -}}
-{{- if eq .stage.state "done" -}}
-  {{- $status = "delivered" -}}{{- $word = printf "Released in %s" $i.since.version -}}
-{{- else if $e -}}
-  {{- $status = $e.status -}}{{- $word = "" -}}
-{{- end -}}
-<div class="opm-rm-card" data-item="{{ $i.id }}">
-  <p class="opm-rm-title">{{ $i.title }}</p>
+{{- /* One card of the Roadmap (layouts/roadmap/list.html). Takes page, item,
+       stage and entry, as opm/roadmap-word.html. Its title is the button that
+       opens its details (opm/roadmap-details.html); the stylesheet spreads the
+       button over the whole card, under the link to the enhancement. */ -}}
+<div class="opm-rm-card" data-item="{{ .item.id }}">
+  <button type="button" class="opm-rm-title" popovertarget="card-{{ .item.id }}" aria-haspopup="dialog">{{ .item.title }}</button>
   <div class="opm-rm-meta">
-    {{ partial "opm/status-pill.html" (dict "status" $status "word" $word) }}
-    {{- with $e }}{{ with .progress }}{{ if gt (int .total) 0 }}
-    <span class="opm-rm-steps"><span aria-hidden="true"><i style="width:{{ div (mul 100 (int .done)) (int .total) }}%"></i></span>{{ int .done }} of {{ int .total }} steps</span>
-    {{- end }}{{ end }}{{ end }}
+    {{ partial "opm/status-pill.html" (partial "opm/roadmap-word.html" .) }}
+    {{ with .entry }}{{ partial "opm/roadmap-steps.html" . }}{{ end }}
   </div>
-  {{- with $e }}
+  {{- with .entry }}
   <a class="opm-rm-button" href="{{ with $.page.GetPage (printf "/enhancements/%s" .id) }}{{ .RelPermalink }}{{ end }}">Enhancement {{ .id }}</a>
   {{- end }}
 </div>
