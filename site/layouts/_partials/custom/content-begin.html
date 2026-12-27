@@ -8,6 +8,8 @@
          section page keeps its dialect type as params.docType, since its
          Hugo type is the section's), and on a Catalogs member page its
          version badges in the same row (opm/history-badge.html);
+       - on a Catalogs page with a "What changed" timeline, a button that leads
+         down to it (opm/history-hint.html);
        - Pagefind metadata: the breadcrumb, shown in the search palette. */ -}}
 {{- if not .IsHome }}{{ with .Description -}}
   <p class="opm-lead" data-pagefind-meta="description">{{ . }}</p>
@@ -29,6 +31,7 @@
 {{- else -}}
   {{- $type -}}
 {{- end -}}
+{{- if and (not .IsHome) .IsSection .Params.catalog -}}{{ partial "opm/history-hint.html" . }}{{- end -}}
 {{- /* The crumbs start below the docs root (the page's first section), so
        a result reads "Start here", not "Documentation / Start here"; a page
        at the docs root gets none. Inline metadata runs to the end of the

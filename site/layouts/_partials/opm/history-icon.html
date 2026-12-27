@@ -1,0 +1,11 @@
+{{- /* The symbol of a state of the "What changed" timeline: takes "new",
+       "added", "changed" or "removed". Its shape and colour come from
+       css/opm/history.css; the word beside it says the same. */ -}}
+{{- $paths := dict
+  "new" `<path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2"/>`
+  "added" `<path d="M8 3.2v9.6M3.2 8h9.6"/>`
+  "changed" `<path d="M3 5.6h8.5M9 3l2.8 2.6L9 8.2M13 10.6H4.5M7 8.2l-2.8 2.4L7 13"/>`
+  "removed" `<path d="M4 4l8 8M12 4l-8 8"/>`
+-}}
+<svg class="opm-tl-icon" data-state="{{ . }}" viewBox="0 0 16 16" aria-hidden="true">{{ index $paths . | safeHTML }}</svg>
+{{- /* */ -}}

@@ -1,0 +1,15 @@
+{{- /* The button under the title of a Catalogs page with a "What changed"
+       timeline, which stands below the list of members: it leads there, and
+       says in a few words what this segment brought. Takes the page; prints
+       nothing without a timeline. */ -}}
+{{- $c := .Params.catalog -}}
+{{- with $c.history -}}
+  {{- with (transform.Unmarshal .).timeline -}}
+    {{- $row := index . 0 -}}
+    <p class="opm-tl-hint not-prose"><a href="#what-changed"><span><b>What changed</b> {{ if $row.entries }}in {{ $row.label }}:{{ else }}in the last versions{{ end }}
+      {{- range $i, $e := $row.entries }}
+        {{- $n := int (.count | default (len (.items | default slice))) }}
+        {{- if $i }},{{ end }} <span class="opm-tl-count">{{ partial "opm/history-icon.html" .state }}{{ $n }} {{ if ne .state "new" }}{{ .state }}{{ else }}new version{{ if ne $n 1 }}s{{ end }}{{ end }}</span>
+      {{- end }}</span><svg class="opm-tl-down" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v9.5M3.8 8.5 8 12.7l4.2-4.2"/></svg></a></p>
+  {{- end -}}
+{{- end -}}

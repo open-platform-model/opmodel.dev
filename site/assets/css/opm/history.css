@@ -13,14 +13,16 @@
    word without a box; a name is the only thing with a pill, so the two are
    never taken for each other. Each state differs in shape and symbol too, not
    by colour alone. */
-.opm-timeline {
-  --tl-gutter: 5.4rem; --tl-line: 3.62rem;
+.opm-timeline, .opm-tl-hint {
   --tl-rule: #e5e7eb; --tl-dot: #d1d5db; --tl-muted: #4b5563; --tl-text: #111827; --tl-ink: #fff; --tl-page: #fff;
   --tl-new: #7e22ce; --tl-added: #15803d; --tl-changed: #1d4ed8; --tl-removed: #b91c1c;
   --tl-old-bg: #f3f4f6; --tl-old-line: #d1d5db; --tl-new-bg: #f3e8ff; --tl-new-line: #c084fc; --tl-new-text: #6b21a8;
+}
+.opm-timeline {
+  --tl-gutter: 5.4rem; --tl-line: 3.62rem;
   list-style: none; margin: 1.5rem 0 0; padding: 0; color: var(--tl-text); font-size: 0.9375rem; line-height: 1.5rem;
 }
-html.dark .opm-timeline {
+html.dark :is(.opm-timeline, .opm-tl-hint) {
   --tl-rule: #303030; --tl-dot: #525252; --tl-muted: #b3b3b3; --tl-text: #f5f5f5; --tl-ink: #0a0a0a; --tl-page: var(--hx-color-dark);
   --tl-new: #c084fc; --tl-added: #4ade80; --tl-changed: #7db0ff; --tl-removed: #f87171;
   --tl-old-bg: #1f1f1f; --tl-old-line: #525252; --tl-new-bg: #3b0764; --tl-new-line: #a855f7; --tl-new-text: #e9d5ff;
@@ -36,23 +38,24 @@ html.dark .opm-timeline {
 .opm-tl-row:last-child:has(> .opm-tl-none) { padding-bottom: 0 !important; }
 .opm-tl-none { color: var(--tl-muted); }
 .opm-tl-none::before { content: ""; position: absolute; inset-inline-start: calc(var(--tl-line) + 1px - 4.5px); top: 0.47rem; width: 9px; height: 9px; border-radius: 50%; background: var(--tl-dot); }
-.opm-tl-entry { --tl-c: var(--tl-changed); position: relative; }
+.opm-tl-entry { position: relative; }
 .opm-tl-entry + .opm-tl-entry { margin-top: 1.25rem; }
-.opm-tl-entry[data-state="new"] { --tl-c: var(--tl-new); }
-.opm-tl-entry[data-state="added"] { --tl-c: var(--tl-added); }
-.opm-tl-entry[data-state="removed"] { --tl-c: var(--tl-removed); }
+:is(.opm-tl-entry, .opm-tl-icon)[data-state="new"] { --tl-c: var(--tl-new); }
+:is(.opm-tl-entry, .opm-tl-icon)[data-state="added"] { --tl-c: var(--tl-added); }
+:is(.opm-tl-entry, .opm-tl-icon)[data-state="changed"] { --tl-c: var(--tl-changed); }
+:is(.opm-tl-entry, .opm-tl-icon)[data-state="removed"] { --tl-c: var(--tl-removed); }
 .opm-tl-state b { color: var(--tl-c); font-size: 1rem; font-weight: 700; }
 .opm-tl-sub { color: var(--tl-muted); font-size: 0.875rem; }
 .opm-tl-state .opm-tl-sub { margin-inline-start: 0.4rem; }
 .opm-tl-ver, .opm-tl-note { font-family: var(--hx-font-mono); font-size: 0.8125rem; }
-.opm-tl-state svg {
-  position: absolute; inset-inline-start: calc(var(--tl-line) - var(--tl-gutter) + 1px - 12px); top: 0; width: 24px; height: 24px; padding: 4.5px;
-  background: var(--tl-c); color: var(--tl-ink); border-radius: 50%;
+.opm-tl-icon {
+  width: 24px; height: 24px; padding: 4.5px; background: var(--tl-c); color: var(--tl-ink); border-radius: 50%;
   fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
 }
-.opm-tl-entry[data-state="changed"] .opm-tl-state svg { border-radius: 7px; }
-.opm-tl-entry[data-state="added"] .opm-tl-state svg { border-radius: 2px; }
-.opm-tl-entry[data-state="removed"] .opm-tl-state svg { background: var(--tl-page); color: var(--tl-c); border: 2px solid var(--tl-c); padding: 2.5px; }
+.opm-tl-icon[data-state="changed"] { border-radius: 30%; }
+.opm-tl-icon[data-state="added"] { border-radius: 9%; }
+.opm-tl-icon[data-state="removed"] { background: var(--tl-page); color: var(--tl-c); border: 2px solid var(--tl-c); padding: 2.5px; }
+.opm-tl-state .opm-tl-icon { position: absolute; inset-inline-start: calc(var(--tl-line) - var(--tl-gutter) + 1px - 12px); top: 0; }
 .opm-tl-step { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; margin: 0.5rem 0 !important; }
 .opm-tl-ver { line-height: 1.25rem; padding: 1px 7px; border: 1px solid var(--tl-old-line); border-radius: 6px; background: var(--tl-old-bg); color: var(--tl-muted); }
 .opm-tl-old { border-style: dashed; }
@@ -77,3 +80,14 @@ html.dark .opm-timeline {
   .opm-tl-state .opm-tl-sub { display: block; margin: 0; }
   .opm-tl-earlier { padding-inline-start: 5.15rem; }
 }
+
+/* The button under the title that leads down to the timeline: neutral, because
+   the colours belong to the states, whose symbols it shows. */
+.opm-tl-hint { margin: -0.25rem 0 1.25rem; font-size: 0.875rem; line-height: 1.5rem; }
+.opm-tl-hint a { display: inline-flex; align-items: center; gap: 0.6rem; max-width: 100%; padding: 0.375rem 0.75rem; border: 1px solid var(--tl-dot); border-radius: 0.5rem; background: var(--tl-page); color: var(--tl-text); text-decoration: none; }
+.opm-tl-hint a:hover { background: var(--tl-old-bg); }
+.opm-tl-hint a:focus-visible { outline: 2px solid var(--hx-color-primary-600); outline-offset: 2px; }
+.opm-tl-count { white-space: nowrap; }
+.opm-tl-hint .opm-tl-icon { display: inline-block; width: 17px; height: 17px; padding: 3px; margin: 0 0.3rem 0 0.15rem; vertical-align: -3.5px; }
+.opm-tl-hint .opm-tl-icon[data-state="removed"] { padding: 1.5px; border-width: 1.5px; }
+.opm-tl-down { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
