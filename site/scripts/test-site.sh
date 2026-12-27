@@ -1659,6 +1659,44 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# The image files of the diagrams (site/diagram-images/): each case changes one
+# thing in a copy whose pictures are recorded as fresh, and the check must name
+# it. Whether the committed pictures are fresh is task diagrams:check, so this
+# section passes also while they are old.
+DI=$OUT/diagram-images
+diagram_images() { SITE_DIR=$DI/$1 sh "$SCRIPTS/check-diagram-images.sh" $2 > "$DI/$1.log" 2>&1; }
+# images_case CASE MESSAGE COMMAND: the check fails after COMMAND, run in the
+# copy, and prints MESSAGE; with an empty MESSAGE it still passes.
+images_case() {
+  mkdir -p "$DI/$1"
+  for e in layouts assets static themes tools diagram-images; do
+    [ ! -d "$SITE/$e" ] || cp -R "$SITE/$e" "$DI/$1/"
+  done
+  if ! diagram_images "$1" --record; then bad "diagram-images/$1" "recording the pictures failed" "$DI/$1.log"; return 0; fi
+  if ! diagram_images "$1" ""; then bad "diagram-images/$1" "fresh pictures fail" "$DI/$1.log"; return 0; fi
+  (cd "$DI/$1" && eval "$3")
+  diagram_images "$1" ""; rc=$?
+  if [ -z "$2" ]; then
+    if [ $rc -eq 0 ]; then ok "diagram-images/$1" "passes"; else bad "diagram-images/$1" "it fails" "$DI/$1.log"; fi
+  elif [ $rc -eq 0 ]; then bad "diagram-images/$1" "the check passed"
+  elif ! grep -qF -- "$2" "$DI/$1.log"; then bad "diagram-images/$1" "missing: $2" "$DI/$1.log"
+  else ok "diagram-images/$1" "failed as expected: $2"; fi
+}
+dia=layouts/_partials/opm/diagrams
+images_case unchanged "" ":"
+images_case body-changed "changed since the pictures were made: $dia/rule-and-value.html" "echo '<b>new</b>' >> $dia/rule-and-value.html"
+images_case caption-changed "changed since the pictures were made: layouts/_shortcodes/opm/rule-and-value.html" "sed -i 's/CUE puts/CUE brings/' layouts/_shortcodes/opm/rule-and-value.html"
+images_case style-changed "changed since the pictures were made: assets/css/opm/skin.css" "echo 'body { color: red; }' >> assets/css/opm/skin.css"
+images_case style-added "added since the pictures were made: assets/css/opm/zz-new.css" "echo '.dia { color: red; }' > assets/css/opm/zz-new.css"
+images_case style-gone "gone since the pictures were made: assets/css/opm/toc.css" "rm assets/css/opm/toc.css"
+images_case older-figure "" "echo '<g></g>' >> layouts/_partials/opm/figures/helm-and-opm.html"
+images_case new-diagram "no picture: diagram-images/new-one-light.png" "echo '<b>new</b>' > $dia/new-one.html"
+images_case picture-gone "no picture: diagram-images/rule-and-value-dark.png" "rm diagram-images/rule-and-value-dark.png"
+images_case picture-edited "not as the command made it: diagram-images/rule-and-value-light.png" "echo x >> diagram-images/rule-and-value-light.png"
+images_case picture-left-over "belongs to no diagram: diagram-images/old-one-light.png" "cp diagram-images/rule-and-value-light.png diagram-images/old-one-light.png"
+images_case no-record "no record of what the pictures were made from" "rm diagram-images/made-from.sha256"
+
+# ---------------------------------------------------------------------------
 # Checks: each case's build fails the way its expect file says.
 for c in "$TESTS"/checks/*/; do
   c=${c%/}; name=checks/${c##*/}
