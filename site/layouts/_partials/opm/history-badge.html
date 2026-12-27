@@ -2,7 +2,11 @@
        history (docs-kit add-version-history D4; params.catalog.history,
        catalogs/_content.gotmpl), applying C13's derivations only:
        - origin, exactly one: "Unreleased" (first is edge), "In <floor> or
-         earlier" (firstIsFloor), else "Added in <first>";
+         earlier" (firstIsFloor), "New version in <first>" when an older
+         apiVersion of the same kind and name was there before (lineage), else
+         "Added in <first>";
+       - "Older version" with that apiVersion, linking its page, in this
+         segment while it is still here, else in the last one that had it;
        - "Changed in <segment label>" when the member changed in this page's
          segment, linking the page-end "Changes in" list;
        - "Newer version" when this segment's lineage starts with another
@@ -18,6 +22,8 @@
       {{- partial "shortcodes/badge" (dict "content" "Unreleased" "color" "amber" "border" true "class" "opm-history-badge") -}}
     {{- else if .firstIsFloor -}}
       {{- partial "shortcodes/badge" (dict "content" (printf "In %s or earlier" $h.floor) "color" "gray" "border" true "class" "opm-history-badge") -}}
+    {{- else if $h.older -}}
+      {{- partial "shortcodes/badge" (dict "content" (printf "New version in %s" .first) "color" "purple" "border" true "class" "opm-history-badge") -}}
     {{- else -}}
       {{- partial "shortcodes/badge" (dict "content" (printf "Added in %s" .first) "color" "green" "border" true "class" "opm-history-badge") -}}
     {{- end -}}
@@ -25,6 +31,11 @@
       {{- $title := printf "Changes in %s" $c.label -}}
       <a class="opm-history-link" href="#{{ anchorize $title }}">
         {{- partial "shortcodes/badge" (dict "content" (printf "Changed in %s" $c.label) "color" "blue" "border" true "class" "opm-history-badge") -}}
+      </a>
+    {{- end -}}
+    {{- with $h.older -}}
+      <a class="opm-history-link" href="{{ (partial "opm/history-link.html" (dict "catalog" $c "item" .)).RelPermalink }}">
+        {{- partial "shortcodes/badge" (dict "content" (printf "Older version: %s" .apiVersion) "color" "gray" "border" true "class" "opm-history-badge") -}}
       </a>
     {{- end -}}
     {{- with $h.lineage -}}{{- with index . 0 -}}

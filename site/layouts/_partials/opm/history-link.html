@@ -1,0 +1,13 @@
+{{- /* The page a history item links (opm/history-timeline.html, and the
+       "Older version" badge): takes {catalog, item}, catalog the page's
+       params.catalog and item with a segment and a page; returns the Page. It
+       may lie in another segment of the same catalog, so the segment is part
+       of the path. The build fails, naming the page, when there is none. */ -}}
+{{- $c := .catalog -}}
+{{- $p := false -}}
+{{- with .item -}}
+  {{- $path := printf "/catalogs/%s/%s/%s" $c.name .segment (.page | default "?") -}}
+  {{- with site.GetPage $path -}}{{- $p = . -}}{{- end -}}
+  {{- if not $p -}}{{- errorf "catalogs: %s %s: the version history names %s in %s, which has no page there (%q)" $c.project $c.segment (.name | default .apiVersion) .segment $path -}}{{- end -}}
+{{- end -}}
+{{- return $p -}}

@@ -1,0 +1,46 @@
+{{- /* The "What changed" timeline of a Catalogs kind index: a list, newest
+       catalog version first, each state with its own shape, symbol, colour and
+       word (css/opm/history.css). catalogs/_content.gotmpl writes the call, a
+       bundle page cannot (its guard). The words and links come from
+       opm/history-words.html, which the Markdown output uses too. */ -}}
+{{- $c := .Page.Params.catalog -}}
+{{- $w := partial "opm/history-words.html" $c -}}
+{{- $icons := dict
+  "new" `<path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2"/>`
+  "added" `<path d="M8 3.2v9.6M3.2 8h9.6"/>`
+  "changed" `<path d="M3 5.6h8.5M9 3l2.8 2.6L9 8.2M13 10.6H4.5M7 8.2l-2.8 2.4L7 13"/>`
+  "removed" `<path d="M4 4l8 8M12 4l-8 8"/>`
+-}}
+<ol class="opm-timeline not-prose">
+  {{- range $w.rows }}
+  <li class="opm-tl-row">
+    <strong class="opm-tl-version{{ if not .entries }} opm-tl-quiet{{ end }}">{{ cond (eq .segment "edge") "main" .label }}</strong>
+    {{- if .floor }}
+    <p class="opm-tl-none">the history starts here</p>
+    {{- else if not .entries }}
+    <p class="opm-tl-none">no change</p>
+    {{- end }}
+    {{- range .entries }}
+    {{- $state := .state }}
+    <div class="opm-tl-entry" data-state="{{ $state }}">
+      <p class="opm-tl-state"><svg viewBox="0 0 16 16" aria-hidden="true">{{ index $icons $state | safeHTML }}</svg><b>{{ index $w.states $state }}</b>{{ with .sub }} <span class="opm-tl-sub">{{ . }}</span>{{ end }}</p>
+      {{- $many := gt (len .lists) 1 }}
+      {{- range .lists }}
+      {{- if eq $state "new" }}
+      <p class="opm-tl-step"><span class="opm-tl-ver{{ if not .kept }} opm-tl-old{{ end }}">{{ .from }}</span><span class="opm-tl-arrow" aria-hidden="true">→</span><i class="opm-sr-only"> to </i><span class="opm-tl-ver opm-tl-new">{{ .to }}</span>
+        {{- if $many }} <span class="opm-tl-sub">{{ .count }}</span>{{ end }}{{ if .kept }} <span class="opm-tl-sub">{{ .from }} is still here too</span>{{ end }}</p>
+      {{- end }}
+      <ul class="opm-tl-names">
+        {{- range .items }}
+        <li><a href="{{ .href }}">{{ .name }}{{ with .apiVersion }} <span class="opm-tl-note">{{ . }}</span>{{ end }}{{ range .notes }} <span class="opm-tl-note">{{ . }}</span>{{ end }}{{ if .details }} <span class="opm-tl-note">details</span>{{ end }}{{ if .back }} <span class="opm-tl-note">back again</span>{{ end }}</a></li>
+        {{- end }}
+      </ul>
+      {{- end }}
+    </div>
+    {{- end }}
+  </li>
+  {{- end }}
+</ol>
+{{- with partial "opm/history-earlier.html" (dict "page" .Page "row" (index $w.rows (sub (len $w.rows) 1))) }}
+<p class="opm-tl-earlier"><a href="{{ .RelPermalink }}#what-changed">Earlier changes, on the page for {{ .Params.catalog.label }}</a></p>
+{{- end }}

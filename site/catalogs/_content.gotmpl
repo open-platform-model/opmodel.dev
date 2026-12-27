@@ -42,19 +42,19 @@
     {{- if not $hres -}}{{- errorf "catalogs: %s: %s is not mounted" $cat.project .path -}}{{- end -}}
     {{- $hist = $hres | transform.Unmarshal -}}
   {{- end -}}
-  {{- range .segments -}}
-    {{- $seg := . -}}
-    {{- $who := printf "catalogs: %s %s (%s)" $cat.project .segment (cond .local "local" .digest) -}}
-    {{- $mres := resources.Get (printf "bundles/%s/manifest.json" .dir) -}}
-    {{- if not $mres -}}{{- errorf "%s: %s/manifest.json is not mounted" $who .dir -}}{{- end -}}
-    {{- $m := $mres | transform.Unmarshal -}}
-    {{- /* With a history: the segment's members by page (data/catalog.json,
-           docs-kit C10), and each member's pages in this segment by
-           apiVersion, keyed "<kind>/<name>". */ -}}
-    {{- $byPage := dict -}}
-    {{- $pagesOf := dict -}}
-    {{- $mode := "" -}}
-    {{- if $hist -}}
+  {{- /* With a history, for each segment: its label, its members by page
+         (data/catalog.json, docs-kit C10), and each member's pages by
+         apiVersion, keyed "<kind>/<name>". For all segments before the first
+         page, because the timeline and the "Older version" badge link the
+         pages of other segments. */ -}}
+  {{- $labels := dict -}}
+  {{- $pagesBySegment := dict -}}
+  {{- $pagesIn := dict -}}
+  {{- if $hist -}}
+    {{- range .segments -}}
+      {{- $labels = merge $labels (dict .segment .label) -}}
+      {{- $byPage := dict -}}
+      {{- $pagesOf := dict -}}
       {{- with resources.Get (printf "bundles/%s/data/catalog.json" .dir) -}}
         {{- range (transform.Unmarshal .).members -}}
           {{- $byPage = merge $byPage (dict .page .) -}}
@@ -62,6 +62,20 @@
           {{- $pagesOf = merge $pagesOf (dict $kn (merge (index $pagesOf $kn | default dict) (dict .apiVersion .page))) -}}
         {{- end -}}
       {{- end -}}
+      {{- $pagesBySegment = merge $pagesBySegment (dict .segment $byPage) -}}
+      {{- $pagesIn = merge $pagesIn (dict .segment $pagesOf) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range .segments -}}
+    {{- $seg := . -}}
+    {{- $who := printf "catalogs: %s %s (%s)" $cat.project .segment (cond .local "local" .digest) -}}
+    {{- $mres := resources.Get (printf "bundles/%s/manifest.json" .dir) -}}
+    {{- if not $mres -}}{{- errorf "%s: %s/manifest.json is not mounted" $who .dir -}}{{- end -}}
+    {{- $m := $mres | transform.Unmarshal -}}
+    {{- $byPage := index $pagesBySegment .segment | default dict -}}
+    {{- $pagesOf := index $pagesIn .segment | default dict -}}
+    {{- $mode := "" -}}
+    {{- if $hist -}}
       {{- range $hist.compared -}}{{- if eq .to $seg.segment -}}{{- $mode = .mode -}}{{- end -}}{{- end -}}
     {{- end -}}
     {{- $listed := dict -}}
@@ -119,42 +133,66 @@
       {{- /* params.catalog.history: the C13 data this page shows, never
              derived here (the templates apply C13's derivations): floor,
              the mode of the pair ending at this segment, and on a member
-             page its history by FQN, its kind/name lineage in this segment
-             and its pages here by apiVersion; on a kind index the members
-             removed in this segment whose page was under it, and on the
-             segment's landing those whose kind has no index here (its last
-             member is gone). It is a JSON
-             string ("" without history), which templates unmarshal: Hugo
+             page its history by FQN, its kind/name lineage in this segment,
+             its pages here by apiVersion, and the version it followed
+             (older), when there was one; on a kind index the timeline of its
+             kind (opm/history-timeline.html), and on the segment's landing
+             that of the kinds with no index here (the last member is gone).
+             It is a JSON string ("" without history), which templates
+             unmarshal: Hugo
              rewrites a page's params maps in place (lowercasing their keys),
              and the C13 maps are shared by every page of a member, so a map
              here races between pages (concurrent map writes). */ -}}
       {{- $history := false -}}
       {{- if $hist -}}
-        {{- $history = dict "floor" $hist.floor "mode" $mode "member" false "lineage" slice "pages" dict "removed" slice -}}
+        {{- $history = dict "floor" $hist.floor "mode" $mode "member" false "lineage" slice "pages" dict "older" false "timeline" slice -}}
         {{- with index $byPage $p -}}{{- if .fqn -}}
           {{- $kn := printf "%s/%s" .kind .name -}}
+          {{- /* The newest version of the last segment before the first one
+                 that has this member, linked in this segment while it is
+                 still here. */ -}}
+          {{- $older := false -}}
+          {{- with index $hist.members .fqn -}}
+            {{- $first := .first -}}
+            {{- $before := true -}}
+            {{- range $s := $hist.segments -}}
+              {{- if eq $s $first -}}{{- $before = false -}}{{- end -}}
+              {{- if $before -}}{{- with index (index $hist.lineage $kn | default dict) $s -}}
+                {{- $v := index . 0 -}}
+                {{- $older = dict "apiVersion" $v "segment" $s "page" (index (index (index $pagesIn $s | default dict) $kn | default dict) $v) -}}
+              {{- end -}}{{- end -}}
+            {{- end -}}
+          {{- end -}}
+          {{- with $older -}}{{- with index (index $pagesOf $kn | default dict) .apiVersion -}}
+            {{- $older = merge $older (dict "segment" $seg.segment "page" .) -}}
+          {{- end -}}{{- end -}}
           {{- $history = merge $history (dict
+            "older" $older
             "fqn" .fqn
             "member" (index $hist.members .fqn | default false)
             "lineage" (index (index $hist.lineage $kn | default dict) $seg.segment | default slice)
             "pages" (index $pagesOf $kn | default dict)) -}}
         {{- end -}}{{- end -}}
         {{- if and (eq $kind "section") (not (strings.Contains $p "/")) -}}
-          {{- $gone := slice -}}
-          {{- range index $hist.removed $seg.segment -}}
-            {{- $dir := index (split .page "/") 0 -}}
-            {{- if eq $dir $p -}}{{- $gone = $gone | append . -}}
-            {{- else if and (eq $p "") (not (index $listed (printf "%s/_index.md" $dir))) -}}{{- $gone = $gone | append . -}}
-            {{- end -}}
+          {{- $kinds := slice -}}
+          {{- range $kind, $dir := dict "resource" "resources" "trait" "traits" "blueprint" "blueprints" -}}
+            {{- if or (eq $dir $p) (and (eq $p "") (not (index $listed (printf "%s/_index.md" $dir)))) -}}{{- $kinds = $kinds | append $kind -}}{{- end -}}
           {{- end -}}
-          {{- $history = merge $history (dict "removed" $gone) -}}
+          {{- $timeline := partial "opm/history-timeline.html" (dict "history" $hist "segment" $seg.segment "kinds" $kinds "labels" $labels "pages" $pagesIn) -}}
+          {{- $history = merge $history (dict "timeline" $timeline) -}}
         {{- end -}}
       {{- end -}}
-      {{- /* The page-end "Changes in <segment>" and "Removed in <segment>"
-             sections, as Markdown, so the table of contents, the anchors and
-             the Markdown output carry them. */ -}}
-      {{- $hargs := dict "history" $history "segment" $seg.segment "label" $seg.label "root" $cat.root -}}
-      {{- $body = printf "%s%s%s" $body (partial "opm/history-changes.html" $hargs) (partial "opm/history-removed.html" $hargs) -}}
+      {{- /* The page-end "Changes in <segment>" section, as Markdown, so the
+             table of contents, the anchor and the Markdown output carry it.
+             "What changed" has its heading as Markdown for the same reason;
+             its shortcode draws the timeline, and the Markdown output writes
+             it as a list (opm/history-timeline-md.html). At the comment,
+             opm/docs-main.html parts the page: the section goes below the
+             list of members. */ -}}
+      {{- $body = printf "%s%s" $body (partial "opm/history-changes.html" (dict "history" $history "segment" $seg.segment "label" $seg.label)) -}}
+      {{- if and $history $history.timeline -}}
+        {{- $body = printf "%s\n\n<!--opm:history-->\n\n## What changed\n\n{{< opm/catalog-history >}}\n" $body -}}
+      {{- end -}}
       {{- $path := printf "%s/%s" $cat.name $seg.segment -}}
       {{- $url := printf "%s%s/" $cat.root $seg.segment -}}
       {{- with $p -}}{{- $path = printf "%s/%s" $path . -}}{{- $url = printf "%s%s/" $url . -}}{{- end -}}

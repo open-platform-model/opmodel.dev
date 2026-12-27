@@ -1,0 +1,3 @@
++ catalogs: catalog-opm edge: the version history names v1alpha1 in edge, which has no page there ("/catalogs/opm/edge/traits/expose-gone")
++ catalogs: catalog-opm edge: the version history names expose in edge, which has no page there ("/catalogs/opm/edge/traits/expose-gone")
+- == output guards

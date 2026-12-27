@@ -1173,8 +1173,8 @@ fi
 # The adapter's history data (params.catalog.history), read from the built
 # pages through a page-end hook the case lays over its site copy (base64, so
 # the minifier and HTML escaping leave the JSON alone): a member page with
-# its C13 history, lineage and pages by apiVersion; a kind index with the
-# members removed in its segment. Then a history.json the lock does not
+# its C13 history, lineage, pages by apiVersion and the version it replaced; a
+# kind index with the timeline of its kind. Then a history.json the lock does not
 # record (an older pull's) is ignored: no history anywhere.
 # hist_of CASE URLPATH: the page's params.catalog.history as JSON.
 hist_of() { sed -n 's#.*<pre hidden id=opm-history-dump>\([^<]*\)</pre>.*#\1#p' "$OUT/$1/site/public$2index.html" | base64 -d 2>/dev/null; }
@@ -1189,23 +1189,44 @@ build "$name"; rc=$?
 if [ $rc -ne 0 ]; then bad "$name" "the build with history.json failed (exit $rc)" "$OUT/$name/log"
 else
   why=""
-  got=$(hist_of "$name" /catalogs/opm/4.4/traits/backup-v1alpha1/ | jq -c '[.floor, .mode, .fqn, .member.first, .member.firstIsFloor, .member.in, .lineage, .pages, .removed]' 2>&1)
-  want='["4.4","","opmodel.dev/catalogs/opm/traits/backup@v1alpha1","4.4",true,["4.4"],["v1alpha2","v1alpha1"],{"v1alpha1":"traits/backup-v1alpha1","v1alpha2":"traits/backup"},[]]'
+  got=$(hist_of "$name" /catalogs/opm/4.4/traits/backup-v1alpha1/ | jq -c '[.floor, .mode, .fqn, .member.first, .member.firstIsFloor, .member.in, .lineage, .pages, .older, .timeline]' 2>&1)
+  want='["4.4","","opmodel.dev/catalogs/opm/traits/backup@v1alpha1","4.4",true,["4.4"],["v1alpha2","v1alpha1"],{"v1alpha1":"traits/backup-v1alpha1","v1alpha2":"traits/backup"},false,[]]'
   [ "$got" = "$want" ] || why="4.4 backup-v1alpha1: $got"
   got=$(hist_of "$name" /catalogs/opm/edge/traits/backup/ | jq -c '[.mode, (.member.changes | keys), (.member.changes.edge | map(.op + " " + .path))]' 2>&1)
   [ "$got" = '["paths",["4.5","edge"],["presence schedule","presence keep","presence target","presence volumes","added compress"]]' ] || why="${why:+$why; }edge backup: $got"
-  got=$(hist_of "$name" /catalogs/opm/4.5/traits/ | jq -c '[.mode, .member, (.removed | map(.fqn + " " + .lastIn + " " + .page))]' 2>&1)
-  [ "$got" = '["full",false,["opmodel.dev/catalogs/opm/traits/backup@v1alpha1 4.4 traits/backup-v1alpha1"]]' ] || why="${why:+$why; }4.5 traits/: $got"
-  got=$(hist_of "$name" /catalogs/opm/4.4/traits/ | jq -c '.removed' 2>&1)
-  [ "$got" = '[]' ] || why="${why:+$why; }4.4 traits/ removed: $got"
+  # An older version still in this segment is linked here.
+  got=$(hist_of "$name" /catalogs/opm/edge/traits/expose/ | jq -c '.older | [.apiVersion, .segment, .page]' 2>&1)
+  [ "$got" = '["v1alpha1","edge","traits/expose-v1alpha1"]' ] || why="${why:+$why; }edge expose older: $got"
+  # The timeline, one line per item: segment, state, name, apiVersion, notes.
+  tl() { hist_of "$name" "$1" | jq -r '.timeline[] | .label as $l | if .floor then "\($l) floor" elif .entries == [] then "\($l) none" else .entries[] | .state as $s |
+    (if $s == "new" then .groups[] | "\(.from)>\(.to)\(if .kept then " kept" else "" end)" as $g | .items[] | [$l, $s, $g, .name, .segment, .page] else .items[] | [$l, $s, .name, .apiVersion, .segment, .page, (.notes | join(",")), (if .details then "details" else "" end)] end) | map(select(. != "")) | join(" ") end' 2>&1; }
+  got=$(tl /catalogs/opm/edge/traits/)
+  want='main (unreleased) new v1alpha1>v1alpha2 kept expose edge traits/expose
+main (unreleased) changed backup edge traits/backup +compress details
+main (unreleased) changed expose v1alpha1 edge traits/expose-v1alpha1 +host
+4.5 added expose 4.5 traits/expose
+4.5 changed backup 4.5 traits/backup +volumes,−legacy details
+4.5 removed backup v1alpha1 4.4 traits/backup-v1alpha1
+4.4 floor'
+  [ "$got" = "$want" ] || why="${why:+$why; }edge traits/ timeline: $got"
+  got=$(tl /catalogs/opm/edge/)
+  want='main (unreleased) removed stateless-workload 4.5 blueprints/stateless-workload
+4.5 none
+4.4 floor'
+  [ "$got" = "$want" ] || why="${why:+$why; }edge landing timeline: $got"
+  for p in 4.4/traits 4.5/blueprints 4.5; do
+    got=$(hist_of "$name" /catalogs/opm/$p/ | jq -c '.timeline' 2>&1)
+    [ "$got" = '[]' ] || why="${why:+$why; }$p timeline: $got"
+  done
   got=$(hist_of "$name" /catalogs/opm/edge/policies/retention/ | jq -c '[.member, .lineage]' 2>&1)
   [ "$got" = '[false,[]]' ] || why="${why:+$why; }edge retention (no member): $got"
   [ "$(jq -r '.catalogs[0].history.path' "$OUT/$name/site/data/opm/catalogs.json")" = catalog-opm/history.json ] || why="${why:+$why; }catalogs.json has no history"
-  if [ -z "$why" ]; then ok "$name" "a member page carries its C13 history by FQN, its lineage and pages in its segment; a kind index the members removed under it; the pair's mode"
+  if [ -z "$why" ]; then ok "$name" "a member page carries its C13 history by FQN, its lineage and pages in its segment and the version it replaced; a kind index the timeline of its kind, the landing that of a kind with no index left, none where nothing happened; the pair's mode"
   else bad "$name" "$why" "$OUT/$name/log"; fi
   # The rendered history: C13's derivations as badges under the title, the
   # page-end "Changes in" list (in the table of contents and the .md output),
-  # "Removed in" on a kind index; nothing inside a spec code block.
+  # the "What changed" timeline on a kind index; nothing inside a spec code
+  # block.
   C=$OUT/$name/site/public/catalogs/opm
   has() { dq "$C/$1index.html" | grep -qF -- "$2" || why="${why:+$why; }$1 lacks: $2"; }
   hasnt() { ! dq "$C/$1index.html" | grep -qF -- "$2" || why="${why:+$why; }$1 has: $2"; }
@@ -1215,6 +1236,9 @@ else
   has 4.4/traits/backup-v1alpha1/ '>Newer version: v1alpha2</div>'
   has 4.5/traits/expose/ '>Added in 4.5</div>'; hasnt 4.5/traits/expose/ 'Changes in'
   has edge/traits/expose/ '>Unreleased</div>'
+  has edge/traits/expose/ '<a class=opm-history-link href=/catalogs/opm/edge/traits/expose-v1alpha1/>'
+  has edge/traits/expose/ '>Older version: v1alpha1</div>'
+  hasnt edge/traits/expose-v1alpha1/ 'Older version'; hasnt 4.4/traits/backup/ 'Older version'
   has edge/traits/expose-v1alpha1/ '>Added in 4.5</div>'
   has edge/traits/expose-v1alpha1/ '<a class=opm-history-link href=#changes-in-main-unreleased>'
   has edge/traits/expose-v1alpha1/ '>Changed in main (unreleased)</div>'
@@ -1238,23 +1262,34 @@ else
     has edge/traits/backup/ "$l"
   done
   has 4.5/resources/volumes/ '<li>The spec changed in a way the field list does not show.</li>'
-  has 4.5/traits/ '<h2 data-hextra-search-id=removed-in-45>Removed in 4.5<span class=hx:absolute hx:-mt-20 id=removed-in-45>'
-  has 4.5/traits/ 'href=#removed-in-45>Removed in 4.5</a>'
-  has 4.5/traits/ '<li><a href=/catalogs/opm/4.4/traits/backup-v1alpha1/>backup</a> <code>v1alpha1</code>, last in 4.4</li>'
-  hasnt 4.5/traits/ 'opm:removed'
-  grep -qF -- '- [backup](https://opmodel.dev/catalogs/opm/4.4/traits/backup-v1alpha1/) `v1alpha1`, last in 4.4' "$C/4.5/traits/index.md" || why="${why:+$why; }4.5/traits/index.md lacks the Removed entry"
-  has edge/ '<h2 data-hextra-search-id=removed-in-main-unreleased>Removed in main (unreleased)<span'
-  has edge/ '<li><a href=/catalogs/opm/4.5/blueprints/stateless-workload/>stateless-workload</a> <code>v1</code>, last in 4.5</li>'
-  hasnt edge/ 'opm:removed'
-  grep -qF -- '- [stateless-workload](https://opmodel.dev/catalogs/opm/4.5/blueprints/stateless-workload/) `v1`, last in 4.5' "$C/edge/index.md" || why="${why:+$why; }edge/index.md lacks the Removed entry"
-  hasnt 4.4/traits/ 'Removed in'; hasnt edge/traits/ 'Removed in'; hasnt 4.5/ 'Removed in'
+  has edge/traits/ '<h2 data-hextra-search-id=what-changed>What changed<span class=hx:absolute hx:-mt-20 id=what-changed>'
+  has edge/traits/ 'href=#what-changed>What changed</a>'
+  has edge/traits/ '<strong class=opm-tl-version>main</strong>'
+  has edge/traits/ '<div class=opm-tl-entry data-state=new>'; has edge/traits/ '<b>New version</b>'
+  has edge/traits/ '<span class=opm-tl-ver>v1alpha1</span>'; has edge/traits/ 'v1alpha1 is still here too'
+  has edge/traits/ '<div class=opm-tl-entry data-state=added>'; has edge/traits/ '<b>Added</b>'
+  has edge/traits/ '<div class=opm-tl-entry data-state=changed>'; has edge/traits/ '<b>Changed</b>'
+  has edge/traits/ '<a href=/catalogs/opm/4.5/traits/backup/#changes-in-45>backup'
+  has edge/traits/ '<div class=opm-tl-entry data-state=removed>'; has edge/traits/ '<b>Removed</b>'
+  has edge/traits/ '<a href=/catalogs/opm/4.4/traits/backup-v1alpha1/>backup'
+  has edge/traits/ 'the history starts here'
+  has edge/ '<a href=/catalogs/opm/4.5/blueprints/stateless-workload/>stateless-workload</a>'; has edge/ 'no change'
+  # The list of members first, then the timeline.
+  dq "$C/edge/traits/index.html" | awk '{ s = s $0 " " } END { c = index(s, "opm-cards-list"); t = index(s, "<ol class=\"opm-timeline"); if (!t) t = index(s, "<ol class=opm-timeline"); exit !(c && t && c < t) }' || why="${why:+$why; }edge/traits/ does not show the timeline after its members"
+  for l in '  - New version, `v1alpha1` to `v1alpha2` (1 trait; `v1alpha1` is still here too): [expose](https://opmodel.dev/catalogs/opm/edge/traits/expose/)' \
+    '  - Changed: [backup](https://opmodel.dev/catalogs/opm/4.5/traits/backup/#changes-in-45) (`+volumes`, `−legacy`, details)' \
+    '  - Removed: [backup](https://opmodel.dev/catalogs/opm/4.4/traits/backup-v1alpha1/) (`v1alpha1`)' '- **4.4**: the history starts here'; do
+    grep -qxF -- "$l" "$C/edge/traits/index.md" || why="${why:+$why; }edge/traits/index.md lacks: $l"
+  done
+  ! grep -rqF 'opm/catalog-history' "$C" || why="${why:+$why; }the timeline's shortcode is written out"
+  hasnt 4.4/traits/ 'What changed'; hasnt 4.5/blueprints/ 'What changed'; hasnt 4.5/ 'What changed'
   grep -qF '## Changes in 4.5' "$C/4.5/traits/backup/index.md" || why="${why:+$why; }the .md output lacks the Changes section"
   inpre=$(find "$C" -name index.html | while IFS= read -r f; do
     dq "$f" | sed 's#<pre#\n<pre#g; s#</pre>#</pre>\n#g' |
       awk '/^<pre hidden id=opm-history-dump>/ { next } /^<pre/, /<\/pre>/' |
-      grep -qE 'opm-history|Changed in|made (required|optional)|no longer (optional|required)|Changes in|Removed in' && echo "$f"; done)
+      grep -qE 'opm-history|Changed in|made (required|optional)|no longer (optional|required)|Changes in|What changed' && echo "$f"; done)
   [ -z "$inpre" ] || why="${why:+$why; }history inside a code block: $inpre"
-  if [ -z "$why" ]; then ok "$name/rendered" "origin, Changed in and Newer version badges per C13; the Changes list in every line form, paths-mode sentence, in the TOC and .md; Removed in on the kind index and, for a kind with no index left, the landing; in the TOC and .md; nothing in a spec block"
+  if [ -z "$why" ]; then ok "$name/rendered" "origin, Changed in, Older version and Newer version badges per C13; the Changes list in every line form, paths-mode sentence, in the TOC and .md; the timeline after the members of a kind index and, for a kind with no index left, on the landing; in the TOC and .md; nothing in a spec block"
   else bad "$name/rendered" "$why"; fi
 fi
 name=catalogs/history-stale
@@ -1266,7 +1301,7 @@ elif [ "$(jq -c '.catalogs[0].history' "$OUT/$name/site/data/opm/catalogs.json")
      [ -z "$(hist_of "$name" /catalogs/opm/4.4/traits/backup-v1alpha1/)" ] &&
      [ -z "$(hist_of "$name" /catalogs/opm/4.5/traits/)" ] &&
      grep -q 'id=opm-history-dump>' "$OUT/$name/site/public/catalogs/opm/4.5/traits/index.html" &&
-     ! grep -rlE 'opm-history-(badge|link)|Changes in|Removed in' "$OUT/$name/site/public/catalogs" >/dev/null &&
+     ! grep -rlE 'opm-history-(badge|link)|Changes in|What changed' "$OUT/$name/site/public/catalogs" >/dev/null &&
      [ "$(jq -c '.sections.catalogs | has("history")' "$OUT/$name/site/public/build-stamp.json")" = false ]; then
   ok "$name" "a history.json the lock does not record is ignored: no history in catalogs.json, the stamp or any page, no badge or list"
 else bad "$name" "an unrecorded history.json reached catalogs.json or a page" "$OUT/$name/log"; fi
