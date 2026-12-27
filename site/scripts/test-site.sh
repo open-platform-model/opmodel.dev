@@ -412,7 +412,7 @@ Record'
   mtc=$(figures_of "$s" | grep -F '<figure class="opm-fig opm-dia" data-title="From a file to the cluster"')
   why=$(diagram_faults "$mtc" "Your 3 goes into the instance and comes out in the Deployment. The app never says which Kubernetes objects it becomes: the platform does." "$story
 one part of the app
-the author describes the app Module web_app the description of an app, published with a version Setting: replicas a whole number, at least 1 Component: web
+the author describes the app Module web_app the description of an app, published with a version Setting: replicas a whole number, at least 1 Component: web one part of the app: a container that keeps no data, reachable on a port
 you fill in values Instance shop a module with your values, a name and a namespace replicas: 3
 the platform decides the objects Platform the catalogs that a cluster uses, with the rules
 a container that keeps no data becomes a Deployment reachable on a port becomes a Service
@@ -420,7 +420,7 @@ it runs Your cluster Deployment shop-web replicas: 3 Service shop-web Record of 
   if [ -z "$why" ]; then ok "diagram/module-to-cluster" "one picture with its caption and a full description; it tells the four steps and explains module, component, instance and platform"
   else bad "diagram/module-to-cluster" "$why"; fi
   why=$(diagram_faults "$(figures_of "$P/index.html" | grep -F '<figure class="opm-fig opm-dia"')" "" "$story
-the author describes the app Module web_app
+the author describes the app Module web_app the description of an app, published with a version a container that keeps no data, reachable on a port replicas: a whole number, at least 1
 you fill in values Instance shop a module with your values, a name and a namespace replicas: 3
 the platform decides the objects Platform the catalogs that a cluster uses, with their rules
 keeps no data: a Deployment reachable on a port: a Service
@@ -462,8 +462,8 @@ makes nothing
 does not fit
 Deployment needs: container, stateless Deployment shop-web 3 replicas
 Service needs: container, expose Service shop-web
-Autoscaler (HPA) needs: scaling fits, makes nothing
-StatefulSet needs: container, stateful does not fit
+Autoscaler (HPA) needs: scaling fits, makes nothing the number is fixed
+StatefulSet needs: container, stateful does not fit web is stateless
 Component web what it has: container scaling expose stateless keeps no data' "web Deployment Service autoscaler StatefulSet shop-web 3" \
     'component web.*transformer.*deployment.*service.*statefulset.*does not fit'
   diagram_case roles-and-artifacts "Who brings what" \
@@ -575,7 +575,8 @@ bp.#StatelessWorkload Blueprint , a ready-made set of resources and traits. This
 container resource: something that must exist scaling trait: how it behaves stateless label: keeps no data
 tr.#Expose expose trait: reachable on a port
 image: #config.image
-scaling: count: #config.replicas' "web component blueprint resource trait container scaling expose spec" \
+scaling: count: #config.replicas ... } Fills in the container and the scaling. #config holds the settings of the module, so your 3 arrives here. expose: {
+type: #config.serviceType } } Fills in how it is reached.' "web component blueprint resource trait container scaling expose spec" \
     'web.*bp\.#statelessworkload.*container.*scaling.*tr\.#expose.*spec: {.*container.*#config\.replicas.*expose' "" \
     '\<(Deployment|Service|StatefulSet|Pod)s?\>'
   # The minifier drops the spaces before a line, but for the lines in a <pre>.
@@ -616,10 +617,12 @@ Component memcached keeps no data, is reachable on a port Objects' "seafile mari
     if [ -z "$why" ]; then ok "diagram/$1-told" "the description of \"$2\" says which fact belongs to what"
     else bad "diagram/$1-told" "$why"; fi
   }
-  told module-to-cluster "From a file to the cluster" 'A container that keeps no data becomes a Deployment, and one that is reachable on a port becomes a Service.
+  told module-to-cluster "From a file to the cluster" 'a component, web, one part of the app: a container that keeps no data and is reachable on a port
+A container that keeps no data becomes a Deployment, and one that is reachable on a port becomes a Service.
 You set replicas to 3.
 the Deployment shop-web with 3 replicas'
-  told landing-overview "From a file to the cluster" 'Keeping no data makes a Deployment, and being reachable on a port makes a Service.
+  told landing-overview "From a file to the cluster" 'It has a container that keeps no data and is reachable on a port
+Keeping no data makes a Deployment, and being reachable on a port makes a Service.
 You set replicas to 3.
 the Deployment with 3 replicas' "$P/index.html"
   told inside-a-component "Inside a component" 'It brings, among others, the resource container, something that must exist, the trait scaling, how it behaves, and the label stateless: it keeps no data.
@@ -631,13 +634,17 @@ You write nothing and get 1, the default.
 You write replicas: 0 and it is refused'
   told component-to-objects "How a component becomes objects" 'The Deployment transformer needs a container and stateless: it makes the Deployment shop-web with 3 replicas.
 The Service transformer needs a container and expose: it makes the Service shop-web.
-The autoscaler transformer needs scaling: it fits, but makes nothing
-The StatefulSet transformer needs a container and stateful: it does not fit'
-  told roles-and-artifacts "Who brings what" 'The building blocks go into the module web_app
+The autoscaler transformer needs scaling: it fits, but makes nothing, because the number is fixed.
+The StatefulSet transformer needs a container and stateful: it does not fit, because web is stateless.'
+  told roles-and-artifacts "Who brings what" 'building blocks for apps, such as container, scaling and expose, and the rules that turn them into objects, such as when to make a Deployment or a Service.
+The building blocks go into the module web_app, with which the author describes the app.
 The module goes into your instance, shop
-The rules go into the platform
+The rules go into the platform: the platform team chooses the catalogs that a cluster uses.
 your instance is turned into Kubernetes objects by the rules of the platform'
-  told where-things-live "Where things live" 'From the registry to your machine, opm module init brings a template, and opm instance init brings web_app
+  told where-things-live "Where things live" 'The registry is where published things are kept
+a platform only when the cluster has none: opm makes it from the versions that your instance names. The cluster is where shop runs
+the ModuleInstance shop, the record
+From the registry to your machine, opm module init brings a template, and opm instance init brings web_app
 From your machine to the registry, opm module publish brings your module.
 From your machine to the cluster, opm instance apply brings shop'
   told three-ways-to-deploy "Three ways to deploy" 'You start from instance files on your machine. The opm CLI applies them and records them in a ModuleInstance with owner cli.
@@ -646,7 +653,7 @@ You start from a ModulePackage, which points at instance files, for example in G
   told one-trait-any-provider "One need, any provider" 'the app asks with a PersistentVolumeClaim
 the cluster decides with a StorageClass
 nobody has published a provider yet
-The platform decides on a provider'
+The platform decides on a provider, a catalog that makes the objects for a backup tool'
   told one-module-many-objects "One module, many objects" 'The component seafile keeps data, is reachable on a port and has a web address. It becomes the StatefulSet files-seafile with a disk, the Service files-seafile and the HTTPRoute files-seafile.
 The component mariadb keeps data and is reachable on a port. It becomes the StatefulSet files-mariadb with a disk and the Service files-mariadb.
 The component memcached keeps no data and is reachable on a port. It becomes the Deployment files-memcached and the Service files-memcached.'
@@ -1839,6 +1846,7 @@ images_case frame-changed "changed since the pictures were made: layouts/_partia
 images_case font-changed "changed since the pictures were made: static/fonts/Geist-Variable.woff2" "echo x >> static/fonts/Geist-Variable.woff2"
 images_case tool-changed "changed since the pictures were made: tools/diagram-images.py" "echo '# new' >> tools/diagram-images.py"
 images_case page-changed "changed since the pictures were made: layouts/_partials/opm/docs-main.html" "echo '<b>new</b>' >> layouts/_partials/opm/docs-main.html"
+images_case sidebar-changed "changed since the pictures were made: layouts/_partials/sidebar.html" "echo '<b>new</b>' >> layouts/_partials/sidebar.html"
 images_case config-changed "changed since the pictures were made: config/_default/hugo.toml" "echo '# new' >> config/_default/hugo.toml"
 images_case browser-changed "changed since the pictures were made: tests/browser/Dockerfile" "echo '# new' >> tests/browser/Dockerfile"
 images_case style-gone "gone since the pictures were made: assets/css/opm/toc.css" "rm assets/css/opm/toc.css"

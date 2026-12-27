@@ -13,8 +13,8 @@
 # every picture. Every stylesheet of the site counts, not only diagrams.css
 # and figures.css, because a rule in any of them can reach a diagram: a false
 # alarm costs one run of the task, a missed change an old picture that nobody
-# notices. So do the frame of a docs page, the head, the site's settings and the
-# browser's image, which set the room, the fonts and the drawing itself. The
+# notices. So do the frame of a docs page, its sidebar, the head, the site's
+# settings and the browser's image, which set the room, the fonts and the drawing itself. The
 # theme's own templates are not watched. The three older SVG figures have no pictures and do not count.
 set -eu
 SITE_DIR=${SITE_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
@@ -31,6 +31,7 @@ sources() {
   grep -lF 'partial "opm/diagram.html"' layouts/_shortcodes/opm/*.html
   echo layouts/_partials/opm/diagram.html
   echo layouts/_partials/opm/docs-main.html
+  echo layouts/_partials/sidebar.html
   echo layouts/_partials/custom/head-end.html
   echo config/_default/hugo.toml
   echo tests/browser/Dockerfile
