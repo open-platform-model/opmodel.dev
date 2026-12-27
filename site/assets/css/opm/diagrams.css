@@ -2,8 +2,8 @@
  * Diagrams (layouts/_partials/opm/diagram.html and opm/diagrams/*): boxes and
  * text, not drawn SVG, so one source serves two layouts. A diagram is stacked
  * first; from 40rem of room for the diagram itself (a container query, not
- * the window) its steps stand side by side. So the landing's narrow column
- * keeps its picture stacked with no rule of its own.
+ * the window) its steps stand side by side. The landing's picture is always
+ * stacked, because landing.css keeps it narrower than that.
  * Colours come only from the --opm-fig-* tokens and the --role-* ones that
  * .author, .deployer, .team and .neutral set (figures.css).
  */
