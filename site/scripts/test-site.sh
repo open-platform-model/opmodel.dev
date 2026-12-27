@@ -184,6 +184,37 @@ diagram_faults() {
   return 0
 }
 
+# role_faults: the boxes of the drawings on stdin that do not have the colour
+# of the one they name: the author, you, the platform, or nobody (neutral).
+# In "One need, any provider" the app that asks is an author's only in the row
+# of OPM, so those boxes are not held here.
+role_faults() {
+  grep -oE '<div class="?dia-card [^>]*>(<span class="?dia-who"?>[^<]*|<b>[^<]*)' |
+    sed -E 's/<div class="?dia-card ([^">]*)"?[^>]*><[^>]*>/\1|/' | while IFS='|' read -r class who; do
+    case "$who" in
+      "The app asks") continue ;;
+      *author*|"The app"|Component|Module|"Module "*) want=author ;;
+      *platform*|Platform) want=team ;;
+      "You get") want=neutral ;;
+      You|"You "*|*". You "*|"Instance shop") want=deployer ;;
+      *) want=neutral ;;
+    esac
+    case " $class " in *" $want "*) ;; *) echo "the box \"$who\" has the colour of $class, not of $want" ;; esac
+  done
+}
+
+# raw_colours: the colours in the stylesheet on stdin that are no token of the
+# diagrams (--opm-fig-*, --role-*), so that they could not follow the theme
+# switch: every word of a colour, border or background that is not a token, a
+# mix of tokens, a line style or a length.
+raw_colours() {
+  tr '\n' ' ' | sed 's#/\*[^*]*\*\([^/*][^*]*\*\)*/##g' | tr '{};' '\n\n\n' |
+    grep -E '^ *(color|background|border|outline|fill|stroke|box-shadow|text-decoration)[a-z-]*:' | while IFS= read -r line; do
+    printf '%s\n' "${line#*:}" | sed -E 's/var\(--(opm-fig|role)-[a-z0-9-]+//g' | tr ' ,()' '\n\n\n\n' |
+      grep -vE '^(|solid|dashed|none|inherit|transparent|currentColor|color-mix|in|oklab|-?[0-9.]+(px|rem|em|%)?)$' | sed "s/^/$(printf '%s' "${line%%:*}" | tr -d ' '): /"
+  done
+}
+
 # fixture_pull SRC DST [CONFIG]: the all-local opm-docs pull (docs-kit C7 and
 # C16 --local, no network) of every bundle tree SRC/lock.json names into DST
 # (a tab segment as <project>@<segment>, a docs bundle as
@@ -391,7 +422,8 @@ one part of the app" "web_app shop 3 Deployment Service" "$steps" | tr '\n' ';')
   # diagram_case NAME TITLE CAPTION WORDS NAMES ORDER [NUMBERS] [NEVER], as in
   # diagram_faults; web_app runs with 3 replicas wherever one of them shows a
   # number, and NUMBERS is a pattern of what else may stand there. NEVER is a
-  # pattern of words, in this case, that the drawing must not say.
+  # pattern of words, in this case, that the drawing must not say. What the
+  # description says of facts that could change places stands in told below.
   diagram_case() {
     f=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"")
     why=$(diagram_faults "$f" "$3" "$4" "$5" "$6" | tr '\n' ';')
@@ -416,7 +448,11 @@ shop-web
 Autoscaler
 fits
 makes nothing
-does not fit' "web Deployment Service autoscaler StatefulSet shop-web 3" \
+does not fit
+Deployment needs: container, stateless Deployment shop-web 3 replicas
+Service needs: container, expose Service shop-web
+Autoscaler (HPA) needs: scaling fits, makes nothing
+StatefulSet needs: container, stateful does not fit' "web Deployment Service autoscaler StatefulSet shop-web 3" \
     'component web.*transformer.*deployment.*service.*statefulset.*does not fit'
   diagram_case roles-and-artifacts "Who brings what" \
     "The author builds with a catalog, and the platform team chooses which catalogs its cluster uses. Your instance brings the two together." \
@@ -528,6 +564,62 @@ Service files-memcached' "seafile mariadb memcached files-seafile files-mariadb 
   want='Deployment files-memcached;HTTPRoute files-seafile;Service files-mariadb;Service files-memcached;Service files-seafile;StatefulSet files-mariadb;StatefulSet files-seafile;'
   if [ "$objects" = "$want" ]; then ok "diagram/seafile-objects" "the diagram of Seafile shows the objects of every render, each once"
   else bad "diagram/seafile-objects" "it shows: ${objects:-no object}"; fi
+
+  # told NAME TITLE PHRASES: each line of PHRASES stands in the description of
+  # the diagram. They are the facts that a reader who hears the diagram has only
+  # from there, and that would still name every word if two changed places.
+  told() {
+    l=$(figures_of "$s" | grep -F "<figure class=\"opm-fig opm-dia\" data-title=\"$2\"" | label_of)
+    why=$(printf '%s\n' "$3" | while IFS= read -r t; do printf '%s\n' "$l" | grep -qF -- "$t" || echo "it does not say \"$t\""; done | tr '\n' ';')
+    if [ -z "$why" ]; then ok "diagram/$1-told" "the description of \"$2\" says which fact belongs to what"
+    else bad "diagram/$1-told" "$why"; fi
+  }
+  told module-to-cluster "From a file to the cluster" 'A container that keeps no data becomes a Deployment, and one that is reachable on a port becomes a Service.
+You set replicas to 3.
+the Deployment shop-web with 3 replicas'
+  told rule-and-value "A rule and a value" 'You write replicas: 3 and get 3.
+You write nothing and get 1, the default.
+You write replicas: 0 and it is refused'
+  told component-to-objects "How a component becomes objects" 'The Deployment transformer needs a container and stateless: it makes the Deployment shop-web with 3 replicas.
+The Service transformer needs a container and expose: it makes the Service shop-web.
+The autoscaler transformer needs scaling: it fits, but makes nothing
+The StatefulSet transformer needs a container and stateful: it does not fit'
+  told roles-and-artifacts "Who brings what" 'The building blocks go into the module web_app
+The module goes into your instance, shop
+The rules go into the platform
+your instance is turned into Kubernetes objects by the rules of the platform'
+  told where-things-live "Where things live" 'From the registry to your machine, opm module init brings a template, and opm instance init brings web_app
+From your machine to the registry, opm module publish brings your module.
+From your machine to the cluster, opm instance apply brings shop'
+  told three-ways-to-deploy "Three ways to deploy" 'You start from instance files on your machine. The opm CLI applies them and records them in a ModuleInstance with owner cli.
+You start from a ModuleInstance from kubectl or Git. The OPM controller applies it and records it in the same ModuleInstance, with owner controller.
+You start from a ModulePackage, which points at instance files, for example in Git. The OPM controller applies them and records them in the status of that ModulePackage.'
+  told one-trait-any-provider "One need, any provider" 'the app asks with a PersistentVolumeClaim
+the cluster decides with a StorageClass
+nobody has published a provider yet
+The platform decides on a provider'
+  told one-module-many-objects "One module, many objects" 'It becomes the StatefulSet files-seafile with a disk, the Service files-seafile and the HTTPRoute files-seafile.
+It becomes the StatefulSet files-mariadb with a disk and the Service files-mariadb.
+It becomes the Deployment files-memcached and the Service files-memcached.'
+
+  # The colour of a box says whose it is, and every colour is a token, so it
+  # follows the theme switch. Each rule first finds a fault of its own.
+  why=""
+  [ "$(echo '<div class="dia-card team mod"><span class=dia-who>The author</span></div><div class="dia-card author"><b>Module</b></div>' | role_faults | wc -l)" -eq 1 ] || why="the rule does not see an author in the colour of the platform;"
+  cards=$(cat "$s" "$P/index.html" | tr '\n' ' ' | grep -oE '<div class="?dia-card' | wc -l)
+  held=$(cat "$s" "$P/index.html" | tr '\n' ' ' | sed -E 's/> +</></g' | grep -oE '<div class="?dia-card [^>]*>(<span class="?dia-who"?>|<b>)' | wc -l)
+  [ "$cards" -gt 0 ] && [ "$cards" = "$held" ] || why="${why}it reads $held of $cards boxes;"
+  why=$why$(cat "$s" "$P/index.html" | tr '\n' ' ' | sed -E 's/> +</></g' | role_faults | tr '\n' ';')
+  if [ -z "$why" ]; then ok "diagram/roles" "each of the $cards boxes has the colour of the one it names"
+  else bad "diagram/roles" "$why"; fi
+  why=""
+  for c in 'border-left: 2px solid red' 'color: #fff' 'background: var(--hx-color-primary-600)' 'fill: rgb(1 2 3)'; do
+    [ -n "$(echo ".dia-x { $c; }" | raw_colours)" ] || why="${why}the rule does not see \"$c\";"
+  done
+  why=$why$(raw_colours < "$SITE/assets/css/opm/diagrams.css" | sort -u | tr '\n' ';')
+  why=$why$(grep -rhoE '(style|fill|stroke|color)="[^"]*"' "$SITE/layouts/_partials/opm/diagrams" | grep -vxE 'style="--cols:[0-9]"|(fill|stroke)="(none|currentColor)"' | sort -u | tr '\n' ';')
+  if [ -z "$why" ]; then ok "diagram/colours" "every colour of diagrams.css and of the bodies is a token"
+  else bad "diagram/colours" "no token: $why"; fi
 
   # What only the replaced drawings used is gone: every drawing that is left is
   # one a shortcode calls, every class figures.css styles stands in a figure of
@@ -1688,11 +1780,16 @@ images_case body-changed "changed since the pictures were made: $dia/rule-and-va
 images_case caption-changed "changed since the pictures were made: layouts/_shortcodes/opm/rule-and-value.html" "sed -i 's/CUE puts/CUE brings/' layouts/_shortcodes/opm/rule-and-value.html"
 images_case style-changed "changed since the pictures were made: assets/css/opm/skin.css" "echo 'body { color: red; }' >> assets/css/opm/skin.css"
 images_case style-added "added since the pictures were made: assets/css/opm/zz-new.css" "echo '.dia { color: red; }' > assets/css/opm/zz-new.css"
+images_case theme-changed "changed since the pictures were made: themes/hextra/assets/css/styles.css" "echo 'body { color: red; }' >> themes/hextra/assets/css/styles.css"
+images_case frame-changed "changed since the pictures were made: layouts/_partials/opm/diagram.html" "echo '<b>new</b>' >> layouts/_partials/opm/diagram.html"
+images_case font-changed "changed since the pictures were made: static/fonts/Geist-Variable.woff2" "echo x >> static/fonts/Geist-Variable.woff2"
+images_case tool-changed "changed since the pictures were made: tools/diagram-images.py" "echo '# new' >> tools/diagram-images.py"
 images_case style-gone "gone since the pictures were made: assets/css/opm/toc.css" "rm assets/css/opm/toc.css"
 images_case older-figure "" "echo '<g></g>' >> layouts/_partials/opm/figures/helm-and-opm.html"
 images_case new-diagram "no picture: diagram-images/new-one-light.png" "echo '<b>new</b>' > $dia/new-one.html"
 images_case picture-gone "no picture: diagram-images/rule-and-value-dark.png" "rm diagram-images/rule-and-value-dark.png"
 images_case picture-edited "not as the command made it: diagram-images/rule-and-value-light.png" "echo x >> diagram-images/rule-and-value-light.png"
+images_case picture-not-recorded "not in the record: diagram-images/rule-and-value-dark.png" "sed -i '/rule-and-value-dark.png/d' diagram-images/made-from.sha256"
 images_case picture-left-over "belongs to no diagram: diagram-images/old-one-light.png" "cp diagram-images/rule-and-value-light.png diagram-images/old-one-light.png"
 images_case no-record "no record of what the pictures were made from" "rm diagram-images/made-from.sha256"
 

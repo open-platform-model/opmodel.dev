@@ -53,7 +53,7 @@ if [ -f "$RECORD" ]; then
     /^#/ { next }
     { sum = $1; path = substr($0, 67); pic = index(path, d) == 1 }
     NR == FNR { was[path] = sum; next }
-    !(path in was) { if (!pic) print "  added since the pictures were made: " path; next }
+    !(path in was) { print (pic ? "  not in the record: " : "  added since the pictures were made: ") path; next }
     was[path] != sum { print (pic ? "  not as the command made it: " : "  changed since the pictures were made: ") path }
     { delete was[path] }
     END { for (p in was) if (index(p, d) != 1) print "  gone since the pictures were made: " p }

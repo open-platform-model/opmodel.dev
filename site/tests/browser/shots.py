@@ -34,19 +34,21 @@ theme switch and the OS setting disagree, and light and dark at phone width.
 It also measures the figures (figure_checks.py), and the run fails when
 - at phone width, a page with a figure scrolls sideways, or a figure has text
   under 9 px;
-- at either width, something in a diagram is cut off or sticks out of its box,
-  an arrow does not lead from one box into another, a command moves something
-  the wrong way (MOVES), a component does not go into its own objects (INTO),
-  or your 3 is not marked yellow;
+- at either width, something in a diagram is cut off, not shown or sticks out of its
+  box, an arrow does not lead from one box into another, a command moves
+  something the wrong way (MOVES), an arrow joins the wrong boxes (INTO), or
+  your 3 is not marked yellow as often as it must be (THREES);
 - a page draws an older figure that is not one of the three kept ones;
 - a diagram at 1280 is still stacked as on the phone, or the landing's is not
-  stacked at some width (LANDING_WIDTHS);
+  stacked, or breaks a rule above, at some width (LANDING_WIDTHS);
 - the landing or Start here draws no diagram, or its first one does not show
   the yellow 3 twice, where you write it and where it arrives;
 - a figure's colours do not follow the theme switch;
 - one of the three figures that no page of the story uses looks different from
   before (OLD_FIGURES).
-Each of these rules first proves, on a diagram broken for it, that it can fail.
+The rules about diagrams, their layout and their colours first prove, on a
+diagram broken for each, that they can fail (canary). The page rules do not:
+the older drawings, the diagram that opens a page, the feature cards.
 """
 
 import hashlib
@@ -91,7 +93,7 @@ LANDING_FOLD = [(1280, 900), (1440, 900)]
 
 # The landing's diagram is stacked at every width: beside the headline, and
 # below it on a window that has room for more.
-LANDING_WIDTHS = [390, 900, 1280, 1440]
+LANDING_WIDTHS = [390, 700, 900, 1280, 1440]
 
 # The pages whose first figure is a diagram that follows the 3.
 START = "/docs/start/"
@@ -178,7 +180,7 @@ def check_landing(browser, base, version):
 
 def check_story(browser, base, version):
     """The landing and Start here open with a diagram that shows the yellow 3
-    twice; the landing's is stacked at LANDING_WIDTHS. Returns the failures as
+    twice; the landing's is stacked and whole at LANDING_WIDTHS. Returns the failures as
     strings."""
     failures = []
     for path in ("/", START):
@@ -201,8 +203,10 @@ def check_story(browser, base, version):
             for width in LANDING_WIDTHS:
                 page = new_page(browser, width, "light", "light", width < 640)
                 page.goto(base + url, wait_until="networkidle")
-                for x in page.locator(DIAGRAMS).first.evaluate(NOT_STACKED):
+                diagram = page.locator(DIAGRAMS).first
+                for x in diagram.evaluate(NOT_STACKED):
                     failures.append(f"{url} at {width}: the landing's diagram is not stacked, {x}")
+                failures += [f"{url} at {width}: {x}" for x in measure(diagram)["problems"]]
                 page.context.close()
     return failures
 

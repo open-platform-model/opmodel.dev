@@ -84,7 +84,10 @@ MEASURE = """(figure) => {
     const range = document.createRange()
     range.selectNodeContents(n)
     const rects = [...range.getClientRects()]
-    if (!rects.some(r => r.width && r.height)) continue
+    if (!rects.some(r => r.width && r.height) || !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) {
+      problems.add(`"${short(n.data)}" is not shown`)
+      continue
+    }
     let host = el
     while (host && !host.offsetWidth) host = host.parentElement
     const style = getComputedStyle(el)
@@ -108,6 +111,7 @@ MEASURE = """(figure) => {
   for (const el of drawing.querySelectorAll('*')) {
     if (el instanceof SVGElement && !el.matches('svg')) continue
     if (el.matches('svg')) {
+      if (!el.getBoundingClientRect().width || !el.checkVisibility({opacityProperty: true, visibilityProperty: true})) problems.add('an arrow is not shown')
       check([el.getBoundingClientRect()], el.parentElement, 'an arrow')
       if (!el.closest('[aria-hidden="true"]')) problems.add('an arrow is not hidden from screen readers')
     } else if (isBox(el)) {
@@ -128,19 +132,50 @@ MOVES = {
     },
 }
 
-# What each part of an app becomes, by the title of its diagram: a component ->
-# the objects in the box that its arrow goes into.
+# What an arrow joins, by the title of its diagram: (words of the box that it
+# comes from, words of the box that it goes into). Held in both layouts, so two
+# boxes that change places are noticed also where the words stay the same.
+_STEPS = [("Module web_app", ["Instance shop"]), ("Instance shop", ["Platform", "the catalogs that a cluster uses"]),
+          ("the catalogs that a cluster uses", ["Your cluster"])]
 INTO = {
-    "Three ways to deploy": {
-        "Instance files": ["opm CLI"],
-        "from kubectl or Git": ["OPM controller"],
-        "points at instance files": ["OPM controller"],
-    },
-    "One module, many objects": {
-        "seafile": ["files-seafile", "HTTPRoute"],
-        "mariadb": ["files-mariadb"],
-        "memcached": ["files-memcached"],
-    },
+    "From a file to the cluster": _STEPS,
+    "How a component becomes objects": [("Component web", ["Transformers"])],
+    "Who brings what": [
+        ("Building blocks", ["Module web_app"]),
+        ("Rules", ["The platform team"]),
+        ("Module web_app", ["Instance shop"]),
+        ("Instance shop", ["Kubernetes objects"]),
+        ("The platform team", ["Kubernetes objects"]),
+    ],
+    "Three ways to deploy": [
+        ("Instance files", ["opm CLI"]),
+        ("from kubectl or Git", ["OPM controller"]),
+        ("points at instance files", ["OPM controller"]),
+        ("opm CLI", ["owner: cli"]),
+        ("OPM controller", ["owner: controller"]),
+        ("OPM controller", ["in its own status"]),
+    ],
+    "One need, any provider": [
+        ("PersistentVolumeClaim", ["StorageClass"]),
+        ("StorageClass", ["A volume"]),
+        ("keepDaily", ["Provider"]),
+        ("Provider", ["Backups"]),
+    ],
+    "One module, many objects": [
+        ("seafile", ["files-seafile", "HTTPRoute"]),
+        ("mariadb", ["files-mariadb"]),
+        ("memcached", ["files-memcached"]),
+    ],
+}
+
+# How often the yellow 3 stands in a diagram, by its title; in any other
+# diagram never.
+THREES = {
+    "From a file to the cluster": 2,
+    "A rule and a value": 2,
+    "Inside a component": 1,
+    "How a component becomes objects": 1,
+    "Where things live": 1,
 }
 
 # An arrow always means "goes into": seen from its middle, a box stands behind
@@ -292,18 +327,22 @@ CONTRAST = """async (selector) => {
 }"""
 
 
-def measure(fig, moves=None, into=None):
+def measure(fig, moves=None, into=None, threes=None):
     """MEASURE of one figure; for a diagram also what is wrong with its arrows
     (ARROWS), with where its commands lead (moves, default MOVES by its title),
-    with what its components become (into, default INTO by its title) and with
-    your 3 (PLAIN_THREES)."""
+    with what its arrows join (into, default INTO by its title) and with your 3
+    (PLAIN_THREES, and threes, how often it stands, default THREES by its
+    title)."""
     m = fig.evaluate(MEASURE)
     if not fig.evaluate(f"f => f.matches('{DIAGRAMS}')"):
         return m
+    title = fig.get_attribute("data-title")
     if moves is None:
-        moves = MOVES.get(fig.get_attribute("data-title"), {})
+        moves = MOVES.get(title, {})
     if into is None:
-        into = INTO.get(fig.get_attribute("data-title"), {})
+        into = INTO.get(title, [])
+    if threes is None and title:
+        threes = THREES.get(title, 0)
     seen = fig.evaluate(ARROWS, list(moves))
     m["problems"] += seen["problems"]
     for command, want in moves.items():
@@ -313,10 +352,13 @@ def measure(fig, moves=None, into=None):
         elif not all((g or "").lower().startswith(w.lower()) for g, w in zip(got, want)):
             names = [(g or "nothing")[:20] for g in got]
             m["problems"].append(f"the arrow of {command!r} goes from {names[0]!r} into {names[1]!r}, not from {want[0]!r} into {want[1]!r}")
-    for part, objects in into.items():
+    for part, objects in into:
         if not any(part in a and all(o in b for o in objects) for a, b in seen["goes"]):
             m["problems"].append(f"no arrow goes from {part!r} into {', '.join(objects)}")
     m["problems"] += [f"the 3 in {t!r} is not marked yellow" for t in fig.evaluate(PLAIN_THREES)]
+    marked = fig.evaluate(YELLOW_THREES)
+    if threes is not None and marked != threes:
+        m["problems"].append(f"a yellow 3 stands in it {marked} time(s), not {threes}")
     return m
 
 
@@ -360,6 +402,9 @@ BROKEN = {
     "outside-box": (f'<div style="{_BOX}width:80px;white-space:nowrap">Words that go on and on</div>', "sticks out of its box"),
     "box-in-box": (f'<div style="{_BOX}width:120px"><div style="{_BOX}width:200px">Wide</div></div>', "sticks out of its box"),
     "outside-window": ('<div style="width:600px;text-align:right">Far away</div>', "is cut off at the edge of the window"),
+    "gone": (f'<div style="{_BOX}">One</div><div style="{_BOX}display:none">Two</div>', '"Two" is not shown'),
+    "see-through": (f'<div style="{_BOX}">One</div><div style="{_BOX}opacity:0">Two</div>', '"Two" is not shown'),
+    "hidden-arrow": (f'<div style="{_BOX}">One</div>{_DOWN.replace("width:18px", "display:none;width:18px")}<div style="{_BOX}">Two</div>', "an arrow is not shown"),
     "loud-arrow": ('<svg width="18" height="12"><path d="M0 6H18" stroke="currentColor"/></svg>', "an arrow is not hidden"),
     "arrow": (f'<div style="{_BOX}">One</div>{_DOWN}<div style="{_BOX}">Two</div>', None),
     "lost-arrow": (f'<div style="{_BOX}">One</div>{_RIGHT}<div style="{_BOX}">Two</div>', "an arrow points right at nothing"),
@@ -407,12 +452,17 @@ def canary(browser, base, url):
         found = measure(fig, upload)["problems"]
         if any("the arrow of 'opm module publish' goes from" in f for f in found) != bad or (found and not bad):
             failures.append(f"an arrow that goes {name} was {'not reported' if bad else 'refused'}: {found}")
-    parts = {"web": ["shop-web"], "db": ["shop-db"]}
+    parts = [("web", ["shop-web"]), ("db", ["shop-db"])]
     for name, objects, bad in (("into the objects of another component", ("shop-db", "shop-web"), True), ("into its own objects", ("shop-web", "shop-db"), False)):
-        page.evaluate(_INJECT, "".join(f'<div style="{_BOX}">Component {c}</div>{_DOWN}<div style="{_BOX}">Service {o}</div>' for c, o in zip(parts, objects)))
+        page.evaluate(_INJECT, "".join(f'<div style="{_BOX}">Component {c}</div>{_DOWN}<div style="{_BOX}">Service {o}</div>' for (c, _), o in zip(parts, objects)))
         found = measure(fig, into=parts)["problems"]
         if any("no arrow goes from 'web' into shop-web" in f for f in found) != bad or (found and not bad):
             failures.append(f"an arrow that goes {name} was {'not reported' if bad else 'refused'}: {found}")
+    page.evaluate(_INJECT, BROKEN["marked-three"][0])
+    for threes, bad in ((2, True), (1, False)):
+        found = measure(fig, threes=threes)["problems"]
+        if bool(found) != bad or (bad and f"a yellow 3 stands in it 1 time(s), not {threes}" not in found):
+            failures.append(f"one yellow 3 where {threes} must stand was {'not reported' if bad else 'refused'}: {found}")
     page.evaluate(_INJECT, f'<div style="{_BOX}">Registry</div>')
     if not any("no arrow for" in f for f in measure(fig, upload)["problems"]):
         failures.append("a command that the diagram does not show was not reported")
@@ -456,7 +506,7 @@ def canary(browser, base, url):
     for f in failures:
         print(f"FAIL canary {url}: {f}")
     if not failures:
-        print(f"ok   canary {url}: {sum(want is not None for _, want in BROKEN.values())} broken diagrams, an arrow against its command, one into the wrong objects, a stacked one, one side by side, a fixed and a system colour reported; the healthy ones pass")
+        print(f"ok   canary {url}: {sum(want is not None for _, want in BROKEN.values())} broken diagrams, an arrow against its command, one into the wrong objects, a missing yellow 3, a stacked one, one side by side, a fixed and a system colour reported; the healthy ones pass")
     return failures
 
 
