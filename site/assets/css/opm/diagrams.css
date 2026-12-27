@@ -119,9 +119,11 @@ html.dark .opm-fig.opm-dia .dia code { background: none; }
   .dia-roles > .b2::before { width: auto; height: 1.6px; margin: 0 -12px 0 0.25rem; }
   .dia-roles > .b2 svg { margin-block: 0; }
   .dia-roles .dia-cells { grid-template-columns: minmax(0, 1fr); }
-  .dia-places { grid-template-columns: minmax(0, 1fr) 8.7rem minmax(0, 1.05fr) 8.7rem minmax(0, 1.1fr); }
+  /* Each place is at least as wide as its longest name: ModuleInstance stays one word. */
+  .dia-places { grid-template-columns: minmax(0, 1fr) 8.1rem minmax(8.1rem, 1.05fr) 8.1rem minmax(9.1rem, 1.1fr); }
+  .dia-places .dia-zone { padding-inline: 0.5rem; }
   .dia-places .dia-cells { grid-template-columns: minmax(0, 1fr); }
-  .dia-moves { justify-content: stretch; }
+  .dia-moves { justify-content: stretch; padding-inline: 0.125rem; }
   /* The longest command stays on one line. */
   .opm-dia .dia .dia-move code { font-size: 0.6875rem; }
   .dia-move { grid-template-columns: minmax(0, 1fr); gap: 0.0625rem; justify-items: center; text-align: center; }
