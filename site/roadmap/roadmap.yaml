@@ -68,7 +68,6 @@ items:
     what: 'Mark a setting as secret once. Whoever deploys the app gives a value, or points to a Secret that exists already, and can choose differently for each environment.'
     today: 'A password travels as plain text through the whole render, and the author wires the Secret by hand in two places.'
     done: 'No rendered object holds the password, except the Secret that stores it. No error message shows it.'
-    note: 'The new way comes beside the old one in 1.x. The old one goes in 2.0.'
     enhancement: "0013"
   - id: own-yaml
     stage: v1
