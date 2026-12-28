@@ -42,6 +42,11 @@
 # config/_default/hugo.toml, which stays the one place the other entries
 # are written).
 #
+# The Roadmap page (/roadmap/) comes with the enhancements section, whose
+# statuses its cards show: .gen/roadmap/_index.md goes to content/roadmap in
+# the default version only, site/roadmap/ (the words, roadmap.yaml) to
+# assets/roadmap, and the hugo.toml below gains its menu entry (weight 5).
+#
 # The Catalogs section, when CATALOGS is set (sections.sh: the lock names a
 # tab bundle; gen-catalogs.sh has written data/opm/catalogs.json from it): the
 # bundles are mounted at assets/bundles (always: the enhancements adapter
@@ -122,6 +127,14 @@ if [ -n "$ENH_DIR" ]; then
   echo "gen-mounts: wrote .gen/enhancements/_index.md for the enhancements section ($(printf '%s\n' "$want" | grep -c .) pages, commit $ENH_SHA)"
 fi
 
+# The Roadmap page: outside every version, like the section whose statuses it
+# shows, and only in a build that has that section.
+rm -rf .gen/roadmap
+if [ -n "$ENH_DIR" ]; then
+  mkdir -p .gen/roadmap
+  printf -- '---\ntitle: Roadmap\ndescription: What you can do with OPM today, and what comes next.\nurl: /roadmap/\noutputs: [html]\nsitemap:\n  disable: true\nparams:\n  llms: false\n---\n' > .gen/roadmap/_index.md
+fi
+
 # The docs bundles of a version: "<tree>\t<dir>" per bundle-backed repository.
 DB=data/opm/docs-bundles.json
 [ -f "$DB" ] || { echo "gen-mounts: $DB is missing (gen-docs-bundles.sh runs first)" >&2; exit 1; }
@@ -140,6 +153,8 @@ mkdir -p "$(dirname "$out")"
     for d in enhancements .gen/enhancements; do
       printf '[[mounts]]\n  source = "%s"\n  target = "content/enhancements"\n  [mounts.sites.matrix]\n    versions = ["%s"]\n' "$d" "$def"
     done
+    printf '[[mounts]]\n  source = "roadmap"\n  target = "assets/roadmap"\n'
+    printf '[[mounts]]\n  source = ".gen/roadmap"\n  target = "content/roadmap"\n  [mounts.sites.matrix]\n    versions = ["%s"]\n' "$def"
   fi
   # The bundles as assets, only the files a bundle may hold, where the
   # adapters site/catalogs/_content.gotmpl and site/enhancements/_content.gotmpl
@@ -162,7 +177,7 @@ mkdir -p "$(dirname "$out")"
     done || exit 1
   done
 } > "$out"
-echo "gen-mounts: wrote $out ($(grep -c '^\[\[mounts\]\]' "$out") mounts, versions $names${ENH_DIR:+, the enhancements section in $def}${CATALOGS:+, the catalogs section in $def})"
+echo "gen-mounts: wrote $out ($(grep -c '^\[\[mounts\]\]' "$out") mounts, versions $names${ENH_DIR:+, the enhancements section and the roadmap in $def}${CATALOGS:+, the catalogs section in $def})"
 
 cfg=$(dirname "$out")/hugo.toml
 {
@@ -178,7 +193,7 @@ if [ -n "$ENH_DIR" ] || [ -n "${CATALOGS:-}" ]; then
   awk '/^\[menus\]/ { on = 1 } on && /^\[/ && !/^\[menus\]/ && !/^\[\[menus\./ { on = 0 } on' config/_default/hugo.toml | grep . ||
     { echo "gen-mounts: config/_default/hugo.toml has no [menus] table to copy" >&2; exit 1; }
   [ -z "${CATALOGS:-}" ] || printf "  [[menus.main]]\n    name = 'Catalogs'\n    pageRef = '/catalogs/'\n    weight = 3\n"
-  [ -z "$ENH_DIR" ] || printf "  [[menus.main]]\n    name = 'Enhancements'\n    pageRef = '/enhancements/'\n    weight = 4\n"
+  [ -z "$ENH_DIR" ] || printf "  [[menus.main]]\n    name = 'Enhancements'\n    pageRef = '/enhancements/'\n    weight = 4\n  [[menus.main]]\n    name = 'Roadmap'\n    pageRef = '/roadmap/'\n    weight = 5\n"
 fi
 } > "$cfg"
-echo "gen-mounts: wrote $cfg (default $(sed -n "s/^defaultContentVersion = '\(.*\)'$/\1/p" "$cfg")${CATALOGS:+, the Catalogs tab}${ENH_DIR:+, the Enhancements tab})"
+echo "gen-mounts: wrote $cfg (default $(sed -n "s/^defaultContentVersion = '\(.*\)'$/\1/p" "$cfg")${CATALOGS:+, the Catalogs tab}${ENH_DIR:+, the Enhancements and Roadmap tabs})"

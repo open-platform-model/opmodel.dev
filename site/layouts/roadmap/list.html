@@ -1,0 +1,81 @@
+{{- /* The Roadmap (/roadmap/), one page outside every version: a summary, the
+       four stages, and a table with what a person does with OPM down the side
+       and the stages across. The words are site/roadmap/roadmap.yaml's; the
+       status and the steps of a card come from the data of the Enhancements
+       section, so nobody writes them twice. scripts/gen-mounts.sh writes the
+       page and mounts the file. What a card opens waits closed in the page
+       (opm/roadmap-details.html). A fault in the file stops the build and names
+       its card (opm/roadmap-faults.html). Styles: assets/css/opm/roadmap.css. */ -}}
+{{ define "main" }}
+  {{- $page := . -}}
+  {{- $file := resources.Get "roadmap/roadmap.yaml" -}}
+  {{- if not $file -}}{{- errorf "roadmap: site/roadmap/roadmap.yaml is not mounted" -}}{{- end -}}
+  {{- $read := try ($file | transform.Unmarshal) -}}
+  {{- with $read.Err -}}{{- errorf "roadmap: site/roadmap/roadmap.yaml: %s" . -}}{{- end -}}
+  {{- $road := $read.Value | default dict -}}
+  {{- $entries := dict -}}
+  {{- with resources.Get "bundles/enhancements/edge/data/enhancements.json" -}}
+    {{- range (. | transform.Unmarshal).entries -}}{{- $entries = merge $entries (dict .id .) -}}{{- end -}}
+  {{- end -}}
+  {{- $faults := partial "opm/roadmap-faults.html" (dict "page" $page "road" $road "entries" $entries) -}}
+  {{- range $faults -}}{{- errorf "roadmap: %s" . -}}{{- end -}}
+  {{- if not $faults -}}
+  {{- /* The cell that a stage above the table leads to: its first with a card. */ -}}
+  {{- $target := dict -}}
+  {{- range $s := $road.stages -}}
+    {{- range $r := $road.rows -}}
+      {{- if and (not (isset $target $s.id)) (where (where $road.items "stage" $s.id) "row" $r.id) -}}{{- $target = merge $target (dict $s.id $r.id) -}}{{- end -}}
+    {{- end -}}
+  {{- end }}
+  <div class="hx:mx-auto hx:flex hextra-max-page-width">
+    {{ partial "sidebar.html" (dict "context" . "disableSidebar" true) }}
+    <main id="content" class="opm-rm">
+      <h1>{{ .Title }}</h1>
+      <p class="opm-rm-lead">{{ .Description }}</p>
+      <section class="opm-rm-now">
+        <h2>{{ $road.headline }}</h2>
+        <p>{{ $road.today }}</p>
+        <nav class="opm-rm-track" aria-label="Stages">
+          {{- range $road.stages }}
+          <a href="#stage-{{ .id }}" data-state="{{ .state }}"><i aria-hidden="true"></i><b>{{ .name }}</b> <span>{{ .sub }}</span></a>
+          {{- end }}
+        </nav>
+      </section>
+      <div class="opm-rm-map" role="table" aria-label="{{ .Title }}">
+        <div class="opm-rm-row opm-rm-head" role="row">
+          <div role="columnheader">What you do</div>
+          {{- range $road.stages }}
+          <div role="columnheader">{{ .name }} <small>{{ .sub }}</small></div>
+          {{- end }}
+        </div>
+        {{- range $r := $road.rows }}
+        <div class="opm-rm-row" role="row">
+          <div role="rowheader"><h3>{{ $r.name }}</h3><p>{{ $r.sub }}</p></div>
+          {{- range $s := $road.stages }}
+          <div role="cell" data-stage="{{ $s.name }}"{{ if eq (index $target $s.id) $r.id }} id="stage-{{ $s.id }}"{{ end }}>
+            {{- range where (where $road.items "stage" $s.id) "row" $r.id }}
+            {{ partial "opm/roadmap-card.html" (dict "page" $page "item" . "stage" $s "entry" (index $entries (string .enhancement))) }}
+            {{- else }}
+            <p class="opm-rm-none">{{ cond (eq $s.state "done") "Nothing yet" "Nothing planned" }}</p>
+            {{- end }}
+          </div>
+          {{- end }}
+        </div>
+        {{- end }}
+      </div>
+      <ul class="opm-rm-key" aria-label="What the colours mean">
+        <li>{{ partial "opm/status-pill.html" (dict "status" "none" "word" "Idea") }} no design yet</li>
+        <li>{{ partial "opm/status-pill.html" (dict "status" "draft") }} being designed</li>
+        <li>{{ partial "opm/status-pill.html" (dict "status" "accepted") }} agreed, and ready to build</li>
+        <li>{{ partial "opm/status-pill.html" (dict "status" "delivered") }} built</li>
+        <li>{{ partial "opm/status-pill.html" (dict "status" "delivered" "word" "Released") }} in a version you can install</li>
+      </ul>
+      {{- range $s := $road.stages }}{{ range where $road.items "stage" $s.id }}
+      {{ partial "opm/roadmap-details.html" (dict "page" $page "item" . "stage" $s "entry" (index $entries (string .enhancement))) }}
+      {{- end }}{{ end }}
+      <p class="opm-rm-foot">The order is a plan and not a promise, so there are no dates ahead.
+        {{- with site.GetPage "/docs/start/vision" }} The long view is on <a href="{{ .RelPermalink }}">{{ .Title }}</a>.{{ end }}</p>
+    </main>
+  </div>
+  {{- end }}
+{{ end }}

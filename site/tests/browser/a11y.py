@@ -3,9 +3,10 @@ default version, light and dark (set through Hextra's 'color-theme' key), for
 the WCAG 2.1 A and AA rules, the first page that holds a direction note
 (qa_common.direction_pages, when the build has one), and the Enhancements
 section's pages (qa_common.enhancement_pages), each once its diagrams are
-drawn, and the Catalogs section's pages (qa_common.catalog_pages). Any violation fails the run.
+drawn, the Roadmap (qa_common.roadmap_pages) and the Catalogs section's pages (qa_common.catalog_pages). Any violation fails the run.
 
-Three more checks, each its own function: every diagram of the version, on
+Four more checks, each its own function: every card of the Roadmap, opened,
+passes the same rules in both themes (check_roadmap_details), every diagram of the version, on
 whichever page, passes the colour-contrast rule in both themes
 (check_diagrams), the breadcrumb is a landmark that
 marks the current page and clips no crumb on a phone (check_breadcrumb), and
@@ -16,7 +17,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 from figure_checks import contrast, contrast_canary
-from qa_common import AXE, PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, serve, wait_for_diagrams
+from qa_common import AXE, PUBLIC, SITE, catalog_pages, default_version, direction_pages, enhancement_pages, new_page, roadmap_pages, serve, wait_for_diagrams
+from roadmap import cards_of
+from roadmap_details import open_card, wait_shown
 
 TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]
 PAGES = [
@@ -33,7 +36,7 @@ def main():
     version = default_version()
     base = serve()
     failures = 0
-    urls = [f"/{version}{path}" for path in PAGES] + direction_pages(version)[:1] + enhancement_pages() + catalog_pages()
+    urls = [f"/{version}{path}" for path in PAGES] + direction_pages(version)[:1] + enhancement_pages() + roadmap_pages() + catalog_pages()
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for theme in ("light", "dark"):
@@ -53,6 +56,7 @@ def main():
                 else:
                     print(f"ok   {theme} {url}: no violations ({len(result['passes'])} rules passed)")
                 page.context.close()
+        failures += check_roadmap_details(browser, base)
         failures += check_diagrams(browser, base, version)
         failures += check_breadcrumb(browser, base, version)
         failures += check_drawer(browser, base, version)
@@ -62,6 +66,36 @@ def main():
         return 1
     print(f"a11y: OK, {len(urls)} pages x 2 themes, WCAG 2.1 A and AA")
     return 0
+
+
+def check_roadmap_details(browser, base):
+    """The same rules on the Roadmap with the details of a card open, for each
+    card in both themes. Returns the number of failures."""
+    failures = 0
+    for url in roadmap_pages():
+        for theme in ("light", "dark"):
+            page = new_page(browser, 1280, theme, theme)
+            page.goto(base + url, wait_until="networkidle")
+            page.add_script_tag(path=AXE)
+            problems, cards = [], cards_of(page)
+            for name, card in cards:
+                details = open_card(page, card)
+                if not details:
+                    problems.append(f"{name} does not open")
+                    continue
+                result = page.evaluate("tags => axe.run(document, {runOnly: {type: 'tag', values: tags}})", TAGS)
+                problems += [f"{name}: {v['id']} ({v['impact']}, {len(v['nodes'])} node(s)): {v['nodes'][0]['target']}" for v in result["violations"]]
+                page.keyboard.press("Escape")
+                wait_shown(page, 0)
+            page.context.close()
+            if not cards:
+                problems.append("the page shows no card")
+            for m in problems:
+                print(f"FAIL {theme} {url} opened: {m}")
+            if not problems:
+                print(f"ok   {theme} {url}: no violations with each of {len(cards)} cards open")
+            failures += len(problems)
+    return failures
 
 
 def check_diagrams(browser, base, version):

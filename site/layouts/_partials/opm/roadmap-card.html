@@ -1,0 +1,19 @@
+{{- /* One card of the Roadmap (layouts/roadmap/list.html). Takes page, item,
+       stage and entry, as opm/roadmap-word.html. Its title is the button that
+       opens its details (opm/roadmap-details.html); the stylesheet spreads the
+       button over the whole card, under the link to the enhancement. A card
+       whose enhancement is delivered or closed, and which still stands under a
+       later stage, carries data-late: scripts/check-pages.sh warns about it
+       after the build, for Hugo's own warning would stop it. */ -}}
+{{- $late := "" -}}
+{{- with .entry -}}{{- if and (ne $.stage.state "done") (in (slice "delivered" "superseded" "rejected" "withdrawn") .status) -}}{{- $late = printf "%s %s" .id .status -}}{{- end -}}{{- end -}}
+<div class="opm-rm-card" data-item="{{ .item.id }}"{{ with $late }} data-late="{{ . }}"{{ end }}>
+  <button type="button" class="opm-rm-title" popovertarget="card-{{ .item.id }}" aria-haspopup="dialog">{{ .item.title }}</button>
+  <div class="opm-rm-meta">
+    {{ partial "opm/status-pill.html" (partial "opm/roadmap-word.html" .) }}
+    {{ with .entry }}{{ partial "opm/roadmap-steps.html" . }}{{ end }}
+  </div>
+  {{- with .entry }}
+  <a class="opm-rm-button" href="{{ with $.page.GetPage (printf "/enhancements/%s" .id) }}{{ .RelPermalink }}{{ end }}">Enhancement {{ .id }}</a>
+  {{- end }}
+</div>

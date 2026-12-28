@@ -3,7 +3,7 @@
        reads (data/opm/docs-bundles.json; docs-kit C16), "docs bundles cli
        1.0.0-beta.7, library 1.0.0-beta.3, ...", each linking the commit its
        bundle was built from, with its role, tag and digest (or "local") as
-       the link title. A page of the Enhancements section, which belongs to
+       the link title. A page of the Enhancements section or the Roadmap, which belong to
        no version, names instead the enhancements commit it was built from
        (data/opm/build.json's sections.enhancements). A page of the Catalogs
        section names its catalog and segment and the commit its bundle was
@@ -24,11 +24,11 @@
   <span>Catalogs</span>
   <span class="opm-build-refs">from the docs bundles of lock <code>{{ with hugo.Data.opm.catalogs }}{{ substr (strings.TrimPrefix "sha256:" .lock) 0 12 }}{{ end }}</code></span>
 </div>
-{{- else if eq .Section "enhancements" -}}
+{{- else if in (slice "enhancements" "roadmap") .Section -}}
   {{- $s := dict -}}
   {{- with hugo.Data.opm -}}{{- with .build -}}{{- with .sections -}}{{- with .enhancements -}}{{- $s = . -}}{{- end -}}{{- end -}}{{- end -}}{{- end -}}
 <div class="opm-build-stamp" data-pagefind-ignore="all">
-  <span>Design record</span>
+  <span>{{ cond (eq .Section "roadmap") "Roadmap" "Design record" }}</span>
   <span class="opm-build-refs">from <span class="opm-build-ref">enhancements
   {{- with $s.sha }} <a href="{{ printf "%s/enhancements/commit/%s" site.Params.opm.github . }}" title="{{ replaceRE `^([a-z]+):` "$1: " ($s.how | default "") }}"><code>{{ substr . 0 7 }}</code></a>
   {{- else }} <code>{{ $s.ref | default "none" }}</code>

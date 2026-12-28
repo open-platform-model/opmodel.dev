@@ -25,6 +25,8 @@
 #                                              unless the result is byte-identical, then every
 #                                              site copy holds that pulled tree as .bundles/,
 #                                              with tests/fixtures/bundles.cue as bundles.cue
+#   site/tests/fixtures/roadmap.yaml           the roadmap of every site copy, whose cards name
+#                                              the enhancements of the section bundle fixture
 #   site/tests/fixtures/ws/enhancements/       a small enhancements repository in the
 #                                              OpenSpec layout (changes, archived changes,
 #                                              main specs) plus archived legacy entries
@@ -79,7 +81,7 @@ bad() { echo "FAIL $1: $2"; fail=$((fail + 1)); [ -z "${3:-}" ] || tail -n 15 "$
 copy_site() {
   d=$OUT/$1/site
   mkdir -p "$d"
-  for e in config content enhancements catalogs layouts assets static data i18n archetypes themes scripts; do
+  for e in config content enhancements catalogs roadmap layouts assets static data i18n archetypes themes scripts; do
     [ -d "$SITE/$e" ] && cp -R "$SITE/$e" "$d/"
   done
   for e in "$SITE"/* "$SITE"/.[!.]*; do
@@ -91,6 +93,9 @@ copy_site() {
   # build reads its pages from them.
   cp -R "$BUNDLES" "$d/.bundles"
   cp "$TESTS/fixtures/bundles.cue" "$d/bundles.cue"
+  # The roadmap that names the enhancements of those bundles.
+  mkdir -p "$d/roadmap"
+  cp "$TESTS/fixtures/roadmap.yaml" "$d/roadmap/roadmap.yaml"
   # And the display keys of the one version those bundles make.
   cp "$TESTS/fixtures/versions.conf" "$d/versions.conf"
   return 0
@@ -1170,6 +1175,291 @@ if [ $rc -eq 0 ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# The Roadmap (site/roadmap/roadmap.yaml, here tests/fixtures/roadmap.yaml):
+# one page at /roadmap/, outside every version, that joins the words of the
+# file with the status and steps of the Enhancements section's data. Built with
+# two versions, so that a page of each has the tab. A card is found by
+# data-item=<its id>; everything else is read as a reader reads it. How the
+# page looks is tests/browser/roadmap.py's.
+name=roadmap
+copy_site "$name"
+add_version "$OUT/$name/site/.bundles" v0.9
+printf '\n[version "v0.9"]\n\tlabel = v0.9\n\tweight = 2\n' >> "$OUT/$name/site/versions.conf"
+build "$name"; rc=$?
+if [ $rc -eq 0 ]; then ok "$name" "the site builds with a roadmap, in two versions"; else bad "$name" "the build with a roadmap failed (exit $rc)" "$OUT/$name/log"; fi
+
+# tabs_of FILE: the links of the navbar's tabs, in order, on one line.
+tabs_of() { dq "$1" | tr '\n' ' ' | sed 's#</nav>.*##' | grep -oE '<a title href=[^ >]+' | sed 's/.*href=//' | tr '\n' ' '; }
+# main_of FILE: the page without its navbar, sidebar and footer, on one line.
+main_of() { dq "$1" | tr '\n' ' ' | sed 's#.*<main#<main#; s#</main>.*##'; }
+# card_of ID: the card of the main on stdin, up to the next card or details.
+card_of() { sed 's/<[^<>]*data-item=/\n&/g; s/data-details=/\n&/g' | awk -v id="$1" 'match($0, /^<[^<>]*data-item=[^ >]+/) { t = substr($0, 1, RLENGTH); sub(/.*data-item=/, "", t); if (t == id) print }'; }
+# details_of ID: the details of a card, up to the next details, card, cell, row or key.
+details_of() { sed 's/data-details=/\n&/g; s/<[^<>]*data-item=/\n&/g; s/<div[^<>]* role=\(cell\|row\)[ >]/\n&/g; s/<ul[^<>]*opm-rm-key/\n&/g; s/<p[^<>]*opm-rm-foot/\n&/g' | awk -v id="$1" 'match($0, /^data-details=[^ >]+/) { t = substr($0, 1, RLENGTH); sub(/data-details=/, "", t); if (t == id) print "<" $0 }'; }
+# card_words ID: its words, without the empty cells and the row after it.
+card_words() { card_of "$1" | words_of | sed 's/ Nothing yet .*//; s/ Nothing planned .*//; s/ Trust the fixture .*//'; }
+# late_cards LOG: the cards that the build warned about, sorted, on one line. A
+# warning is a line that GitHub shows on the run's summary: ::warning:: must
+# open it. One that names no card stands as it is.
+late_cards() { grep -E '^::warning( [^:]*)?::' "$1" | sed 's/.*card "\([^"]*\)".*/\1/' | sort | tr '\n' ' '; }
+
+if [ $rc -eq 0 ]; then
+  R=$OUT/$name/site/public
+  why=""
+  [ -f "$R/roadmap/index.html" ] || why="no page at /roadmap/"
+  for f in v1.0/roadmap v0.9/roadmap latest/roadmap; do [ ! -e "$R/$f" ] || why="${why:+$why; }a copy at /$f/"; done
+  [ ! -e "$R/roadmap/index.md" ] || why="${why:+$why; }a Markdown copy, which the page does not offer"
+  ! grep -q 'hextra-page-context-menu' "$R/roadmap/index.html" || why="${why:+$why; }the Copy page button"
+  ! grep -qE 'opm-version-label|opm-version-toggle' "$R/roadmap/index.html" || why="${why:+$why; }the page shows a site version"
+  if [ -z "$why" ]; then ok "roadmap/page" "one page at /roadmap/, none under a version or /latest/, with no version label and no Copy page"
+  else bad "roadmap/page" "$why"; fi
+
+  # Every page that has the menu, the 404 pages and the roadmap itself included.
+  why=""; n=0
+  for f in $(find "$R" -name '*.html' ! -path '*/pagefind/*' -exec grep -l 'hextra-nav-container' {} + | sort); do
+    n=$((n + 1))
+    case "$(tabs_of "$f")" in *" /enhancements/ /roadmap/ ") ;; *) [ ${#why} -gt 300 ] || why="${why:+$why; }${f#"$R"} has the tabs $(tabs_of "$f")" ;; esac
+  done
+  for f in v1.0/docs/index.html v0.9/docs/index.html; do
+    dq "$R/$f" | grep -qF '<a class=opm-sb-link href=/roadmap/><span>Roadmap' || why="${why:+$why; }the phone menu of /$f lacks it"
+  done
+  dq "$R/v0.9/docs/index.html" | grep -qE '<a title href=/roadmap/ class=[^>]*>[^/]*<span[^>]*>Roadmap</span>' || why="${why:+$why; }the tab does not read Roadmap"
+  [ "$n" -gt 100 ] || why="${why:+$why; }only $n pages with a menu were found"
+  if [ -z "$why" ]; then ok "roadmap/tab" "all $n pages of both versions and of the sections have the tab Roadmap right after Enhancements, last of the tabs; the phone menu has it"
+  else bad "roadmap/tab" "$why"; fi
+
+  why=""
+  dq "$R/roadmap/index.html" | grep -qE '<a title href=/roadmap/ class=[^>]*font-medium' || why="the tab is not current on its page"
+  for t in /v1.0/docs/ /catalogs/ /enhancements/; do
+    ! dq "$R/roadmap/index.html" | grep -qE "<a title href=$t class=[^>]*font-medium" || why="${why:+$why; }$t is current on the roadmap"
+  done
+  if [ -z "$why" ]; then ok "roadmap/tab-current" "Roadmap is the one current tab on its page"; else bad "roadmap/tab-current" "$why"; fi
+
+  m=$(main_of "$R/roadmap/index.html"); w=$(printf '%s\n' "$m" | words_of)
+  why=""
+  for t in 'The fixture is stable, and 1.x is still growing.' 'Fixture 1.0 came out on 21 December 2026. The next work rounds off 1.x.' \
+    'Works in the fixture 1.0 to 1.2' 'Next in fixture 1.x nothing breaks' 'Fixture 2.0 a new major' 'After fixture 2.0 ideas'; do
+    printf '%s\n' "$w" | grep -qF -- "$t" || why="${why:+$why; }it does not say \"$t\""
+  done
+  printf '%s\n' "$w" | grep -q 'The fixture is stable.*Works in the fixture.*Next in fixture 1.x.*Fixture 2.0.*After fixture 2.0.*Describe a fixture' || why="${why:+$why; }the summary, the stages and the table are not in that order"
+  if [ -z "$why" ]; then ok "roadmap/summary" "the summary, then the four stages with their second line, in the order of the file"; else bad "roadmap/summary" "$why"; fi
+
+  # The table, row by row and stage by stage: each cell holds its cards, in
+  # the order of the file, or says that there is nothing.
+  got=$(printf '%s\n' "$m" | sed -E 's/<[^<>]*data-item=([^ >]+)[^<>]*>/\n[\1]\n/g' | sed 's/<[^>]*>/\n/g' |
+    sed -E 's/^ +| +$//g' | grep -xE '\[[a-z0-9-]+\]|Nothing yet|Nothing planned|Describe a fixture|Run a fixture|Build a fixture platform|Trust the fixture' | tr '\n' '|')
+  want='Describe a fixture|[released-plain]|[drafted]|Nothing planned|[turned-down]|Run a fixture|[released-with-design]|[drafted-legacy]|[undesigned-v2]|Nothing planned|Build a fixture platform|Nothing yet|[undesigned]|[agreed]|[agreed-again]|[dream]|Trust the fixture|Nothing yet|Nothing planned|Nothing planned|Nothing planned|'
+  if [ "$got" = "$want" ]; then ok "roadmap/table" "four rows of four stages: every card once in its cell, two in one cell in the order of the file, and an empty cell says so"
+  else bad "roadmap/table" "the table reads: ${got:-nothing}"; fi
+
+  why=""
+  for t in 'Idea no design yet' 'Draft being designed' 'Accepted agreed, and ready to build' 'Delivered built' 'Released in a version you can install'; do
+    printf '%s\n' "$w" | grep -qF -- "$t" || why="${why:+$why; }it does not say \"$t\""
+  done
+  if [ -z "$why" ]; then ok "roadmap/key" "the key names the five words of a card and what each means"; else bad "roadmap/key" "$why"; fi
+
+  # Each card: its title, its word, its steps, its button. "-" is none.
+  why=""
+  while IFS='|' read -r id title word steps enh; do
+    c=$(printf '%s\n' "$m" | card_of "$id"); cw=$(printf '%s\n' "$m" | card_words "$id")
+    [ -n "$c" ] || { why="${why:+$why; }no card $id"; continue; }
+    printf '%s\n' "$cw" | sed 's/&#34;//g; s/&quot;//g' | grep -qF -- "$(printf '%s' "$title" | tr -d '"')" || why="${why:+$why; }$id lacks its title"
+    printf '%s\n' "$cw" | grep -qE -- "(^| )$word( |\$)" || why="${why:+$why; }$id does not say $word"
+    for o in Draft Accepted Rejected Idea 'No design yet' 'Released in'; do
+      case "$word" in "$o"*) ;; *) ! printf '%s\n' "$cw" | grep -qF -- "$o" || why="${why:+$why; }$id says $o" ;; esac
+    done
+    if [ "$steps" = - ]; then ! printf '%s\n' "$cw" | grep -qE '[0-9]+ of [0-9]+' || why="${why:+$why; }$id counts steps"
+    else printf '%s\n' "$cw" | grep -qF -- "$steps" || why="${why:+$why; }$id does not say $steps"; fi
+    if [ "$enh" = - ]; then ! printf '%s\n' "$c" | grep -qE 'href=/enhancements/|Enhancement [0-9]' || why="${why:+$why; }$id has a button"
+    else
+      printf '%s\n' "$c" | grep -qE "<a [^>]*href=/enhancements/$enh/[ >]" && printf '%s\n' "$cw" | grep -qF "Enhancement $enh" || why="${why:+$why; }$id has no button to Enhancement $enh"
+      [ "$(printf '%s\n' "$c" | grep -oE 'href=/enhancements/[^ >]*' | sort -u)" = "href=/enhancements/$enh/" ] || why="${why:+$why; }$id links another enhancement"
+    fi
+  done <<'CARDS'
+released-plain|Describe a fixture once|Released in 1.0|-|-
+released-with-design|Deploy a fixture by hand|Released in 1.2|2 of 2 steps|0040
+drafted|Keep <keys> & "passwords" apart|Draft|1 of 4 steps|0042
+drafted-legacy|Move a running fixture|Draft|-|0001
+agreed|Upgrade one app at a time|Accepted|2 of 5 steps|0026
+agreed-again|Generate the platform|Accepted|2 of 5 steps|0026
+turned-down|Describe a fixture by voice|Rejected|-|0041
+undesigned|Swap a fixture provider|No design yet|-|-
+undesigned-v2|Roll a fixture back|No design yet|-|-
+dream|Publish a whole fixture|Idea|-|-
+CARDS
+  if [ -z "$why" ]; then ok "roadmap/cards" "a card shows the status, the steps and the button of its enhancement; Released in and the version under the first stage; Idea or No design yet, and no button, without one"
+  else bad "roadmap/cards" "$why"; fi
+
+  # The details of each card, which wait closed in the page: an element with
+  # data-details=<id of the card>. "+" is what they say, "-" what they do not,
+  # "=" the only pages they link to, or nothing. How they open is tests/browser/roadmap_details.py's.
+  why=""; id=""
+  n=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | sort -u | wc -l); all=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | wc -l)
+  [ "$n" -eq 10 ] && [ "$all" -eq 10 ] || why="$all details for $n cards, want one for each of the 10"
+  while IFS= read -r line; do
+    case "$line" in
+      '['*) id=$(printf '%s' "$line" | tr -d '[]'); c=$(printf '%s\n' "$m" | details_of "$id"); cw=$(printf '%s\n' "$c" | words_of | sed 's/&#34;//g; s/&quot;//g; s/&#39;/'"'"'/g')
+        [ -n "$c" ] || why="${why:+$why; }no details of $id" ;;
+      *) [ -n "$c" ] || continue
+        t=$(printf '%s' "${line#??}" | tr -d '"')
+        case "$line" in
+          '+ '*) printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id does not say \"$t\"" ;;
+          '- '*) ! printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id says \"$t\"" ;;
+          '= '*) got=$(printf '%s\n' "$c" | grep -oE '<a [^>]*href=[^ >]+' | sed 's/.*href=//' | sort -u | tr '\n' ' '); got=${got% }; [ "${got:-nothing}" = "$t" ] || why="${why:+$why; }$id links ${got:-nothing}, want $t" ;;
+        esac ;;
+    esac
+  done <<'DETAILS'
+[released-plain]
++ Describe a fixture once
++ Released in 1.0
++ It is part of what the fixture is.
++ 21 December 2026
++ What a fixture is
+- It is done when
+- Good to know
+- Enhancement 0
+= /v1.0/docs/concepts/fixture-concept/
+[released-with-design]
++ Deploy a fixture by hand
++ Released in 1.2
++ It came out with a design.
++ 24 December 2026
++ Fixture Delivered Delivered 2 of 2 steps
+= /enhancements/0040/
+[drafted]
++ Keep <keys> & "passwords" apart
++ Draft
++ Mark a setting as secret once.
++ Good to know The old way goes in 2.0.
++ Fixture No Specs Draft 1 of 4 steps
+- It is done when
+- Released in
+= /enhancements/0042/
+[drafted-legacy]
++ Move a running fixture
++ Draft
++ Its enhancement counts no steps.
++ Fixture Live Entry
+- 0 of 0
+= /enhancements/0001/
+[agreed]
++ Upgrade one app at a time
++ Accepted
++ Each app uses the version that its author tested.
++ Today A change renders every app again.
++ It is done when Two apps use two versions side by side.
++ Module-Dictated Catalog Versions and the Generated Platform
++ 2 of 5 steps
+- Good to know
+- Released in
+= /enhancements/0026/
+[agreed-again]
++ Generate the platform
++ Accepted
++ A second card of the same enhancement.
+- It is done when
+- A change renders every app again.
+= /enhancements/0026/
+[turned-down]
++ Describe a fixture by voice
++ Rejected
++ Its enhancement was rejected.
++ Fixture Rejected
+- 0 of 0
+= /enhancements/0041/
+[undesigned]
++ Swap a fixture provider
++ No design yet
++ Nobody has designed it yet.
+- Enhancement 0
+= nothing
+[undesigned-v2]
++ Roll a fixture back
++ No design yet
++ Nobody has designed this one either.
+- Enhancement 0
+= nothing
+[dream]
++ Publish a whole fixture
++ Idea
++ Define it once and build others on it.
+- No design yet
+- It is done when
+- Enhancement 0
+= nothing
+DETAILS
+  if [ -z "$why" ]; then ok "roadmap/details" "each card has its details: what it brings, how it is today, when it is done, the day of a release, its enhancement with title, status, steps and button, its page to read more, and no heading over nothing"
+  else bad "roadmap/details" "$why"; fi
+
+  # What stands around the table: each stage above it leads to a cell of its
+  # column, one of them is the current one, the bars are as long as the steps
+  # say, the last sentence stands, and the footer names the enhancements.
+  why=""
+  for s in 'today:Works in the fixture' 'v1:Next in fixture 1.x' 'v2:Fixture 2.0' 'later:After fixture 2.0'; do
+    printf '%s\n' "$m" | grep -qE "<a href=\"?#stage-${s%%:*}\"?[ >]" || why="${why:+$why; }no link to the stage ${s%%:*}"
+    printf '%s\n' "$m" | grep -oE '<div role=cell[^>]*>' | grep "id=stage-${s%%:*}>" | grep -qF "data-stage=${s#*:} id=" || why="${why:+$why; }the link of the stage ${s%%:*} leads to no cell of it"
+  done
+  [ "$(printf '%s\n' "$m" | grep -oE '<a href="?#stage-[^>]*data-state=now' | grep -c 'stage-v1')" = 1 ] || why="${why:+$why; }the current stage is not the second"
+  for s in drafted:25 agreed:40 released-with-design:100; do
+    printf '%s\n' "$m" | card_of "${s%%:*}" | grep -qE "style=\"?width:${s#*:}%" || why="${why:+$why; }the bar of ${s%%:*} is not ${s#*:}% long"
+  done
+  printf '%s\n' "$w" | grep -qF 'The order is a plan and not a promise, so there are no dates ahead.' || why="${why:+$why; }the last sentence is missing"
+  dq "$R/roadmap/index.html" | tr '\n' ' ' | sed 's/.*opm-build-stamp//' | words_of | grep -q 'Roadmap from enhancements' || why="${why:+$why; }the footer does not name the enhancements"
+  if [ -z "$why" ]; then ok "roadmap/around" "the stages lead into the table, the bars fit the steps, the last sentence and the footer stand"; else bad "roadmap/around" "$why"; fi
+
+  # turned-down is the one card of the fixture whose enhancement is closed
+  # under a later stage. released-with-design is delivered where it belongs.
+  got=$(late_cards "$OUT/$name/log")
+  if [ "$got" = "turned-down " ]; then ok "roadmap/late" "the build goes on and warns once, of the one card whose enhancement was rejected"
+  else bad "roadmap/late" "the build warned of: ${got:-nothing}, want turned-down"; fi
+fi
+
+# A card is late when its enhancement is delivered or closed and it still stands
+# under a later stage. The build says so, once for each card, and goes on. A
+# card under the first stage is never late, whatever became of its enhancement.
+name=roadmap-late
+copy_site "$name"
+d=$OUT/$name/site/.bundles/enhancements/edge/data/enhancements.json
+jq '{"0026": "delivered", "0042": "delivered", "0001": "superseded", "0041": "withdrawn", "0040": "superseded"} as $to
+  | .entries |= map(.status = ($to[.id] // .status))' "$d" > "$d.tmp" && mv "$d.tmp" "$d"
+build "$name"; rc=$?
+got=$(late_cards "$OUT/$name/log"); want='agreed agreed-again drafted drafted-legacy turned-down '
+if [ $rc -ne 0 ]; then bad "$name" "a late card stopped the build (exit $rc)" "$OUT/$name/log"
+elif [ ! -f "$OUT/$name/site/public/roadmap/index.html" ]; then bad "$name" "no page at /roadmap/"
+elif [ "$got" = "$want" ]; then ok "$name" "the build ends well and warns once of each card under a later stage whose enhancement is delivered, superseded or withdrawn, two cards of one enhancement included, and of none under the first"
+else bad "$name" "the build warned of: ${got:-nothing}, want $want"; fi
+
+# The status is read, never written down: with other data the same file gives
+# another card.
+name=roadmap-status-moves
+copy_site "$name"
+for d in "$OUT/$name/site/.bundles/enhancements/edge/data/enhancements.json"; do
+  jq '(.entries[] | select(.id == "0042")) |= (.status = "accepted" | .progress = {done: 3, total: 4})
+    | (.entries[] | select(.id == "0041")).status = "draft"' "$d" > "$d.tmp" && mv "$d.tmp" "$d"
+done
+build "$name"; rc=$?
+if [ $rc -ne 0 ]; then bad "$name" "the build failed (exit $rc)" "$OUT/$name/log"
+else
+  cw=$(main_of "$OUT/$name/site/public/roadmap/index.html" | card_words drafted)
+  if printf '%s\n' "$cw" | grep -q 'Accepted.*3 of 4 steps' && ! printf '%s\n' "$cw" | grep -q 'Draft'; then ok "$name" "a card follows the enhancements data to Accepted, 3 of 4 steps, with the roadmap file untouched"
+  else bad "$name" "the card of 0042 reads: ${cw:-nothing}"; fi
+  # Here 0041 is a draft again, so no card is late.
+  got=$(late_cards "$OUT/$name/log")
+  if [ -z "$got" ]; then ok "$name/not-late" "no warning while every card's enhancement is a draft, accepted, or delivered under the first stage"
+  else bad "$name/not-late" "the build warned of: $got"; fi
+fi
+
+# Without the Enhancements section the statuses are missing, so there is no
+# page and no tab that would lead to nothing.
+name=roadmap-no-enhancements
+copy_site "$name"
+SITE=$OUT/$name/site BP=$BP sh "$TESTS/checks/roadmap-without-section/setup.sh"
+build "$name"; rc=$?
+if [ $rc -ne 0 ]; then bad "$name" "the build without the section failed (exit $rc)" "$OUT/$name/log"
+elif [ -e "$OUT/$name/site/public/roadmap" ] || [ -n "$(find "$OUT/$name/site/public" -name '*.html' -exec grep -lE 'href="?/roadmap/' {} +)" ]; then bad "$name" "a roadmap page, or a link to one"
+else ok "$name" "a build without the Enhancements section has no roadmap page and no tab"; fi
+
+# ---------------------------------------------------------------------------
 # The adapter's history data (params.catalog.history), read from the built
 # pages through a page-end hook the case lays over its site copy (base64, so
 # the minifier and HTML escaping leave the JSON alone): a member page with
@@ -1744,6 +2034,14 @@ if [ $rc -eq 0 ]; then
   if dq "$R/404.html" | grep -qF 'href=/opm/docs/v1.0/docs/>Go to the docs'; then
     ok "$name/404" "the root 404.html leads to /opm/docs/v1.0/docs/"
   else bad "$name/404" "the root 404.html's Go to the docs link is not /opm/docs/v1.0/docs/"; fi
+
+  r=$(dq "$R/roadmap/index.html" 2>/dev/null)
+  if printf '%s' "$r" | grep -qE '<a title href=/opm/docs/roadmap/ ' && printf '%s' "$r" | grep -qE 'href=/opm/docs/enhancements/0026/[ >]' &&
+     ! printf '%s' "$r" | grep -qE 'href=/(enhancements|roadmap)/'; then
+    ok "$name/roadmap" "the Roadmap tab and the buttons of its cards stay under /opm/docs/"
+  else bad "$name/roadmap" "the tab or a button of the roadmap is missing, or leaves /opm/docs/"; fi
+  if printf '%s' "$r" | grep -qE 'href=/opm/docs/v1.0/docs/concepts/fixture-concept/[ >]'; then ok "$name/roadmap-details" "the page to read more of a card stays under /opm/docs/"
+  else bad "$name/roadmap-details" "the details of a card do not link /opm/docs/v1.0/docs/concepts/fixture-concept/"; fi
 
   adapter=$(find "$R" -maxdepth 1 -name 'v1.0.*.pagefind.*js' | head -n 1)
   if [ -n "$adapter" ] && grep -qF '/opm/docs/v1.0/pagefind/' "$adapter" && dq "$adapter" | grep -qF 'baseUrl:/opm/docs/v1.0/'; then

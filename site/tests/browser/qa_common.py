@@ -1,4 +1,4 @@
-"""Shared helpers for the browser checks (shots.py, a11y.py, search.py, theme_reveal.py).
+"""Shared helpers for the browser checks (shots.py, a11y.py, roadmap.py, roadmap_details.py, search.py, theme_reveal.py).
 
 They run in the QA image (site/tests/browser/Dockerfile) with the repo at
 /work/repo and no network: the built site/public/ is served on a loopback
@@ -82,6 +82,13 @@ def enhancement_pages():
     if closed:
         pages.append(f"/enhancements/{closed.name}/")
     return pages
+
+
+def roadmap_pages():
+    """The Roadmap page, in every build that has the Enhancements section
+    (public/enhancements/), whose statuses it shows. A build with the section
+    and without the page is a fault that the checks meet when they open it."""
+    return ["/roadmap/"] if (PUBLIC / "enhancements" / "index.html").is_file() else []
 
 
 def _minor_key(name):

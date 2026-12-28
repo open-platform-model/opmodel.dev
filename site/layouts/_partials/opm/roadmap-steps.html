@@ -1,0 +1,5 @@
+{{- /* The steps of an enhancement (its data's progress) as a bar and words, or
+       nothing when it counts none. */ -}}
+{{- with .progress }}{{ if gt (int .total) 0 -}}
+<span class="opm-rm-steps"><span aria-hidden="true"><i style="width:{{ div (mul 100 (int .done)) (int .total) }}%"></i></span>{{ int .done }} of {{ int .total }} steps</span>
+{{- end }}{{ end -}}
