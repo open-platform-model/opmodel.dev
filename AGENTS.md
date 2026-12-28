@@ -53,7 +53,7 @@ site/data/             build data, generated and gitignored
 | `task preview` | Serve the built `site/public/` | After a build |
 | `task build:edge` | Every repository's `main` together, CI only, never published | Check a branch against all other `main` |
 | `task test:site` | Prove every check fails on its fixture, then the two-version test | Changing a check or a script |
-| `task shots` / `task qa` | Screenshots in six variants; then axe and search smoke tests | Visual changes; read the PNGs first |
+| `task shots` / `task qa` | Screenshots in six variants; then axe, roadmap and search smoke tests | Visual changes; read the PNGs first |
 | `task ci` | `check`, `image`, `build`, `test:site` | Before a PR |
 | `task check` | OpenSpec validation, the durable-decisions check and `task diagrams:check` | Before a PR |
 | `task check:commit` | The OpenSpec part of `task check`; the repo has no code to format, vet or lint | Before every commit except a tests commit |

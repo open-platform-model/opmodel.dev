@@ -1,11 +1,21 @@
 {{- /* What is wrong in site/roadmap/roadmap.yaml, one line per fault, each
-       naming its card. Takes page, road (the file) and entries (the
+       naming its card where it is a card's. A field that the page does not know
+       is a fault too: a misspelled one would only be missing on the page. Takes page, road (the file) and entries (the
        enhancements by number). layouts/roadmap/list.html stops the build on
        any of them. */ -}}
 {{- $page := .page -}}{{- $road := .road -}}{{- $entries := .entries -}}
 {{- $stages := dict -}}{{- range $road.stages -}}{{- $stages = merge $stages (dict .id .) -}}{{- end -}}
 {{- $rows := dict -}}{{- range $road.rows -}}{{- $rows = merge $rows (dict .id .) -}}{{- end -}}
 {{- $faults := slice -}}
+{{- range $k, $_ := $road -}}
+  {{- if not (in (slice "headline" "today" "stages" "rows" "items") $k) -}}{{- $faults = $faults | append (printf "unknown field %q" $k) -}}{{- end -}}
+{{- end -}}
+{{- range slice "headline" "today" "stages" "rows" "items" -}}
+  {{- if not (index $road .) -}}{{- $faults = $faults | append (printf "missing %s" .) -}}{{- end -}}
+{{- end -}}
+{{- range $road.stages -}}
+  {{- if not (in (slice "done" "now" "next" "later") .state) -}}{{- $faults = $faults | append (printf "stage %q: state %q is not done, now, next or later" (string .id) (string (.state | default ""))) -}}{{- end -}}
+{{- end -}}
 {{- $seen := slice -}}
 {{- range $i := $road.items -}}
   {{- $card := printf "card %q" (string ($i.id | default "")) -}}
@@ -16,6 +26,10 @@
     {{- $faults = $faults | append (printf "%s: another card has this id" $card) -}}
   {{- else -}}
     {{- $seen = $seen | append $i.id -}}
+    {{- if not (findRE `^[a-z0-9-]+$` (string $i.id)) -}}{{- $faults = $faults | append (printf "%s: an id has only small letters, digits and hyphens" $card) -}}{{- end -}}
+  {{- end -}}
+  {{- range $k, $_ := $i -}}
+    {{- if not (in (slice "id" "stage" "row" "title" "what" "since" "today" "done" "note" "enhancement" "link") $k) -}}{{- $faults = $faults | append (printf "%s: unknown field %q" $card $k) -}}{{- end -}}
   {{- end -}}
   {{- $stage := index $stages (string ($i.stage | default "")) -}}
   {{- if not $stage -}}{{- $faults = $faults | append (printf "%s: stage %q does not exist" $card (string ($i.stage | default ""))) -}}{{- end -}}
@@ -32,8 +46,18 @@
     {{- if not $version -}}{{- $faults = $faults | append (printf "%s: missing since.version" $card) -}}
     {{- else if ne (printf "%T" $version) "string" -}}{{- $faults = $faults | append (printf "%s: since.version must be in quotes" $card) -}}{{- end -}}
     {{- if not $day -}}{{- $faults = $faults | append (printf "%s: missing since.day" $card) -}}
-    {{- else if and (eq (printf "%T" $day) "string") (not (findRE `^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$` $day)) -}}{{- $faults = $faults | append (printf "%s: since.day %q is not a day like 2026-12-21" $card $day) -}}{{- end -}}
+    {{- else -}}
+      {{- $at := try (time.AsTime $day) -}}
+      {{- if or $at.Err (and (eq (printf "%T" $day) "string") (not (findRE `^[0-9]{4}-[0-9]{2}-[0-9]{2}$` $day))) -}}{{- $faults = $faults | append (printf "%s: since.day %q is not a day like 2026-12-21" $card (string $day)) -}}
+      {{- else if $at.Value.After (now.AddDate 0 0 1) -}}{{- $faults = $faults | append (printf "%s: since.day %q lies ahead" $card (string $day)) -}}{{- end -}}
+    {{- end -}}
   {{- end -}}
+  {{- if and $stage (eq $stage.state "done") -}}
+    {{- range slice "today" "done" -}}
+      {{- if index $i . -}}{{- $faults = $faults | append (printf "%s: a released card has no %s" $card .) -}}{{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $i.since $stage (ne $stage.state "done") -}}{{- $faults = $faults | append (printf "%s: since stands on a card that is not released" $card) -}}{{- end -}}
   {{- with $i.link -}}
     {{- if not (and .title .path) -}}{{- $faults = $faults | append (printf "%s: a link has a title and a path" $card) -}}
     {{- else if not (site.GetPage (printf "/docs%s" (strings.TrimSuffix "/" .path))) -}}{{- $faults = $faults | append (printf "%s: link %q does not exist under /docs" $card .path) -}}{{- end -}}

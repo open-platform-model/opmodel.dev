@@ -1324,16 +1324,14 @@ CARDS
 + Released in 1.2
 + It came out with a design.
 + 24 December 2026
-+ Fixture Delivered
-+ 2 of 2 steps
++ Fixture Delivered Delivered 2 of 2 steps
 = /enhancements/0040/
 [drafted]
 + Keep <keys> & "passwords" apart
 + Draft
 + Mark a setting as secret once.
 + Good to know The old way goes in 2.0.
-+ Fixture No Specs
-+ 1 of 4 steps
++ Fixture No Specs Draft 1 of 4 steps
 - It is done when
 - Released in
 = /enhancements/0042/
@@ -1392,6 +1390,22 @@ CARDS
 DETAILS
   if [ -z "$why" ]; then ok "roadmap/details" "each card has its details: what it brings, how it is today, when it is done, the day of a release, its enhancement with title, status, steps and button, its page to read more, and no heading over nothing"
   else bad "roadmap/details" "$why"; fi
+
+  # What stands around the table: each stage above it leads to a cell of its
+  # column, one of them is the current one, the bars are as long as the steps
+  # say, the last sentence stands, and the footer names the enhancements.
+  why=""
+  for s in 'today:Works in the fixture' 'v1:Next in fixture 1.x' 'v2:Fixture 2.0' 'later:After fixture 2.0'; do
+    printf '%s\n' "$m" | grep -qE "<a href=\"?#stage-${s%%:*}\"?[ >]" || why="${why:+$why; }no link to the stage ${s%%:*}"
+    printf '%s\n' "$m" | grep -oE '<div role=cell[^>]*>' | grep "id=stage-${s%%:*}>" | grep -qF "data-stage=${s#*:} id=" || why="${why:+$why; }the link of the stage ${s%%:*} leads to no cell of it"
+  done
+  [ "$(printf '%s\n' "$m" | grep -oE '<a href="?#stage-[^>]*data-state=now' | grep -c 'stage-v1')" = 1 ] || why="${why:+$why; }the current stage is not the second"
+  for s in drafted:25 agreed:40 released-with-design:100; do
+    printf '%s\n' "$m" | card_of "${s%%:*}" | grep -qE "style=\"?width:${s#*:}%" || why="${why:+$why; }the bar of ${s%%:*} is not ${s#*:}% long"
+  done
+  printf '%s\n' "$w" | grep -qF 'The order is a plan and not a promise, so there are no dates ahead.' || why="${why:+$why; }the last sentence is missing"
+  dq "$R/roadmap/index.html" | tr '\n' ' ' | sed 's/.*opm-build-stamp//' | words_of | grep -q 'Roadmap from enhancements' || why="${why:+$why; }the footer does not name the enhancements"
+  if [ -z "$why" ]; then ok "roadmap/around" "the stages lead into the table, the bars fit the steps, the last sentence and the footer stand"; else bad "roadmap/around" "$why"; fi
 
   # turned-down is the one card of the fixture whose enhancement is closed
   # under a later stage. released-with-design is delivered where it belongs.

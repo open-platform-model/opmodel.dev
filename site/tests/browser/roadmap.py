@@ -20,6 +20,8 @@ roadmap_details.py opens the cards.
   details of the closed cards included.
 - check_dates: no day, month, quarter or year ahead stands on the page.
 - check_phone: at 390 and 320 px nothing scrolls sideways or is cut off.
+- check_widths: between a phone and a wide window no card is too narrow for
+  what it holds.
 - check_menu: on a page of each kind, from the width at which the menu shows
   its tabs, the tabs stand on one line, inside the window and off each other.
 
@@ -365,11 +367,30 @@ def check_dates(browser, base):
         if bool(ahead(text, datetime.date(today.year, 12, 31))) != want:
             problems.append(f"the check itself is wrong about {text!r}")
     page = opened(browser, base, URL, 1280)
-    # textContent, so that what a closed card holds counts too.
-    text = page.locator("main").evaluate("e => e.textContent")
+    # Every text, so that what a closed card holds counts too, with a space
+    # between two: a date at the end of one must not run into the next.
+    text = page.locator("main").evaluate("""(e) => {
+      const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), texts = []
+      while (walk.nextNode()) texts.push(walk.currentNode.data)
+      return texts.join(' ')
+    }""")
     page.context.close()
     problems += [f"a date ahead: {d}" for d in ahead(text, today)]
     return report("dates", problems, f"no date after {today}")
+
+
+def check_widths(browser, base):
+    """No card holds something wider than itself at any width of the table."""
+    page = opened(browser, base, URL, 1280)
+    problems = []
+    for width in range(700, 1301, 12):
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_timeout(30)
+        cut = page.locator(CARDS).evaluate_all(CUT)
+        if cut or not page.locator(CARDS).count():
+            problems.append(f"at {width}px {len(cut)} cards are too narrow: {', '.join(cut[:3])}")
+    page.context.close()
+    return report("widths", problems, "every card holds its content from 700 to 1300px")
 
 
 def check_phone(browser, base):
@@ -380,6 +401,10 @@ def check_phone(browser, base):
             problems = []
             if not page.locator(CARDS).count():
                 problems.append("the page shows no card")
+            # The headers of the stages are gone here, so each cell names its own.
+            unnamed = page.locator("main [role=cell]").evaluate_all("cs => cs.filter(c => !c.dataset.stage || getComputedStyle(c, '::before').content !== JSON.stringify(c.dataset.stage)).length")
+            if unnamed:
+                problems.append(f"{unnamed} cells do not name their stage")
             if page.evaluate(SIDEWAYS) > 1:
                 problems.append(f"the page scrolls sideways by {page.evaluate(SIDEWAYS)} px")
             problems += [f"{n} is cut off" for n in page.locator(CARDS).evaluate_all(CUT)]
@@ -426,7 +451,7 @@ def main():
         browser = p.chromium.launch()
         failures = check_places(browser, base) + check_status(browser, base) + check_key(browser, base)
         failures += check_banner(browser, base) + check_grey(browser, base)
-        failures += check_dates(browser, base) + check_phone(browser, base) + check_menu(browser, base, default_version())
+        failures += check_dates(browser, base) + check_phone(browser, base) + check_widths(browser, base) + check_menu(browser, base, default_version())
         browser.close()
     print(f"roadmap: FAILED, {failures} problem(s)" if failures else "roadmap: OK")
     return 1 if failures else 0

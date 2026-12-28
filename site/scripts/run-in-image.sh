@@ -97,6 +97,10 @@ bundles() {
     abs=$(cd "$b" && pwd -P)
     case "$abs" in *[:,\ ]*) die "OPM_BUNDLES: $abs contains ':', ',' or a space; docker -v cannot mount it" ;; esac
     CAT="-v $abs:/bundles:ro --env OPM_BUNDLES=/bundles"
+    # The cards of the real roadmap name enhancements that the fixtures lack.
+    if [ "$abs" = "$(cd site/tests/fixtures/bundles && pwd -P)" ]; then
+      CAT="$CAT -v $repo/site/tests/fixtures/roadmap.yaml:/work/repo/site/roadmap/roadmap.yaml:ro"
+    fi
   fi
 }
 

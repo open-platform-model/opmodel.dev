@@ -10,7 +10,9 @@
   {{- $page := . -}}
   {{- $file := resources.Get "roadmap/roadmap.yaml" -}}
   {{- if not $file -}}{{- errorf "roadmap: site/roadmap/roadmap.yaml is not mounted" -}}{{- end -}}
-  {{- $road := $file | transform.Unmarshal -}}
+  {{- $read := try ($file | transform.Unmarshal) -}}
+  {{- with $read.Err -}}{{- errorf "roadmap: site/roadmap/roadmap.yaml: %s" . -}}{{- end -}}
+  {{- $road := $read.Value | default dict -}}
   {{- $entries := dict -}}
   {{- with resources.Get "bundles/enhancements/edge/data/enhancements.json" -}}
     {{- range (. | transform.Unmarshal).entries -}}{{- $entries = merge $entries (dict .id .) -}}{{- end -}}

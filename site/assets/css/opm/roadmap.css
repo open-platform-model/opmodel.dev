@@ -86,6 +86,10 @@ html.dark .opm-rm {
 }
 .opm-rm-details::backdrop { background: rgb(0 0 0 / 0.35); }
 body:has(.opm-rm-details:popover-open) { pointer-events: none; }
+/* For the first moment the space beside it belongs to it, so the second click
+   of a double click does not close what the first one opened. */
+.opm-rm-details::before { content: ""; position: fixed; inset: 0 min(28rem, 100vw) 0 0; visibility: hidden; animation: opm-rm-opened 0.4s step-end; }
+@keyframes opm-rm-opened { from { visibility: visible; } to { visibility: hidden; } }
 .opm-rm-close { float: right; padding: 0.25rem 0.7rem; border: 1px solid var(--rm-line); border-radius: 0.5rem; font-size: 0.85rem; cursor: pointer; }
 .opm-rm-close:hover { border-color: var(--rm-ink); }
 .opm-rm-where { font-size: 0.85rem; color: var(--rm-soft); }
@@ -99,8 +103,9 @@ body:has(.opm-rm-details:popover-open) { pointer-events: none; }
 .opm-rm-foot { margin-top: 2rem; font-size: 0.875rem; color: var(--rm-soft); }
 .opm-rm-foot a { text-decoration: underline; }
 
-/* Below this the table is one column: each cell names its stage. */
-@media (max-width: 56rem) {
+/* Below this a column is too narrow for the button of a card: the table is one
+   column, and each cell names its stage. */
+@media (max-width: 61rem) {
   .opm-rm-row { grid-template-columns: 1fr; }
   .opm-rm-head { display: none; }
   .opm-rm-row > * + * { border-left: 0; padding-top: 0; }

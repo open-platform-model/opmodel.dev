@@ -33,6 +33,7 @@ from qa_common import new_page, roadmap_pages, serve
 from roadmap import CARDS, URL, WORDS, cards_of, report, word_of
 
 WAIT = 800  # ms for details to open or close
+OPENED = 500  # ms after which a click beside them closes them: not the second of a double click
 STILL = 150  # ms after which details that stay open are still there
 
 # Points of a card or of the details, in the window: a grid from edge to edge,
@@ -147,6 +148,18 @@ def check_mouse(browser, base, scripts, how):
         buttons += [(name, b.inner_text().strip()[-4:]) for b in card.get_by_role("link").all() if "Enhancement" in b.inner_text()]
     if cards and not buttons:
         problems.append("no card has a button to its enhancement")
+    page.context.close()
+    # A double click opens too, and its second half does not close again.
+    page = opened(browser, base, scripts)
+    for name, card in cards_of(page):
+        card.scroll_into_view_if_needed()
+        box = card.bounding_box()
+        page.mouse.dblclick(box["x"] + 20, box["y"] + 20)
+        page.wait_for_timeout(STILL)
+        if len(shown(page)) != 1:
+            problems.append(f"{name}: after a double click {len(shown(page))} details show")
+        page.keyboard.press("Escape")
+        wait_shown(page, 0)
     page.context.close()
     # The buttons on a page of their own, because a click leaves it.
     page = opened(browser, base, scripts)
@@ -293,6 +306,8 @@ def check_close(browser, base, scripts, how):
             fault = open_fault(page, title)
             if fault:
                 problems.append(f"{name}, before {what}: {fault}")
+            if what.startswith("a click"):
+                page.wait_for_timeout(OPENED)
             try:
                 close()
             except (TimeoutError, IndexError) as e:  # the button is not there, or covered
@@ -309,6 +324,7 @@ def check_close(browser, base, scripts, how):
         if not open_card(page, a):
             problems.append("no details are open, to click another card beside them")
         else:
+            page.wait_for_timeout(OPENED)
             p = b.evaluate(POINTS, [5, 5, "a[href], [role=dialog]"])
             if p:
                 page.mouse.click(*p[0])
