@@ -34,6 +34,7 @@ from roadmap import CARDS, URL, WORDS, cards_of, report, word_of
 
 WAIT = 800  # ms for details to open or close
 OPENED = 500  # ms after which a click beside them closes them: not the second of a double click
+BETWEEN = 150  # ms between the two halves of a double click
 STILL = 150  # ms after which details that stay open are still there
 
 # Points of a card or of the details, in the window: a grid from edge to edge,
@@ -149,18 +150,24 @@ def check_mouse(browser, base, scripts, how):
     if cards and not buttons:
         problems.append("no card has a button to its enhancement")
     page.context.close()
-    # A double click opens too, and its second half does not close again.
-    page = opened(browser, base, scripts)
-    for name, card in cards_of(page):
-        card.scroll_into_view_if_needed()
-        box = card.bounding_box()
-        page.mouse.dblclick(box["x"] + 20, box["y"] + 20)
-        page.wait_for_timeout(STILL)
-        if len(shown(page)) != 1:
-            problems.append(f"{name}: after a double click {len(shown(page))} details show")
-        page.keyboard.press("Escape")
-        wait_shown(page, 0)
-    page.context.close()
+    # A double click opens too, and its second half does not close again, also
+    # for who asks for less motion: the theme cuts every animation there.
+    for motion in ("no-preference", "reduce"):
+        page = opened(browser, base, scripts)
+        page.emulate_media(reduced_motion=motion)
+        for name, card in cards_of(page):
+            card.scroll_into_view_if_needed()
+            box = card.bounding_box()
+            x, y = box["x"] + 20, box["y"] + 20
+            page.mouse.click(x, y)
+            page.wait_for_timeout(BETWEEN)
+            page.mouse.click(x, y)  # not click_count=2, which clicks two times more
+            page.wait_for_timeout(STILL)
+            if len(shown(page)) != 1:
+                problems.append(f"{name}: after a double click {len(shown(page))} details show (motion: {motion})")
+            page.keyboard.press("Escape")
+            wait_shown(page, 0)
+        page.context.close()
     # The buttons on a page of their own, because a click leaves it.
     page = opened(browser, base, scripts)
     for name, number in buttons:

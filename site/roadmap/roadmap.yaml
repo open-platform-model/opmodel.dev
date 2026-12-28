@@ -43,10 +43,10 @@ items:
     stage: today
     row: run
     title: 'Deploy by hand or with the controller'
-    what: 'Start with the command line on your own machine. Hand the running app over to the controller in the cluster when you are ready.'
+    what: 'Use the command line from your own machine, or let a controller in the cluster do the work.'
     since: {version: "1.0", day: "2026-12-21"}
     enhancement: "0006"
-    link: {title: Who owns an instance, path: /concepts/who-owns-an-instance/}
+    link: {title: Install the controller, path: /start/install-the-controller/}
   - id: no-empty-disk
     stage: today
     row: run

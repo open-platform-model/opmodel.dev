@@ -1,8 +1,8 @@
 {{- /* What is wrong in site/roadmap/roadmap.yaml, one line per fault, each
        naming its card where it is a card's. A field that the page does not know
-       is a fault too: a misspelled one would only be missing on the page. Takes page, road (the file) and entries (the
-       enhancements by number). layouts/roadmap/list.html stops the build on
-       any of them. */ -}}
+       is a fault too, at every depth: a misspelled one would only be missing on
+       the page. Takes page, road (the file) and entries (the enhancements by
+       number). layouts/roadmap/list.html stops the build on any of them. */ -}}
 {{- $page := .page -}}{{- $road := .road -}}{{- $entries := .entries -}}
 {{- $stages := dict -}}{{- range $road.stages -}}{{- $stages = merge $stages (dict .id .) -}}{{- end -}}
 {{- $rows := dict -}}{{- range $road.rows -}}{{- $rows = merge $rows (dict .id .) -}}{{- end -}}
@@ -12,6 +12,15 @@
 {{- end -}}
 {{- range slice "headline" "today" "stages" "rows" "items" -}}
   {{- if not (index $road .) -}}{{- $faults = $faults | append (printf "missing %s" .) -}}{{- end -}}
+{{- end -}}
+{{- range $what, $list := dict "stage" $road.stages "row" $road.rows -}}
+  {{- $known := slice "id" "name" "sub" -}}{{- if eq $what "stage" -}}{{- $known = $known | append "state" -}}{{- end -}}
+  {{- range $one := $list -}}
+    {{- range $k, $_ := $one -}}
+      {{- if not (in $known $k) -}}{{- $faults = $faults | append (printf "%s %q: unknown field %q" $what (string $one.id) $k) -}}{{- end -}}
+    {{- end -}}
+    {{- if not $one.name -}}{{- $faults = $faults | append (printf "%s %q: missing name" $what (string $one.id)) -}}{{- end -}}
+  {{- end -}}
 {{- end -}}
 {{- range $road.stages -}}
   {{- if not (in (slice "done" "now" "next" "later") .state) -}}{{- $faults = $faults | append (printf "stage %q: state %q is not done, now, next or later" (string .id) (string (.state | default ""))) -}}{{- end -}}
@@ -30,6 +39,11 @@
   {{- end -}}
   {{- range $k, $_ := $i -}}
     {{- if not (in (slice "id" "stage" "row" "title" "what" "since" "today" "done" "note" "enhancement" "link") $k) -}}{{- $faults = $faults | append (printf "%s: unknown field %q" $card $k) -}}{{- end -}}
+  {{- end -}}
+  {{- range $part, $known := dict "since" (slice "version" "day") "link" (slice "title" "path") -}}
+    {{- range $k, $_ := index $i $part -}}
+      {{- if not (in $known $k) -}}{{- $faults = $faults | append (printf "%s: unknown field %q in %s" $card $k $part) -}}{{- end -}}
+    {{- end -}}
   {{- end -}}
   {{- $stage := index $stages (string ($i.stage | default "")) -}}
   {{- if not $stage -}}{{- $faults = $faults | append (printf "%s: stage %q does not exist" $card (string ($i.stage | default ""))) -}}{{- end -}}
