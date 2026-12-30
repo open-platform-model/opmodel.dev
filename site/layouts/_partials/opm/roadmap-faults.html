@@ -1,7 +1,7 @@
 {{- /* What is wrong in site/roadmap/roadmap.yaml, one line per fault, each
        naming its card where it is a card's. A field that the page does not know
        is a fault too, at every depth: a misspelled one would only be missing on
-       the page. Takes page, road (the file) and entries (the enhancements by
+       the page. Takes page, road (the file), raw (its text) and entries (the enhancements by
        number). layouts/roadmap/list.html stops the build on any of them. */ -}}
 {{- $page := .page -}}{{- $road := .road -}}{{- $entries := .entries -}}
 {{- $stages := dict -}}{{- range $road.stages -}}{{- $stages = merge $stages (dict .id .) -}}{{- end -}}
@@ -91,5 +91,9 @@
     {{- if not (and .title .path) -}}{{- $faults = $faults | append (printf "%s: a link has a title and a path" $card) -}}
     {{- else if not (site.GetPage (printf "/docs%s" (strings.TrimSuffix "/" .path))) -}}{{- $faults = $faults | append (printf "%s: link %q does not exist under /docs" $card .path) -}}{{- end -}}
   {{- end -}}
+{{- end -}}
+{{- /* YAML has read 0060 as 48 by now, so this looks at the text of the card. */ -}}
+{{- range findRESubmatch `- id: *(\S+)(?:\n    .*)*?\n    .*number: *0[0-9]` .raw -}}
+  {{- $faults = $faults | append (printf "card %q: issue.number has a zero in front" (index . 1)) -}}
 {{- end -}}
 {{- return $faults -}}
