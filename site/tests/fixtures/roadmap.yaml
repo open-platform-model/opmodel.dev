@@ -1,8 +1,8 @@
 # The roadmap of the test site: test-site.sh lays it over roadmap/roadmap.yaml
 # in every copy, because the real one names enhancements that the fixture
 # bundle does not have. A card for each status and step count of the fixture's
-# enhancements, one for each way to have none, two in one cell, and a row
-# without a card.
+# enhancements, one for each way to have none, one for each status that a card
+# with an issue can have, two in one cell, and a row without a card.
 headline: The fixture is stable, and 1.x is still growing.
 today: Fixture 1.0 came out on 21 December 2026. The next work rounds off 1.x.
 stages:
@@ -22,6 +22,13 @@ items:
     row: platform
     title: Publish a whole fixture
     what: Define it once and build others on it.
+  # An idea has no design yet: the status of the issue says more.
+  - id: tracked-draft
+    stage: later
+    row: platform
+    title: Pause a whole fixture
+    what: Somebody is designing it in an issue.
+    issue: {number: 62, status: draft}
   - id: agreed
     stage: v2
     row: platform
@@ -52,6 +59,14 @@ items:
     title: Move a running fixture
     what: Its enhancement counts no steps.
     enhancement: "0001"
+  - id: tracked
+    stage: v1
+    row: run
+    title: Bring a fixture back
+    what: Its design is agreed in an issue.
+    today: Nobody can bring one back.
+    done: One command brings it back.
+    issue: {number: 57, status: accepted}
   - id: released-with-design
     stage: today
     row: run

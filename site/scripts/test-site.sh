@@ -1248,7 +1248,7 @@ if [ $rc -eq 0 ]; then
   # the order of the file, or says that there is nothing.
   got=$(printf '%s\n' "$m" | sed -E 's/<[^<>]*data-item=([^ >]+)[^<>]*>/\n[\1]\n/g' | sed 's/<[^>]*>/\n/g' |
     sed -E 's/^ +| +$//g' | grep -xE '\[[a-z0-9-]+\]|Nothing yet|Nothing planned|Describe a fixture|Run a fixture|Build a fixture platform|Trust the fixture' | tr '\n' '|')
-  want='Describe a fixture|[released-plain]|[drafted]|Nothing planned|[turned-down]|Run a fixture|[released-with-design]|[drafted-legacy]|[undesigned-v2]|Nothing planned|Build a fixture platform|Nothing yet|[undesigned]|[agreed]|[agreed-again]|[dream]|Trust the fixture|Nothing yet|Nothing planned|Nothing planned|Nothing planned|'
+  want='Describe a fixture|[released-plain]|[drafted]|Nothing planned|[turned-down]|Run a fixture|[released-with-design]|[drafted-legacy]|[tracked]|[undesigned-v2]|Nothing planned|Build a fixture platform|Nothing yet|[undesigned]|[agreed]|[agreed-again]|[dream]|[tracked-draft]|Trust the fixture|Nothing yet|Nothing planned|Nothing planned|Nothing planned|'
   if [ "$got" = "$want" ]; then ok "roadmap/table" "four rows of four stages: every card once in its cell, two in one cell in the order of the file, and an empty cell says so"
   else bad "roadmap/table" "the table reads: ${got:-nothing}"; fi
 
@@ -1258,9 +1258,10 @@ if [ $rc -eq 0 ]; then
   done
   if [ -z "$why" ]; then ok "roadmap/key" "the key names the five words of a card and what each means"; else bad "roadmap/key" "$why"; fi
 
-  # Each card: its title, its word, its steps, its button. "-" is none.
-  why=""
-  while IFS='|' read -r id title word steps enh; do
+  # Each card: its title, its word, its steps, its button to an enhancement or to
+  # an issue. "-" is none.
+  why=""; ISSUES=https://github.com/open-platform-model/.github/issues
+  while IFS='|' read -r id title word steps enh issue; do
     c=$(printf '%s\n' "$m" | card_of "$id"); cw=$(printf '%s\n' "$m" | card_words "$id")
     [ -n "$c" ] || { why="${why:+$why; }no card $id"; continue; }
     printf '%s\n' "$cw" | sed 's/&#34;//g; s/&quot;//g' | grep -qF -- "$(printf '%s' "$title" | tr -d '"')" || why="${why:+$why; }$id lacks its title"
@@ -1275,27 +1276,35 @@ if [ $rc -eq 0 ]; then
       printf '%s\n' "$c" | grep -qE "<a [^>]*href=/enhancements/$enh/[ >]" && printf '%s\n' "$cw" | grep -qF "Enhancement $enh" || why="${why:+$why; }$id has no button to Enhancement $enh"
       [ "$(printf '%s\n' "$c" | grep -oE 'href=/enhancements/[^ >]*' | sort -u)" = "href=/enhancements/$enh/" ] || why="${why:+$why; }$id links another enhancement"
     fi
+    if [ "$issue" = - ]; then ! printf '%s\n' "$c" | grep -qE 'href=[^ >]*/issues/|Issue [0-9]' || why="${why:+$why; }$id has a button to an issue"
+    else
+      printf '%s\n' "$cw" | grep -qE "(^| )Issue $issue( |\$)" || why="${why:+$why; }$id has no button Issue $issue"
+      [ "$(printf '%s\n' "$c" | grep -oE '<a [^>]*href=[^ >]+' | sed 's/.*href=//')" = "$ISSUES/$issue" ] || why="${why:+$why; }the one link of $id does not lead to issue $issue"
+    fi
   done <<'CARDS'
-released-plain|Describe a fixture once|Released in 1.0|-|-
-released-with-design|Deploy a fixture by hand|Released in 1.2|2 of 2 steps|0040
-drafted|Keep <keys> & "passwords" apart|Draft|1 of 4 steps|0042
-drafted-legacy|Move a running fixture|Draft|-|0001
-agreed|Upgrade one app at a time|Accepted|2 of 5 steps|0026
-agreed-again|Generate the platform|Accepted|2 of 5 steps|0026
-turned-down|Describe a fixture by voice|Rejected|-|0041
-undesigned|Swap a fixture provider|No design yet|-|-
-undesigned-v2|Roll a fixture back|No design yet|-|-
-dream|Publish a whole fixture|Idea|-|-
+released-plain|Describe a fixture once|Released in 1.0|-|-|-
+released-with-design|Deploy a fixture by hand|Released in 1.2|2 of 2 steps|0040|-
+drafted|Keep <keys> & "passwords" apart|Draft|1 of 4 steps|0042|-
+drafted-legacy|Move a running fixture|Draft|-|0001|-
+agreed|Upgrade one app at a time|Accepted|2 of 5 steps|0026|-
+agreed-again|Generate the platform|Accepted|2 of 5 steps|0026|-
+turned-down|Describe a fixture by voice|Rejected|-|0041|-
+undesigned|Swap a fixture provider|No design yet|-|-|-
+undesigned-v2|Roll a fixture back|No design yet|-|-|-
+dream|Publish a whole fixture|Idea|-|-|-
+tracked|Bring a fixture back|Accepted|-|-|57
+tracked-draft|Pause a whole fixture|Draft|-|-|62
 CARDS
-  if [ -z "$why" ]; then ok "roadmap/cards" "a card shows the status, the steps and the button of its enhancement; Released in and the version under the first stage; Idea or No design yet, and no button, without one"
+  if [ -z "$why" ]; then ok "roadmap/cards" "a card shows the status, the steps and the button of its enhancement, or the status and the button of its issue; Released in and the version under the first stage; Idea or No design yet, and no button, without either"
   else bad "roadmap/cards" "$why"; fi
 
   # The details of each card, which wait closed in the page: an element with
-  # data-details=<id of the card>. "+" is what they say, "-" what they do not,
+  # data-details=<id of the card>. "+" is what they say, "~" a pattern of it,
+  # "-" what they do not say,
   # "=" the only pages they link to, or nothing. How they open is tests/browser/roadmap_details.py's.
   why=""; id=""
   n=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | sort -u | wc -l); all=$(printf '%s\n' "$m" | grep -oE 'data-details=[^ >]+' | wc -l)
-  [ "$n" -eq 10 ] && [ "$all" -eq 10 ] || why="$all details for $n cards, want one for each of the 10"
+  [ "$n" -eq 12 ] && [ "$all" -eq 12 ] || why="$all details for $n cards, want one for each of the 12"
   while IFS= read -r line; do
     case "$line" in
       '['*) id=$(printf '%s' "$line" | tr -d '[]'); c=$(printf '%s\n' "$m" | details_of "$id"); cw=$(printf '%s\n' "$c" | words_of | sed 's/&#34;//g; s/&quot;//g; s/&#39;/'"'"'/g')
@@ -1304,6 +1313,7 @@ CARDS
         t=$(printf '%s' "${line#??}" | tr -d '"')
         case "$line" in
           '+ '*) printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id does not say \"$t\"" ;;
+          '~ '*) printf '%s\n' "$cw" | grep -qE -- "$t" || why="${why:+$why; }$id says nothing like \"$t\"" ;;
           '- '*) ! printf '%s\n' "$cw" | grep -qF -- "$t" || why="${why:+$why; }$id says \"$t\"" ;;
           '= '*) got=$(printf '%s\n' "$c" | grep -oE '<a [^>]*href=[^ >]+' | sed 's/.*href=//' | sort -u | tr '\n' ' '); got=${got% }; [ "${got:-nothing}" = "$t" ] || why="${why:+$why; }$id links ${got:-nothing}, want $t" ;;
         esac ;;
@@ -1387,8 +1397,29 @@ CARDS
 - It is done when
 - Enhancement 0
 = nothing
+[tracked]
++ Bring a fixture back
++ Accepted
++ Its design is agreed in an issue.
++ Today Nobody can bring one back.
++ It is done when One command brings it back.
+~ The issue [A-Z][^<>]*[a-z]\. Open issue 57( |$)
+- No design yet
+- The enhancement
+- There is none yet
+= https://github.com/open-platform-model/.github/issues/57
+[tracked-draft]
++ Pause a whole fixture
++ Draft
++ Somebody is designing it in an issue.
+~ The issue [A-Z][^<>]*[a-z]\. Open issue 62( |$)
+- Idea
+- The enhancement
+- There is none yet
+- It is done when
+= https://github.com/open-platform-model/.github/issues/62
 DETAILS
-  if [ -z "$why" ]; then ok "roadmap/details" "each card has its details: what it brings, how it is today, when it is done, the day of a release, its enhancement with title, status, steps and button, its page to read more, and no heading over nothing"
+  if [ -z "$why" ]; then ok "roadmap/details" "each card has its details: what it brings, how it is today, when it is done, the day of a release, its enhancement with title, status, steps and button, or its issue with a sentence and a button, its page to read more, and no heading over nothing"
   else bad "roadmap/details" "$why"; fi
 
   # What stands around the table: each stage above it leads to a cell of its

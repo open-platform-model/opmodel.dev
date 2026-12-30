@@ -7,7 +7,7 @@ with fewer clicks.
 
 - check_mouse: a click anywhere on a card (its corners, its edges, its middle,
   its words) opens its details at the right side, and nothing else opens. A
-  click on its enhancement button opens the enhancement instead. No card
+  click on its button opens the enhancement or the issue instead. No card
   carries the word Details.
 - check_keyboard: Tab reaches every card, Enter opens it, the next Tab goes
   into the details, Escape closes them and leaves the focus on the card.
@@ -30,7 +30,7 @@ from playwright.sync_api import TimeoutError, sync_playwright
 
 from figure_checks import SIDEWAYS
 from qa_common import new_page, roadmap_pages, serve
-from roadmap import CARDS, URL, WORDS, cards_of, report, word_of
+from roadmap import CARDS, ISSUES, URL, WORDS, cards_of, plain, report, word_of
 
 WAIT = 800  # ms for details to open or close
 OPENED = 500  # ms after which a click beside them closes them: not the second of a double click
@@ -68,10 +68,6 @@ def opened(browser, base, scripts, width=1280, height=900):
         page = browser.new_context(viewport={"width": width, "height": height}, java_script_enabled=False).new_page()
     page.goto(base + URL, wait_until="networkidle")
     return page
-
-
-def plain(text):
-    return re.sub(r"\s+", " ", text).strip()
 
 
 def title_of(card):
@@ -121,14 +117,14 @@ def nothing(cards):
 def check_mouse(browser, base, scripts, how):
     page = opened(browser, base, scripts)
     cards = cards_of(page)
-    problems, clicks, buttons = nothing(cards), 0, []
+    problems, clicks, buttons, issues = nothing(cards), 0, [], []
     grid = (5, 5) if scripts else (3, 3)
     for name, card in cards:
         title = title_of(card)
         if re.search(r"\bdetails\b", card.inner_text(), re.I):
             problems.append(f"{name} carries the word Details")
         card.scroll_into_view_if_needed()
-        points = card.evaluate(POINTS, [*grid, "a[href*='/enhancements/']"])
+        points = card.evaluate(POINTS, [*grid, f"a[href*='/enhancements/'], a[href^='{ISSUES}']"])
         if len(points) * 2 < grid[0] * grid[1]:
             problems.append(f"only {len(points)} of {grid[0] * grid[1]} points of {name} can be clicked")
         for x, y in points:
@@ -147,6 +143,7 @@ def check_mouse(browser, base, scripts, how):
                 problems.append(f"{name}, clicked {x - r['x']:.0f},{y - r['y']:.0f} px into its {r['width']:.0f}x{r['height']:.0f}: {fault}")
                 break
         buttons += [(name, b.inner_text().strip()[-4:]) for b in card.get_by_role("link").all() if "Enhancement" in b.inner_text()]
+        issues += [(name, b.inner_text().strip()) for b in card.get_by_role("link").all() if re.fullmatch(r"Issue [0-9]+", b.inner_text().strip())]
     if cards and not buttons:
         problems.append("no card has a button to its enhancement")
     page.context.close()
@@ -176,8 +173,18 @@ def check_mouse(browser, base, scripts, how):
         page.wait_for_load_state("networkidle")
         if not page.url.endswith(f"/enhancements/{number}/"):
             problems.append(f"a click on the button of {name} leads to {page.url}")
+    # There is no network, so the check answers for GitHub and notes who asked.
+    asked = []
+    page.context.route(ISSUES + "*", lambda route: (asked.append(route.request.url), route.fulfill(body="an issue")))
+    for name, button in issues:
+        page.goto(base + URL, wait_until="networkidle")
+        asked.clear()
+        page.locator(f'main [data-item="{name}"]').get_by_role("link", name=button, exact=True).click()
+        page.wait_for_timeout(WAIT)
+        if asked != [ISSUES + button.split()[-1]]:
+            problems.append(f"a click on {button} of {name} opens {asked or 'no issue'}")
     page.context.close()
-    return report(f"mouse {how}", problems, f"{clicks} clicks all over {len(cards)} cards open their details, {len(buttons)} buttons lead to the enhancement")
+    return report(f"mouse {how}", problems, f"{clicks} clicks all over {len(cards)} cards open their details, {len(buttons)} buttons lead to the enhancement, {len(issues)} to the issue")
 
 
 # The card that has the focus: its name, and whether the focus is on a link of it.

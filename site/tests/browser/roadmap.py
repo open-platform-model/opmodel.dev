@@ -9,7 +9,9 @@ roadmap_details.py opens the cards.
   fit what it says (Released in under the first stage and nowhere else, Idea
   only under the last, No design yet only between), and no card is cut off.
 - check_status: each card with a button says the status that the page behind
-  the button has, and the steps of the enhancements data (site/.bundles/).
+  the button has, and the steps of the enhancements data (site/.bundles/). A
+  card with an issue in place of an enhancement says Draft or Accepted, counts
+  no steps, and its button and the one in its details name and open one issue.
 - check_key: the key gives each word one look, a card's word has the look of
   the key, and the looks are amber, blue, green and dashed without a fill.
 - check_banner: the status banner on the Enhancements pages has the fill, the
@@ -42,6 +44,7 @@ from qa_common import SITE, catalog_pages, default_version, enhancement_pages, n
 URL = "/roadmap/"
 CARDS = "main [data-item]"
 NO_DESIGN = ("Idea", "No design yet")
+ISSUES = "https://github.com/open-platform-model/.github/issues/"
 KEY = {  # the word: what the key says beside it, the look it has
     "Idea": ("no design yet", "dashed"),
     "Draft": ("being designed", "amber"),
@@ -168,6 +171,10 @@ def opened(browser, base, url, width, theme="light", phone=False):
     return page
 
 
+def plain(text):
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def word_of(card):
     """The word that a card says about where it stands, or None."""
     found = re.search(r"\b(Released in [0-9]+\.[0-9]+|Idea|No design yet|Draft|Accepted|Delivered|Rejected|Superseded|Withdrawn)\b", card.evaluate(WORDS))
@@ -211,11 +218,27 @@ def check_places(browser, base):
 def check_status(browser, base):
     entries = {e["id"]: e for e in json.loads((SITE / ".bundles/enhancements/edge/data/enhancements.json").read_text())["entries"]}
     page = opened(browser, base, URL, 1280)
-    problems, behind = [], {}
+    problems, behind, issues = [], {}, 0
     for name, card in cards_of(page):
         word = word_of(card)
         text = card.evaluate(WORDS)
         buttons = [b for b in card.get_by_role("link").all() if re.fullmatch(r"Enhancement [0-9]{4}", b.inner_text().strip())]
+        issue = [b for b in card.get_by_role("link").all() if re.fullmatch(r"Issue [0-9]+", b.inner_text().strip())]
+        if issue:
+            issues += 1
+            number = issue[0].inner_text().strip().split()[-1]
+            inside = page.locator(f'[data-details="{name}"] a[href*="/issues/"]')
+            if len(issue) > 1 or buttons:
+                problems.append(f"{name} has more than one button")
+            if word not in ("Draft", "Accepted") and not (word or "").startswith("Released"):
+                problems.append(f"{name} says {word!r}, and has a button to issue {number}")
+            if re.search(r"[0-9]+ of [0-9]+ steps", text):
+                problems.append(f"{name} counts steps, and an issue has none")
+            if issue[0].get_attribute("href") != ISSUES + number:
+                problems.append(f"the button Issue {number} of {name} leads to {issue[0].get_attribute('href')}")
+            if inside.count() != 1 or inside.get_attribute("href") != ISSUES + number or plain(inside.text_content()) != f"Open issue {number}":
+                problems.append(f"the details of {name} have no one button Open issue {number} that leads there")
+            continue
         if not buttons:
             if word not in NO_DESIGN and not (word or "").startswith("Released"):
                 problems.append(f"{name} says {word!r}, and has no button")
@@ -241,7 +264,7 @@ def check_status(browser, base):
         elif not (word or "").startswith("Released") and word != status.capitalize():
             problems.append(f"{name} says {word!r}, and enhancement {number} is {status}")
     page.context.close()
-    return report("status", problems, f"{len(behind)} cards say the status and the steps of the enhancement behind their button")
+    return report("status", problems, f"{len(behind)} cards say the status and the steps of the enhancement behind their button, {issues} lead to their issue")
 
 
 def hue(look):
