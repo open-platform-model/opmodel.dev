@@ -290,12 +290,12 @@ The content adapter `site/enhancements/_content.gotmpl` reads the bundle's `mani
 
 ### The Roadmap
 
-`/roadmap/` is one page outside every version, with a tab after Enhancements. Its words are in `site/roadmap/roadmap.yaml`: the summary, the four stages, the rows and the cards, with every field explained at the top of the file. A card names its enhancement by number, and the page takes the status and the steps from `data/enhancements.json` of the section bundle, so a card follows its enhancement at the next build with no change here. `gen-mounts.sh` writes the page and its tab only for a build that has the Enhancements section. The page is in no sitemap, `llms.txt` or search index. The status labels are `layouts/_partials/opm/status-pill.html`, with one colour per status in `assets/css/opm/status.css`. A build of the fixture bundles reads `site/tests/fixtures/roadmap.yaml` in its place.
+`/roadmap/` is one page outside every version, with a tab after Enhancements. Its words are in `site/roadmap/roadmap.yaml`: the summary, the four stages, the rows and the cards, with every field explained at the top of the file. A card names its enhancement by number, and the page takes the status and the steps from `data/enhancements.json` of the section bundle, so a card follows its enhancement at the next build with no change here. Work without an enhancement can name an issue of `open-platform-model/.github` instead, as `issue: {number: 57, status: accepted}`: the card then shows this status and a button to the issue. `gen-mounts.sh` writes the page and its tab only for a build that has the Enhancements section. The page is in no sitemap, `llms.txt` or search index. The status labels are `layouts/_partials/opm/status-pill.html`, with one colour per status in `assets/css/opm/status.css`. A build of the fixture bundles reads `site/tests/fixtures/roadmap.yaml` in its place.
 
-**Changing a card.** Everything is in `site/roadmap/roadmap.yaml`, under `items`. Never write a status there.
+**Changing a card.** Everything is in `site/roadmap/roadmap.yaml`, under `items`. Never write the status of an enhancement there. The status of an issue, `draft` or `accepted`, does stand there, and nothing warns when it is old: change it when the design is agreed.
 
 1. Find the card by its `title`, or copy one for a new card and give it its own `id`.
-2. Change its words, or its `stage` or `row` to move it. When the work is released, set `stage: today` and add `since: {version: "1.6", day: "2026-12-26"}`, the version and the day it came out, in quotes, and take out `today` and `done`.
+2. Change its words, or its `stage` or `row` to move it. When the work is released, set `stage: today` and add `since: {version: "1.6", day: "2026-12-26"}`, the version and the day it came out, in quotes, and take out `today`, `done` and `issue`.
 3. `task build`, then `task preview`, and look at `/roadmap/`. A mistake stops the build with the name of the card, such as `roadmap: card "secrets": stage "v3" does not exist`.
 4. Open a pull request. The page changes when it is merged.
 

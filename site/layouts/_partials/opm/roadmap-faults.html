@@ -1,7 +1,7 @@
 {{- /* What is wrong in site/roadmap/roadmap.yaml, one line per fault, each
        naming its card where it is a card's. A field that the page does not know
        is a fault too, at every depth: a misspelled one would only be missing on
-       the page. Takes page, road (the file) and entries (the enhancements by
+       the page. Takes page, road (the file), raw (its text) and entries (the enhancements by
        number). layouts/roadmap/list.html stops the build on any of them. */ -}}
 {{- $page := .page -}}{{- $road := .road -}}{{- $entries := .entries -}}
 {{- $stages := dict -}}{{- range $road.stages -}}{{- $stages = merge $stages (dict .id .) -}}{{- end -}}
@@ -38,7 +38,7 @@
     {{- if not (findRE `^[a-z0-9-]+$` (string $i.id)) -}}{{- $faults = $faults | append (printf "%s: an id has only small letters, digits and hyphens" $card) -}}{{- end -}}
   {{- end -}}
   {{- range $k, $_ := $i -}}
-    {{- if not (in (slice "id" "stage" "row" "title" "what" "since" "today" "done" "note" "enhancement" "link") $k) -}}{{- $faults = $faults | append (printf "%s: unknown field %q" $card $k) -}}{{- end -}}
+    {{- if not (in (slice "id" "stage" "row" "title" "what" "since" "today" "done" "note" "enhancement" "issue" "link") $k) -}}{{- $faults = $faults | append (printf "%s: unknown field %q" $card $k) -}}{{- end -}}
   {{- end -}}
   {{- range $part, $known := dict "since" (slice "version" "day") "link" (slice "title" "path") -}}
     {{- range $k, $_ := index $i $part -}}
@@ -54,6 +54,21 @@
   {{- with $i.enhancement -}}
     {{- if not (index $entries (string .)) -}}{{- $faults = $faults | append (printf "%s: enhancement %q does not exist (four digits, in quotes)" $card (string .)) -}}{{- end -}}
   {{- end -}}
+  {{- if isset $i "issue" -}}
+    {{- $issue := $i.issue -}}
+    {{- if not (reflect.IsMap $issue) -}}{{- $faults = $faults | append (printf "%s: an issue has a number and a status, like {number: 57, status: accepted}" $card) -}}
+    {{- else -}}
+      {{- range $k, $_ := $issue -}}
+        {{- if not (in (slice "number" "status") $k) -}}{{- $faults = $faults | append (printf "%s: unknown field %q in issue" $card $k) -}}{{- end -}}
+      {{- end -}}
+      {{- range slice "number" "status" -}}
+        {{- if not (isset $issue .) -}}{{- $faults = $faults | append (printf "%s: missing issue.%s" $card .) -}}{{- end -}}
+      {{- end -}}
+      {{- if and (isset $issue "number") (not (findRE `^[1-9][0-9]*$` (printf "%v" $issue.number))) -}}{{- $faults = $faults | append (printf "%s: issue.number %q is no whole number" $card (printf "%v" $issue.number)) -}}{{- end -}}
+      {{- if and (isset $issue "status") (not (in (slice "draft" "accepted") (printf "%v" $issue.status))) -}}{{- $faults = $faults | append (printf "%s: issue.status %q is not draft or accepted" $card (printf "%v" $issue.status)) -}}{{- end -}}
+    {{- end -}}
+    {{- if $i.enhancement -}}{{- $faults = $faults | append (printf "%s: an issue stands beside an enhancement, and a card has only one of them" $card) -}}{{- end -}}
+  {{- end -}}
   {{- $version := "" -}}{{- $day := "" -}}
   {{- with $i.since -}}{{- $version = .version | default "" -}}{{- $day = .day | default "" -}}{{- end -}}
   {{- if or $i.since (and $stage (eq $stage.state "done")) -}}
@@ -67,7 +82,7 @@
     {{- end -}}
   {{- end -}}
   {{- if and $stage (eq $stage.state "done") -}}
-    {{- range slice "today" "done" -}}
+    {{- range slice "today" "done" "issue" -}}
       {{- if index $i . -}}{{- $faults = $faults | append (printf "%s: a released card has no %s" $card .) -}}{{- end -}}
     {{- end -}}
   {{- end -}}
@@ -76,5 +91,9 @@
     {{- if not (and .title .path) -}}{{- $faults = $faults | append (printf "%s: a link has a title and a path" $card) -}}
     {{- else if not (site.GetPage (printf "/docs%s" (strings.TrimSuffix "/" .path))) -}}{{- $faults = $faults | append (printf "%s: link %q does not exist under /docs" $card .path) -}}{{- end -}}
   {{- end -}}
+{{- end -}}
+{{- /* YAML has read 0060 as 48 by now, so this looks at the text of the card. */ -}}
+{{- range findRESubmatch `- id: *(\S+)(?:\n    .*)*?\n    .*number: *0[0-9]` .raw -}}
+  {{- $faults = $faults | append (printf "card %q: issue.number has a zero in front" (index . 1)) -}}
 {{- end -}}
 {{- return $faults -}}
