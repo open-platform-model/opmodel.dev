@@ -86,7 +86,7 @@ items:
     row: run
     title: 'Know that an app works, and undo changes made by hand'
     what: 'A command waits until the app is healthy, and tells you when it is not. If you turn it on for an app, the controller puts back what somebody changed by hand.'
-    today: 'You can wait for an app that you deploy from the command line, but not for one that the controller looks after. A change made by hand stays until the app is changed again.'
+    today: 'You can wait for an app that you deploy from the command line, but not for one that the controller looks after. There, a setting that somebody changed by hand also stays until the app is changed again.'
     done: 'opm instance apply --wait waits until an app that the controller looks after is healthy, and an app can be set so that changes made by hand go back within seconds.'
     issue: {number: 57, status: accepted}
   - id: move-owner
