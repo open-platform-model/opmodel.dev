@@ -15,7 +15,7 @@
 #   note          good to know
 #   enhancement   the number of its enhancement, in quotes. The card then shows
 #                 the status and steps of that enhancement; never write them here
-#   issue         in place of an enhancement: number, an issue of
+#   issue         until it is released, in place of an enhancement: number, an issue of
 #                 open-platform-model/.github, and status, draft or accepted.
 #                 No build changes this status: set it here
 #   link          a page to read more: title, and its path under /docs/

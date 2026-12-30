@@ -64,8 +64,8 @@
       {{- range slice "number" "status" -}}
         {{- if not (isset $issue .) -}}{{- $faults = $faults | append (printf "%s: missing issue.%s" $card .) -}}{{- end -}}
       {{- end -}}
-      {{- if and (isset $issue "number") (not (findRE `^[1-9][0-9]*$` (string $issue.number))) -}}{{- $faults = $faults | append (printf "%s: issue.number %q is no whole number" $card (string $issue.number)) -}}{{- end -}}
-      {{- if and (isset $issue "status") (not (in (slice "draft" "accepted") $issue.status)) -}}{{- $faults = $faults | append (printf "%s: issue.status %q is not draft or accepted" $card (string $issue.status)) -}}{{- end -}}
+      {{- if and (isset $issue "number") (not (findRE `^[1-9][0-9]*$` (printf "%v" $issue.number))) -}}{{- $faults = $faults | append (printf "%s: issue.number %q is no whole number" $card (printf "%v" $issue.number)) -}}{{- end -}}
+      {{- if and (isset $issue "status") (not (in (slice "draft" "accepted") (printf "%v" $issue.status))) -}}{{- $faults = $faults | append (printf "%s: issue.status %q is not draft or accepted" $card (printf "%v" $issue.status)) -}}{{- end -}}
     {{- end -}}
     {{- if $i.enhancement -}}{{- $faults = $faults | append (printf "%s: an issue stands beside an enhancement, and a card has only one of them" $card) -}}{{- end -}}
   {{- end -}}
@@ -82,7 +82,7 @@
     {{- end -}}
   {{- end -}}
   {{- if and $stage (eq $stage.state "done") -}}
-    {{- range slice "today" "done" -}}
+    {{- range slice "today" "done" "issue" -}}
       {{- if index $i . -}}{{- $faults = $faults | append (printf "%s: a released card has no %s" $card .) -}}{{- end -}}
     {{- end -}}
   {{- end -}}

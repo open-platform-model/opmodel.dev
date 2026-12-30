@@ -1,6 +1,6 @@
-{{- /* The status of an enhancement as a small coloured label. Takes status
+{{- /* The status of an enhancement or an issue as a small coloured label. Takes status
        (draft, accepted, delivered, superseded, rejected, withdrawn, or none
-       for work without an enhancement) and word, the text when it is not the
+       for work without either) and word, the text when it is not the
        status itself ("Released in 1.2"). One colour per status, everywhere:
        assets/css/opm/status.css. */ -}}
 <span class="opm-status" data-status="{{ .status }}">{{ .word | default (title .status) }}</span>
