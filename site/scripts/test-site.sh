@@ -1404,6 +1404,7 @@ CARDS
 + Today Nobody can bring one back.
 + It is done when One command brings it back.
 ~ The issue [A-Z][^<>]*[a-z]\. Open issue 57( |$)
++ The issue The design is agreed.
 - No design yet
 - The enhancement
 - There is none yet
@@ -1413,6 +1414,7 @@ CARDS
 + Draft
 + Somebody is designing it in an issue.
 ~ The issue [A-Z][^<>]*[a-z]\. Open issue 62( |$)
++ The issue It is being designed.
 - Idea
 - The enhancement
 - There is none yet
