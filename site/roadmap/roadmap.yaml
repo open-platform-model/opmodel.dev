@@ -21,8 +21,8 @@
 #   link          a page to read more: title, and its path under /docs/
 #
 # Write no date that lies ahead: the order is a plan, not a promise.
-headline: 'OPM is stable, and 1.x is still growing.'
-today: 'OPM 1.0 came out on 21 December 2026, and 1.6 is the newest release. The next work rounds off 1.x, starting with secrets. After that, 2.0 opens up the platform: how an app is turned into Kubernetes objects becomes something you can swap.'
+headline: 'OPM is stable, and 1.x keeps growing before 2.0 begins.'
+today: 'OPM 1.0 came out on 21 December 2026, and 1.6 is the newest release. The next work makes it easier to run an app: wait until it works, undo changes made by hand, move it to the controller and back, keep what must not be deleted, and go back to an earlier version. The rest of 1.x follows, starting with secrets. After that, 2.0 opens up the platform: how an app is turned into Kubernetes objects becomes something you can swap.'
 stages:
   - {id: today, name: Works today, sub: '1.0 to 1.6', state: done}
   - {id: v1, name: Next in 1.x, sub: 'nothing breaks', state: now}
@@ -80,6 +80,38 @@ items:
     today: 'Manifests that OPM did not make have to be applied beside it, and nobody cleans them up.'
     done: 'Removing a manifest from the app removes its object from the cluster.'
     enhancement: "0007"
+  - id: wait-undo
+    stage: v1
+    row: run
+    title: 'Know that an app works, and undo changes made by hand'
+    what: 'A command waits until the app is healthy, and tells you when it is not. If you turn it on for an app, the controller puts back what somebody changed by hand.'
+    today: 'The controller reports whether an app is healthy, but no command waits for it. A change made by hand stays until the app is changed again.'
+    done: 'opm instance apply --wait waits until an app that the controller looks after is healthy, and an app can be set so that changes made by hand go back within seconds.'
+    issue: {number: 57, status: accepted}
+  - id: move-owner
+    stage: v1
+    row: run
+    title: 'Hand an app to the controller, and take it back'
+    what: 'One command moves a running app from the command line to the controller, or back. It checks first whether that can work.'
+    today: 'No command does this. Whoever makes the change by hand can end up with an app that no program can change.'
+    done: 'One command moves an app there and back without a restart, and an app whose move fails is with the command line again.'
+    issue: {number: 58, status: accepted}
+  - id: keep-object
+    stage: v1
+    row: run
+    title: 'Choose what stays when you delete an app'
+    what: 'Mark an object, such as a database, and OPM leaves it in place when the app is deleted.'
+    today: 'OPM deletes nearly every object of an app together with the app. A database that another program runs for it can go with all of its data.'
+    done: 'The command line and the controller leave a marked object in place, and the question before a delete names the disks that would go along.'
+    issue: {number: 59, status: accepted}
+  - id: go-back
+    stage: v1
+    row: run
+    title: 'Go back to the version that worked'
+    what: 'One command brings back an earlier version of an app, with the settings it had. The contents of its disks do not go back.'
+    today: 'OPM remembers only the last settings of an app. Whoever breaks it has to find the old ones somewhere else.'
+    done: 'After an upgrade that broke the app, one command brings the earlier version back with its settings.'
+    issue: {number: 60, status: accepted}
   - id: to-git
     stage: v1
     row: run
@@ -96,6 +128,14 @@ items:
     today: 'The cluster can take it, and the error shows up later in the controller.'
     done: 'kubectl apply refuses values of the wrong shape and names the field.'
     enhancement: "0008"
+  - id: namespace-marks
+    stage: v1
+    row: platform
+    title: 'Pause all apps of a namespace at once'
+    what: 'Mark a namespace, and the controller leaves the apps that it looks after there alone until the mark is gone. A second mark decides whether deleting an app there also deletes its objects.'
+    today: 'Whoever wants OPM to leave a whole namespace alone has to change each app in it.'
+    done: 'One mark on a namespace pauses its apps, and another decides whether deleting an app removes its objects.'
+    issue: {number: 62, status: accepted}
   - id: signed
     stage: v1
     row: trust
