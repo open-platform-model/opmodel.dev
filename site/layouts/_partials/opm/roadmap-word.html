@@ -2,12 +2,14 @@
        opm/status-pill.html. Takes item (from site/roadmap/roadmap.yaml),
        stage, and entry, the data of the item's enhancement when it has one. A
        released card says the version it came in, any other the status of its
-       enhancement, and one without an enhancement that nobody has designed it:
-       an idea in the last stage, "No design yet" before. */ -}}
+       enhancement or its issue, and one without either that nobody has designed
+       it: an idea in the last stage, "No design yet" before. */ -}}
 {{- $r := dict "status" "none" "word" (cond (eq .stage.state "later") "Idea" "No design yet") -}}
 {{- if eq .stage.state "done" -}}
   {{- $r = dict "status" "delivered" "word" (printf "Released in %s" .item.since.version) -}}
 {{- else if .entry -}}
   {{- $r = dict "status" .entry.status -}}
+{{- else if .item.issue -}}
+  {{- $r = dict "status" .item.issue.status -}}
 {{- end -}}
 {{- return $r -}}

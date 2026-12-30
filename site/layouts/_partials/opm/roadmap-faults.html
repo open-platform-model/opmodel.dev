@@ -54,6 +54,21 @@
   {{- with $i.enhancement -}}
     {{- if not (index $entries (string .)) -}}{{- $faults = $faults | append (printf "%s: enhancement %q does not exist (four digits, in quotes)" $card (string .)) -}}{{- end -}}
   {{- end -}}
+  {{- if isset $i "issue" -}}
+    {{- $issue := $i.issue -}}
+    {{- if not (reflect.IsMap $issue) -}}{{- $faults = $faults | append (printf "%s: an issue has a number and a status, like {number: 57, status: accepted}" $card) -}}
+    {{- else -}}
+      {{- range $k, $_ := $issue -}}
+        {{- if not (in (slice "number" "status") $k) -}}{{- $faults = $faults | append (printf "%s: unknown field %q in issue" $card $k) -}}{{- end -}}
+      {{- end -}}
+      {{- range slice "number" "status" -}}
+        {{- if not (isset $issue .) -}}{{- $faults = $faults | append (printf "%s: missing issue.%s" $card .) -}}{{- end -}}
+      {{- end -}}
+      {{- if and (isset $issue "number") (not (findRE `^[1-9][0-9]*$` (string $issue.number))) -}}{{- $faults = $faults | append (printf "%s: issue.number %q is no whole number" $card (string $issue.number)) -}}{{- end -}}
+      {{- if and (isset $issue "status") (not (in (slice "draft" "accepted") $issue.status)) -}}{{- $faults = $faults | append (printf "%s: issue.status %q is not draft or accepted" $card (string $issue.status)) -}}{{- end -}}
+    {{- end -}}
+    {{- if $i.enhancement -}}{{- $faults = $faults | append (printf "%s: an issue stands beside an enhancement, and a card has only one of them" $card) -}}{{- end -}}
+  {{- end -}}
   {{- $version := "" -}}{{- $day := "" -}}
   {{- with $i.since -}}{{- $version = .version | default "" -}}{{- $day = .day | default "" -}}{{- end -}}
   {{- if or $i.since (and $stage (eq $stage.state "done")) -}}

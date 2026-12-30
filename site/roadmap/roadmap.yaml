@@ -1,6 +1,6 @@
 # The Roadmap page (/roadmap/). Change this file to change the page: the layout
 # is site/layouts/roadmap/list.html, and every word a reader sees about a card
-# but its status stands here.
+# but the status of its enhancement stands here.
 #
 # headline, today   the summary on top.
 # stages            the four columns, in order. state: done (released), now,
@@ -15,6 +15,9 @@
 #   note          good to know
 #   enhancement   the number of its enhancement, in quotes. The card then shows
 #                 the status and steps of that enhancement; never write them here
+#   issue         in place of an enhancement: number, an issue of
+#                 open-platform-model/.github, and status, draft or accepted.
+#                 No build changes this status: set it here
 #   link          a page to read more: title, and its path under /docs/
 #
 # Write no date that lies ahead: the order is a plan, not a promise.

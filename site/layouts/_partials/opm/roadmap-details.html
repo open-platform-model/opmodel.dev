@@ -20,6 +20,11 @@
   {{- with $i.note }}
   <h3>Good to know</h3><p>{{ . }}</p>
   {{- end }}
+  {{- with $i.issue }}
+  <h3>The issue</h3>
+  <p>{{ cond (eq .status "accepted") "The design is agreed. The issue describes it, and shows how far the work is." "It is being designed. The issue shows how far that is." }}</p>
+  <a class="opm-rm-button" href="https://github.com/open-platform-model/.github/issues/{{ .number }}">Open issue {{ .number }}</a>
+  {{- else }}
   <h3>The enhancement</h3>
   {{- with .entry }}
   <p>{{ .id }}: {{ replace .title "`" "" }}</p>
@@ -30,6 +35,7 @@
   <a class="opm-rm-button" href="{{ with $.page.GetPage (printf "/enhancements/%s" .id) }}{{ .RelPermalink }}{{ end }}">Open enhancement {{ .id }}</a>
   {{- else }}
   <p>{{ cond (eq .stage.state "done") "None. It is part of what OPM is." "There is none yet." }}</p>
+  {{- end }}
   {{- end }}
   {{- with $i.link }}{{ $title := .title }}{{ with site.GetPage (printf "/docs%s" (strings.TrimSuffix "/" .path)) }}
   <h3>Read more</h3><p><a href="{{ .RelPermalink }}">{{ $title }}</a></p>
