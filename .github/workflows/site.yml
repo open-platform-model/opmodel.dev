@@ -15,7 +15,7 @@ on:
     # publishes what moved upstream: new releases and docs revisions (for each
     # version, the docs bundles of the newest cli release of its line and of
     # the library, core and opm-controller releases it pins, of the newest opm
-    # 1.0 release and of the newest opm-v4.* catalog release, tab and docs).
+    # release of its line and of the newest catalog release of its major).
     # The sources-main job checks every source repository's
     # main together (task build:edge: every repository's edge docs bundle,
     # linted in bundle mode by opm-docs pull; build checks, links) and
