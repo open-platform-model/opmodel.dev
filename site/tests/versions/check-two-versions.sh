@@ -9,7 +9,9 @@
 # bundles (site/tests/fixtures/bundles/_versions/v1.0/) relabelled as v0.9,
 # with the fixture Catalogs tab, which does not move with catalog_opm's
 # releases. two-versions.conf gives both their display keys
-# (OPM_VERSIONS_CONF).
+# (OPM_VERSIONS_CONF). The roadmap is the real one without the links of its
+# cards: they lead into the newest version, and v1.0 lacks the newer pages.
+# The real build checks those links.
 #
 # This test never writes site/public/, which CI uploads and the deploy
 # publishes, nor the real build's site/.check/<version>/: it builds into
@@ -66,6 +68,7 @@ jq --slurpfile r "$RB/lock.json" '
       + [.docs[] | select(.site == "v1.0") | .site = "v0.9" | .dir = ("_versions/v0.9/" + .project)])
   | .bundles = ([.bundles[] | select(.root != "/enhancements/")] + [$r[0].bundles[] | select(.root == "/enhancements/")])' \
   "$FB/lock.json" > "$B/lock.json"
+grep -v '^    link: ' "$SITE/roadmap/roadmap.yaml" > "$OUT/roadmap.yaml"
 
 # --- The build, into .check/versions-test/ ------------------------------------
 OPM_BUNDLES=$B; export OPM_BUNDLES
@@ -73,8 +76,9 @@ if ! sh -c '. "$0" >/dev/null
   bundles; image >/dev/null; host_steps
   # shellcheck disable=SC2086
   run --network none --env "OPM_SITE_COMMIT=$SITE" --env OPM_VERSIONS_CONF=tests/versions/two-versions.conf $CAT \
+    --volume "$2:/work/repo/site/roadmap/roadmap.yaml:ro" \
     --entrypoint sh "$(tag)" /work/repo/site/scripts/build-all.sh --public .check/versions-test/public --check .check/versions-test/check' \
-  "$SITE/scripts/run-in-image.sh" tag > "$LOG" 2>&1; then
+  "$SITE/scripts/run-in-image.sh" tag "$OUT/roadmap.yaml" > "$LOG" 2>&1; then
   tail -n 30 "$LOG"
   echo "check-two-versions: FAILED, the two-version build failed (log: $LOG)"
   exit 1

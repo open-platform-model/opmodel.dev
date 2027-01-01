@@ -23,9 +23,9 @@
 #
 # Write no date that lies ahead: the order is a plan, not a promise.
 headline: 'OPM is stable, and 1.x keeps growing before 2.0 begins.'
-today: 'OPM 1.0 came out on 21 December 2026, and 1.7 is the newest release. The next work makes it easier to run an app: wait until it works, undo changes made by hand, move it to the controller and back, go back to an earlier version, and pause all apps of a namespace. The rest of 1.x follows, starting with secrets. After that, 2.0 opens up the platform: how an app is turned into Kubernetes objects becomes something you can swap.'
+today: 'OPM 1.0 came out on 21 December 2026, and 1.8 is the newest release. The next work makes it easier to run an app: wait until it works, undo changes made by hand, move it to the controller and back, and go back to an earlier version. The rest of 1.x follows, starting with secrets. After that, 2.0 opens up the platform: how an app is turned into Kubernetes objects becomes something you can swap.'
 stages:
-  - {id: today, name: Works today, sub: '1.0 to 1.7', state: done}
+  - {id: today, name: Works today, sub: '1.0 to 1.8', state: done}
   - {id: v1, name: Next in 1.x, sub: 'nothing breaks', state: now}
   - {id: v2, name: OPM 2.0, sub: 'a new major', state: next}
   - {id: later, name: After 2.0, sub: 'ideas', state: later}
@@ -71,6 +71,13 @@ items:
     what: 'A module can bring new building blocks to a cluster. OPM refuses to delete it while an app still uses them.'
     since: {version: "1.2", day: "2026-12-24"}
     enhancement: "0015"
+  - id: namespace-marks
+    stage: today
+    row: platform
+    title: 'Pause all apps of a namespace at once'
+    what: 'Mark a namespace, and the controller leaves the apps that it looks after there alone until the mark is gone. A second mark decides whether deleting an app there also deletes its objects.'
+    since: {version: "1.8", day: "2027-01-01"}
+    link: {title: Suspend or protect a namespace, path: /operating/suspend-or-protect-a-namespace/}
   # Next in 1.x
   - id: secrets
     stage: v1
@@ -128,14 +135,6 @@ items:
     today: 'The cluster can take it, and the error shows up later in the controller.'
     done: 'kubectl apply refuses values of the wrong shape and names the field.'
     enhancement: "0008"
-  - id: namespace-marks
-    stage: v1
-    row: platform
-    title: 'Pause all apps of a namespace at once'
-    what: 'Mark a namespace, and the controller leaves the apps that it looks after there alone until the mark is gone. A second mark decides whether deleting an app there also deletes its objects.'
-    today: 'Whoever wants OPM to leave a whole namespace alone has to change each app in it.'
-    done: 'One mark on a namespace pauses its apps, and another decides whether deleting an app removes its objects.'
-    issue: {number: 62, status: accepted}
   - id: signed
     stage: v1
     row: trust
