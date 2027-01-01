@@ -22,13 +22,13 @@ site/.bundles/            (signed docs bundles, task bundles:pull from ghcr.io/o
         -> hugo build (Hextra, vendored) -> output checks -> Pagefind per version and catalog minor
         |
         v
-  site/public/   /v1.6/...   /v1.5/...   /v1.4/...   /v1.3/...   /v1.2/...   /v1.1/...   /v1.0/...   /latest/ -> /v1.6/   / -> /latest/   /enhancements/...   /roadmap/
+  site/public/   /v1.7/...   /v1.6/...   /v1.5/...   /v1.4/...   /v1.3/...   /v1.2/...   /v1.1/...   /v1.0/...   /latest/ -> /v1.7/   / -> /latest/   /enhancements/...   /roadmap/
                  /catalogs/opm/<MAJOR.MINOR>/...   /catalogs/opm/edge/...   /catalogs/opm/<MAJOR>/ -> newest minor
 ```
 
 Everything runs in Docker. The build image (`site/Dockerfile`) holds Hugo 0.167.0, Pagefind 1.5.2, opm-docs 0.15.0 (docs-kit), git and jq, each pinned; a build runs with no network, and only `task bundles:pull` runs `opm-docs` with it. The QA image (`site/tests/browser/Dockerfile`) holds Chromium, Playwright and axe-core for the screenshots and the smoke tests. Image tags come from the Dockerfile hashes (`opmodel-dev-hugo:<12 hex>`, `opmodel-dev-qa:<12 hex>`).
 
-There is one version per cli line: `v1.6` (the default), `v1.5`, `v1.4`, `v1.3`, `v1.2`, `v1.1` and `v1.0`. Each is the docs bundles of the newest cli release of its line and of exactly the library, core and opm-controller releases it pins, opm's newest 1.1 release (1.0 in the versions before v1.6), and catalog_opm's `docs/site` from the newest `opm-v5` catalog release (`opm-v4` in the versions before v1.5; its `catalog-opm-docs` bundle), resolved again on every pull (see Site versions). Every version lives under `/<version>/`; `/latest/` points at the default version and `/` at `/latest/`. How versions map to component releases is an open question (enhancement 0021, documentation versioning).
+There is one version per cli line: `v1.7` (the default), `v1.6`, `v1.5`, `v1.4`, `v1.3`, `v1.2`, `v1.1` and `v1.0`. Each is the docs bundles of the newest cli release of its line and of exactly the library, core and opm-controller releases it pins, opm's newest 1.2 release (1.1 in v1.6, 1.0 in the versions before), and catalog_opm's `docs/site` from the newest `opm-v5` catalog release (`opm-v4` in the versions before v1.5; its `catalog-opm-docs` bundle), resolved again on every pull (see Site versions). Every version lives under `/<version>/`; `/latest/` points at the default version and `/` at `/latest/`. How versions map to component releases is an open question (enhancement 0021, documentation versioning).
 
 ## Prerequisites
 
@@ -138,7 +138,7 @@ The `Site` workflow (`.github/workflows/site.yml`) builds and tests the site on 
 - **Browser job.** The `browser` job runs `task qa`, as you do locally, after `build`, on exactly the docs bundles `build` read (its `bundles-lock` artifact, pulled `--frozen`), so QA checks what deploys: it builds the site itself, takes the screenshots in six variants, fails when a figure breaks a rule of `site/tests/browser/figure_checks.py` or `shots.py` (text under 9 px, something cut off, an arrow into the wrong box, among others), and runs the axe WCAG 2.1 A and AA smoke test, the roadmap's two checks (its page and menu, and its cards opened) and the search smoke test, all in the QA image with no network. The `site-shots` artifact holds `site/.shots/` for 7 days from every run that got as far as taking screenshots, a failed run's included: when an accessibility or search test fails in CI, the screenshots show why. Its upload sets `include-hidden-files: true`, because `actions/upload-artifact` skips every file under a directory whose name starts with a dot, and `.shots` is one.
 - **Pins.** Every action is pinned by full commit SHA, with its version in a comment. Task is pinned to an exact version (3.54.0), the openspec CLI to 2.1.1 by a lockfile (`.tasks/openspec/package-lock.json`: the `build` job runs `npm ci --ignore-scripts` from it outside the checkout, so every run installs the same packages, each checked against its hash; `task openspec:lock` writes it with npm in a pinned Node image, never npm on the host; a bump of the CLI changes the version in `.tasks/openspec/package.json`, in the message of `openspec:check` in the Taskfile and in this file, then runs `task openspec:lock`, and `task workflows:scan:test` fails while the places differ), and the `ci:lint` task pins actionlint by image digest. The `Cite lint` call is pinned by the `.github` commit, and `CITE_LINT_REF` in the Taskfile names the enhancements commit that `cite-lint.yml` runs. Dependabot proposes action updates weekly, after a cooldown of seven days (`.github/dependabot.yml`); it leaves the `.github` pin, which moves by hand together with `CITE_LINT_REF`, and npm alone. Nothing else floats: bump each on purpose.
 - **Concurrency.** It is set per job, one group per job (`<workflow>-<ref>-<job>`), and a newer run cancels the older run's job. It is never set at workflow level, which would cancel a deploy job with the rest of a run; and two jobs never share one cancelling group, because they would cancel each other. A deploy job uses its own group, without `cancel-in-progress`. The `opmodel.dev` working directory is a per-job `defaults` entry for the same reason, never workflow-level: a deploy job runs a step before its checkout.
-- **Source repositories.** Every pull resolves every version's release lines again, so the nightly run of `main` publishes what moved upstream within about a day, and `gh workflow run Site --ref main` publishes it at once; no source repository dispatches a run. What reaches the published build: new releases (a cli release's docs bundle with the bundles of the library, core and opm-controller releases it pins, an opm release's docs bundle in its 1.0 line, which both versions read, every `opm-v4.*` catalog release with its docs bundle, and a docs revision of any of them). The `sources-main` job keeps the early warning for all six: it runs `task build:edge`, which reads every repository from its `edge` docs bundle (each publishes one on every push to `main`, its generated reference included), its pull lints every page in bundle mode (opm-docs), and the build runs every check and the link crawl over them together, so a `main` that breaks a cross-repository link or publishes a colliding page fails here before its next release. A product with no `edge` bundle fails the job (exit 2, naming the repository). It waits for no job, fails unless the build stamp shows all six read from pulled `edge` bundles, uploads only the `edge-lock` artifact (the edge lock, 7 days, also after a failed build; `OPM_BUNDLES_FROZEN=<that lock> task build:edge` replays it) and lists the edge entries and catalog segments in its summary, with a warning when an edge bundle's commit is not its repository's `main` head (`git ls-remote`; a failed or lagging edge publish, so that `main` went unchecked); `pages-deploy` does not wait for it. It must never become a required status check: it reads other repositories' moving `edge` bundles, so it turns red for reasons no opmodel.dev pull request can fix, and while a committed `site/bundles.frozen.json` pins a bad catalog bundle for the published build it stays red, because the edge pull resolves the Catalogs tab fresh. No version reads a branch head, so only `sources-main` catches a broken `main`. A new release whose bundle fails the pull or the build turns every run red and holds the deploy until it is recovered (Site versions, "When a bundle fails"). GitHub disables a scheduled workflow after 60 days without repository activity (re-enable it on the Actions tab), and it mails a scheduled run's failure to whoever last edited the cron line.
+- **Source repositories.** Every pull resolves every version's release lines again, so the nightly run of `main` publishes what moved upstream within about a day, and `gh workflow run Site --ref main` publishes it at once; no source repository dispatches a run. What reaches the published build: new releases (a cli release's docs bundle with the bundles of the library, core and opm-controller releases it pins, an opm release's docs bundle in a line that a version reads, every `opm-v4.*` and `opm-v5.*` catalog release with its docs bundle, and a docs revision of any of them). The `sources-main` job keeps the early warning for all six: it runs `task build:edge`, which reads every repository from its `edge` docs bundle (each publishes one on every push to `main`, its generated reference included), its pull lints every page in bundle mode (opm-docs), and the build runs every check and the link crawl over them together, so a `main` that breaks a cross-repository link or publishes a colliding page fails here before its next release. A product with no `edge` bundle fails the job (exit 2, naming the repository). It waits for no job, fails unless the build stamp shows all six read from pulled `edge` bundles, uploads only the `edge-lock` artifact (the edge lock, 7 days, also after a failed build; `OPM_BUNDLES_FROZEN=<that lock> task build:edge` replays it) and lists the edge entries and catalog segments in its summary, with a warning when an edge bundle's commit is not its repository's `main` head (`git ls-remote`; a failed or lagging edge publish, so that `main` went unchecked); `pages-deploy` does not wait for it. It must never become a required status check: it reads other repositories' moving `edge` bundles, so it turns red for reasons no opmodel.dev pull request can fix, and while a committed `site/bundles.frozen.json` pins a bad catalog bundle for the published build it stays red, because the edge pull resolves the Catalogs tab fresh. No version reads a branch head, so only `sources-main` catches a broken `main`. A new release whose bundle fails the pull or the build turns every run red and holds the deploy until it is recovered (Site versions, "When a bundle fails"). GitHub disables a scheduled workflow after 60 days without repository activity (re-enable it on the Actions tab), and it mails a scheduled run's failure to whoever last edited the cron line.
 - **Workflow scan.** `task workflows:scan` scans `.github/` (the workflows and the Dependabot file) with zizmor at its default level, offline, from an image pinned by tag and index digest in `ZIZMOR_IMAGE` of the Taskfile; any finding fails. Bump the tag and the digest together. It reads only, runs with no network and takes extra flags after `--`; `DIR=<absolute folder>` scans another folder. The repo has no scanner exception: no `zizmor.yml` or `zizmor.yaml` at the root or in `.github/`, and no `zizmor: ignore` comment under `.github/`, and `task workflows:scan:test` fails on either. An exception is one pull request that adds `.github/zizmor.yml` with the reason beside the rule and changes that test case. The scan stands outside `task check` and `task ci`, like `task ci:lint`. The `build` job runs the scan of the repository after the scanner tests, so a pull request that brings a finding fails it.
 - **Pull request titles.** The `PR Title` workflow (`.github/workflows/pr-title.yml`) fails a pull request whose title is not a Conventional Commit with this repository's types (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `build`, `ci`; the "Commit Standards" in `openspec/config.yaml`) and a lower-case subject. The squash merge keeps a single commit's subject, but a pull request with several commits, as every OpenSpec change has, lands on `main` under its title. The workflow runs on `pull_request`, not on `pull_request_target`: the job needs no secret and no write scope (one read call with the read-only `pull-requests` grant, which a fork's run also gets), and `pull_request_target` would run a third-party action with the workflow of `main` and a token of the base repository, which the workflow scan flags as a dangerous trigger. The workflow file comes from the pull request's merge commit, so a change to it applies to the pull request that makes it.
 
@@ -179,22 +179,22 @@ A deploy while Pages is off fails at `configure-pages`, and nothing is published
 curl -sS https://open-platform-model.github.io/opmodel.dev/ | grep -o 'url=[^"]*'
 # url=/opmodel.dev/latest/
 curl -sS https://open-platform-model.github.io/opmodel.dev/latest/ | grep -o 'url=[^"]*'
-# url=/opmodel.dev/v1.6/
-curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.6/docs/
+# url=/opmodel.dev/v1.7/
+curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.7/docs/
 # 200
-curl -sS https://open-platform-model.github.io/opmodel.dev/v1.6/docs/ | grep -c 'noindex, nofollow'
+curl -sS https://open-platform-model.github.io/opmodel.dev/v1.7/docs/ | grep -c 'noindex, nofollow'
 # 1
-curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.6/no-such-page/
+curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.7/no-such-page/
 # 404
-curl -sS https://open-platform-model.github.io/opmodel.dev/v1.6/no-such-page/ | grep -o 'href=[^ >]*>Go to the docs'
-# href=/opmodel.dev/v1.6/docs/>Go to the docs
+curl -sS https://open-platform-model.github.io/opmodel.dev/v1.7/no-such-page/ | grep -o 'href=[^ >]*>Go to the docs'
+# href=/opmodel.dev/v1.7/docs/>Go to the docs
 curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/fonts/Geist-Variable.woff2
 # 200
 curl -sS https://open-platform-model.github.io/opmodel.dev/build-stamp.json
 # the opmodel.dev commit and every docs bundle the build read, as in the run's job summary
 ```
 
-Search runs only in a browser, so check it once by hand: on https://open-platform-model.github.io/opmodel.dev/v1.6/docs/, search for `quickstart`; every result opens a page under `/opmodel.dev/v1.6/`.
+Search runs only in a browser, so check it once by hand: on https://open-platform-model.github.io/opmodel.dev/v1.7/docs/, search for `quickstart`; every result opens a page under `/opmodel.dev/v1.7/`.
 
 **Retirement.** The Cloudflare change removes the `pages-deploy` job, the two GitHub Pages steps of `build`, `PAGES_BASE_URL`, this subsection and its row in the table above. `OPM_BASE_URL`, the base-path checks and the `noindex` rule stay. After the first Cloudflare deploy is verified, the owner turns Pages off and deletes its environment (repository settings, the owner's actions; Settings > Pages works too):
 
@@ -210,39 +210,43 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/
 The site versions are `site/bundles.cue`'s `versions`: each names the docs bundles that make up that version's pages (see "Docs bundles in a site version" below), and `task bundles:pull` resolves them into the lock. The build reads no repository but this one. `site/versions.conf` only says how each version is shown, and must name exactly the versions the lock names (the build fails otherwise, naming both lists):
 
 ```ini
-[version "v1.6"]
-	label = v1.6
+[version "v1.7"]
+	label = v1.7
 	weight = 1
 	default = true
 
+[version "v1.6"]
+	label = v1.6
+	weight = 2
+
 [version "v1.5"]
 	label = v1.5
-	weight = 2
+	weight = 3
 
 [version "v1.4"]
 	label = v1.4
-	weight = 3
+	weight = 4
 
 [version "v1.3"]
 	label = v1.3
-	weight = 4
+	weight = 5
 
 [version "v1.2"]
 	label = v1.2
-	weight = 5
+	weight = 6
 
 [version "v1.1"]
 	label = v1.1
-	weight = 6
+	weight = 7
 
 [version "v1.0"]
 	label = v1.0
-	weight = 7
+	weight = 8
 ```
 
 `label` is the switcher's text, `weight` its position (a positive integer, one per version), and exactly one version has `default = true`: `/` and `/latest/` go to it. Any other section or key fails the build. The file is read as a strict subset of git-config syntax (comment lines, `[version "<name>"]` headers, `key = value` lines), without git, since the build container cannot run git inside a worktree. `OPM_VERSIONS_CONF=<path under site/>` selects another file for one build (the two-version test).
 
-With `site/bundles.cue`'s `versions."v1.6"` (`anchor: {project: "cli", tag: "1.6"}`, `pinned: ["library", "core", "opm-controller"]`, `tags: {"opm": "1.1", "catalog-opm-docs": "5"}`), v1.6 reads the newest cli release in 1.6 and exactly the library, core and opm-controller releases its bundle's `manifest.json` pins, opm's newest release in its own 1.1 line (`1.0` in the versions before v1.6; the cli pins no opm, and nothing requires its minor to equal the site version's), and `catalog-opm-docs` (catalog_opm's `docs/site`) at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5). They are resolved again on every pull, the nightly one included, so a new release reaches the site with no commit here (the owner chose release lines over a fixed anchor bumped by commit on 2026-10-01). The older versions read the same way from their cli lines. A docs fix in any repository reaches a version through its next release or a docs revision of the released version (`mode: revision` in its `Docs` workflow), not at the next site build; catalog_opm hides `docs` commits from its releases, so a catalog_opm docs fix reaches a version only through a hand-dispatched `catalog-opm-docs` revision (catalog_opm#130 tracks automating it); the `/docs/` landing and Start here are opm's pages, so they move the same way. A new cli line or catalog major is a commit to `site/bundles.cue`.
+With `site/bundles.cue`'s `versions."v1.7"` (`anchor: {project: "cli", tag: "1.7"}`, `pinned: ["library", "core", "opm-controller"]`, `tags: {"opm": "1.2", "catalog-opm-docs": "5"}`), v1.7 reads the newest cli release in 1.7 and exactly the library, core and opm-controller releases its bundle's `manifest.json` pins, opm's newest release in its own 1.2 line (`1.1` in v1.6, `1.0` in the versions before; the cli pins no opm, and nothing requires its minor to equal the site version's), and `catalog-opm-docs` (catalog_opm's `docs/site`) at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5). They are resolved again on every pull, the nightly one included, so a new release reaches the site with no commit here (the owner chose release lines over a fixed anchor bumped by commit on 2026-10-01). The older versions read the same way from their cli lines. A docs fix in any repository reaches a version through its next release or a docs revision of the released version (`mode: revision` in its `Docs` workflow), not at the next site build; catalog_opm hides `docs` commits from its releases, so a catalog_opm docs fix reaches a version only through a hand-dispatched `catalog-opm-docs` revision (catalog_opm#130 tracks automating it); the `/docs/` landing and Start here are opm's pages, so they move the same way. A new cli line or catalog major is a commit to `site/bundles.cue`.
 
 **Adding a version.** Add its `versions` entry to `site/bundles.cue` and its section to `site/versions.conf`, give it `default = true` and weight 1, and move the other weights down. Merge after the anchor's bundle exists at that tag, or every pull fails. The edge build takes the name of the newest version by itself.
 
@@ -270,7 +274,7 @@ The fixtures in `site/tests/fixtures/bundles/` are three bundle trees (`catalog-
 
 ### Docs bundles in a site version
 
-Every page of a site version outside `site/content/` comes from a source repository's signed docs bundle (docs-kit contracts C15, C16): the generated reference and the authored `docs/site/` pages together, as the repository published them for a release. `site/bundles.cue` names the docs projects under `docs` (`cli`, `core`, `library`, `opm-controller`, `opm`, `catalog-opm-docs`, each with the only repository allowed to sign it) and, under `versions`, what each site version pulls: an `anchor` project at a tag (`cli` at `1.1` or `1.0`, its newest release in that minor), the `pinned` projects at exactly the versions the anchor's `manifest.json` pins, so a version shows the docs of what its cli pins (docs-kit DESIGN decision 10), and the projects under `tags` at their own tag (`opm` at `1.1`, or at `1.0` in the versions before v1.6, its newest release in that minor: the cli pins no opm; `catalog-opm-docs` at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5), a second project of catalog_opm beside its Catalogs tab, docs-kit C1 and C15). `opm-docs pull` resolves and verifies them like the tab bundles, lints every page in bundle mode (docs-kit C11), refuses two bundles that publish one page or own nested paths, and unpacks them to `site/.bundles/_versions/<v>/<project>/` with `docs` entries in the lock; the site never resolves a pin itself.
+Every page of a site version outside `site/content/` comes from a source repository's signed docs bundle (docs-kit contracts C15, C16): the generated reference and the authored `docs/site/` pages together, as the repository published them for a release. `site/bundles.cue` names the docs projects under `docs` (`cli`, `core`, `library`, `opm-controller`, `opm`, `catalog-opm-docs`, each with the only repository allowed to sign it) and, under `versions`, what each site version pulls: an `anchor` project at a tag (`cli` at the version's own minor, such as `1.7`, its newest release in that minor), the `pinned` projects at exactly the versions the anchor's `manifest.json` pins, so a version shows the docs of what its cli pins (docs-kit DESIGN decision 10), and the projects under `tags` at their own tag (`opm` at `1.2`, at `1.1` in v1.6 or at `1.0` in the versions before, its newest release in that minor: the cli pins no opm; `catalog-opm-docs` at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5), a second project of catalog_opm beside its Catalogs tab, docs-kit C1 and C15). `opm-docs pull` resolves and verifies them like the tab bundles, lints every page in bundle mode (docs-kit C11), refuses two bundles that publish one page or own nested paths, and unpacks them to `site/.bundles/_versions/<v>/<project>/` with `docs` entries in the lock; the site never resolves a pin itself.
 
 The lock decides: a version's pages are the bundles its `docs` entries name. `gen-docs-bundles.sh` writes `data/opm/docs-bundles.json` from the lock and the manifests, and fails the build on a lock or manifest that disagree, a manifest `source.repo` other than the `repo` `bundles.cue` names for its project, a placement other than `docs`, or a page under `content/` the manifest does not list. Each bundle's `content/` is mounted at that version's `content/docs`, and the page-set checks (A1, Q2) and the link crawl cover the bundle pages with the site-owned ones, which is where a `/docs/` link from one bundle into another is checked (C15 leaves it to the site).
 
@@ -295,7 +299,7 @@ The content adapter `site/enhancements/_content.gotmpl` reads the bundle's `mani
 **Changing a card.** Everything is in `site/roadmap/roadmap.yaml`, under `items`. Never write the status of an enhancement there. The status of an issue, `draft` or `accepted`, does stand there, and nothing warns when it is old: change it when the design is agreed.
 
 1. Find the card by its `title`, or copy one for a new card and give it its own `id`.
-2. Change its words, or its `stage` or `row` to move it. When the work is released, set `stage: today` and add `since: {version: "1.6", day: "2026-12-26"}`, the version and the day it came out, in quotes, and take out `today`, `done` and `issue`.
+2. Change its words, or its `stage` or `row` to move it. When the work is released, set `stage: today` and add `since: {version: "1.7", day: "2027-01-01"}`, the version and the day it came out, in quotes, and take out `today`, `done` and `issue`.
 3. `task build`, then `task preview`, and look at `/roadmap/`. A mistake stops the build with the name of the card, such as `roadmap: card "secrets": stage "v3" does not exist`.
 4. Open a pull request. The page changes when it is merged.
 

@@ -23,9 +23,9 @@
 #
 # Write no date that lies ahead: the order is a plan, not a promise.
 headline: 'OPM is stable, and 1.x keeps growing before 2.0 begins.'
-today: 'OPM 1.0 came out on 21 December 2026, and 1.6 is the newest release. The next work makes it easier to run an app: wait until it works, undo changes made by hand, move it to the controller and back, keep what must not be deleted, go back to an earlier version, and pause all apps of a namespace. The rest of 1.x follows, starting with secrets. After that, 2.0 opens up the platform: how an app is turned into Kubernetes objects becomes something you can swap.'
+today: 'OPM 1.0 came out on 21 December 2026, and 1.7 is the newest release. The next work makes it easier to run an app: wait until it works, undo changes made by hand, move it to the controller and back, go back to an earlier version, and pause all apps of a namespace. The rest of 1.x follows, starting with secrets. After that, 2.0 opens up the platform: how an app is turned into Kubernetes objects becomes something you can swap.'
 stages:
-  - {id: today, name: Works today, sub: '1.0 to 1.6', state: done}
+  - {id: today, name: Works today, sub: '1.0 to 1.7', state: done}
   - {id: v1, name: Next in 1.x, sub: 'nothing breaks', state: now}
   - {id: v2, name: OPM 2.0, sub: 'a new major', state: next}
   - {id: later, name: After 2.0, sub: 'ideas', state: later}
@@ -57,6 +57,13 @@ items:
     title: 'Upgrade without losing your data'
     what: 'OPM refuses a new version that would start on an empty disk and leave your data behind on the old one.'
     since: {version: "1.5", day: "2026-12-26"}
+  - id: keep-object
+    stage: today
+    row: run
+    title: 'Choose what stays when you delete an app'
+    what: 'Mark an object, such as a database, and OPM leaves it in place when the app is deleted.'
+    since: {version: "1.7", day: "2027-01-01"}
+    link: {title: Deletion and pruning, path: /operating/deletion-and-pruning/}
   - id: provider-in-use
     stage: today
     row: platform
@@ -97,14 +104,6 @@ items:
     today: 'No command does this. Whoever makes the change by hand can end up with an app that no program can change.'
     done: 'One command moves an app there and back without a restart, and an app whose move fails is with the command line again.'
     issue: {number: 58, status: accepted}
-  - id: keep-object
-    stage: v1
-    row: run
-    title: 'Choose what stays when you delete an app'
-    what: 'Mark an object, such as a database, and OPM leaves it in place when the app is deleted.'
-    today: 'The command line deletes nearly every object of an app together with the app, and so does the controller when it is set to. A database that another program runs for it can go with all of its data.'
-    done: 'The command line and the controller leave a marked object in place, and the question before a delete names the disks that would go along.'
-    issue: {number: 59, status: accepted}
   - id: go-back
     stage: v1
     row: run
