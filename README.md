@@ -22,13 +22,13 @@ site/.bundles/            (signed docs bundles, task bundles:pull from ghcr.io/o
         -> hugo build (Hextra, vendored) -> output checks -> Pagefind per version and catalog minor
         |
         v
-  site/public/   /v1.7/...   /v1.6/...   /v1.5/...   /v1.4/...   /v1.3/...   /v1.2/...   /v1.1/...   /v1.0/...   /latest/ -> /v1.7/   / -> /latest/   /enhancements/...   /roadmap/
+  site/public/   /v1.8/...   /v1.7/...   /v1.6/...   /v1.5/...   /v1.4/...   /v1.3/...   /v1.2/...   /v1.1/...   /v1.0/...   /latest/ -> /v1.8/   / -> /latest/   /enhancements/...   /roadmap/
                  /catalogs/opm/<MAJOR.MINOR>/...   /catalogs/opm/edge/...   /catalogs/opm/<MAJOR>/ -> newest minor
 ```
 
 Everything runs in Docker. The build image (`site/Dockerfile`) holds Hugo 0.167.0, Pagefind 1.5.2, opm-docs 0.15.0 (docs-kit), git and jq, each pinned; a build runs with no network, and only `task bundles:pull` runs `opm-docs` with it. The QA image (`site/tests/browser/Dockerfile`) holds Chromium, Playwright and axe-core for the screenshots and the smoke tests. Image tags come from the Dockerfile hashes (`opmodel-dev-hugo:<12 hex>`, `opmodel-dev-qa:<12 hex>`).
 
-There is one version per cli line: `v1.7` (the default), `v1.6`, `v1.5`, `v1.4`, `v1.3`, `v1.2`, `v1.1` and `v1.0`. Each is the docs bundles of the newest cli release of its line and of exactly the library, core and opm-controller releases it pins, opm's newest 1.2 release (1.1 in v1.6, 1.0 in the versions before), and catalog_opm's `docs/site` from the newest `opm-v5` catalog release (`opm-v4` in the versions before v1.5; its `catalog-opm-docs` bundle), resolved again on every pull (see Site versions). Every version lives under `/<version>/`; `/latest/` points at the default version and `/` at `/latest/`. How versions map to component releases is an open question (enhancement 0021, documentation versioning).
+There is one version per cli line: `v1.8` (the default), `v1.7`, `v1.6`, `v1.5`, `v1.4`, `v1.3`, `v1.2`, `v1.1` and `v1.0`. Each is the docs bundles of the newest cli release of its line and of exactly the library, core and opm-controller releases it pins, opm's newest 1.3 release (1.2 in v1.7, 1.1 in v1.6, 1.0 in the versions before), and catalog_opm's `docs/site` from the newest `opm-v5` catalog release (`opm-v4` in the versions before v1.5; its `catalog-opm-docs` bundle), resolved again on every pull (see Site versions). Every version lives under `/<version>/`; `/latest/` points at the default version and `/` at `/latest/`. How versions map to component releases is an open question (enhancement 0021, documentation versioning).
 
 ## Prerequisites
 
@@ -179,22 +179,22 @@ A deploy while Pages is off fails at `configure-pages`, and nothing is published
 curl -sS https://open-platform-model.github.io/opmodel.dev/ | grep -o 'url=[^"]*'
 # url=/opmodel.dev/latest/
 curl -sS https://open-platform-model.github.io/opmodel.dev/latest/ | grep -o 'url=[^"]*'
-# url=/opmodel.dev/v1.7/
-curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.7/docs/
+# url=/opmodel.dev/v1.8/
+curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.8/docs/
 # 200
-curl -sS https://open-platform-model.github.io/opmodel.dev/v1.7/docs/ | grep -c 'noindex, nofollow'
+curl -sS https://open-platform-model.github.io/opmodel.dev/v1.8/docs/ | grep -c 'noindex, nofollow'
 # 1
-curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.7/no-such-page/
+curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/v1.8/no-such-page/
 # 404
-curl -sS https://open-platform-model.github.io/opmodel.dev/v1.7/no-such-page/ | grep -o 'href=[^ >]*>Go to the docs'
-# href=/opmodel.dev/v1.7/docs/>Go to the docs
+curl -sS https://open-platform-model.github.io/opmodel.dev/v1.8/no-such-page/ | grep -o 'href=[^ >]*>Go to the docs'
+# href=/opmodel.dev/v1.8/docs/>Go to the docs
 curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/opmodel.dev/fonts/Geist-Variable.woff2
 # 200
 curl -sS https://open-platform-model.github.io/opmodel.dev/build-stamp.json
 # the opmodel.dev commit and every docs bundle the build read, as in the run's job summary
 ```
 
-Search runs only in a browser, so check it once by hand: on https://open-platform-model.github.io/opmodel.dev/v1.7/docs/, search for `quickstart`; every result opens a page under `/opmodel.dev/v1.7/`.
+Search runs only in a browser, so check it once by hand: on https://open-platform-model.github.io/opmodel.dev/v1.8/docs/, search for `quickstart`; every result opens a page under `/opmodel.dev/v1.8/`.
 
 **Retirement.** The Cloudflare change removes the `pages-deploy` job, the two GitHub Pages steps of `build`, `PAGES_BASE_URL`, this subsection and its row in the table above. `OPM_BASE_URL`, the base-path checks and the `noindex` rule stay. After the first Cloudflare deploy is verified, the owner turns Pages off and deletes its environment (repository settings, the owner's actions; Settings > Pages works too):
 
@@ -210,43 +210,47 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://open-platform-model.github.io/
 The site versions are `site/bundles.cue`'s `versions`: each names the docs bundles that make up that version's pages (see "Docs bundles in a site version" below), and `task bundles:pull` resolves them into the lock. The build reads no repository but this one. `site/versions.conf` only says how each version is shown, and must name exactly the versions the lock names (the build fails otherwise, naming both lists):
 
 ```ini
-[version "v1.7"]
-	label = v1.7
+[version "v1.8"]
+	label = v1.8
 	weight = 1
 	default = true
 
+[version "v1.7"]
+	label = v1.7
+	weight = 2
+
 [version "v1.6"]
 	label = v1.6
-	weight = 2
+	weight = 3
 
 [version "v1.5"]
 	label = v1.5
-	weight = 3
+	weight = 4
 
 [version "v1.4"]
 	label = v1.4
-	weight = 4
+	weight = 5
 
 [version "v1.3"]
 	label = v1.3
-	weight = 5
+	weight = 6
 
 [version "v1.2"]
 	label = v1.2
-	weight = 6
+	weight = 7
 
 [version "v1.1"]
 	label = v1.1
-	weight = 7
+	weight = 8
 
 [version "v1.0"]
 	label = v1.0
-	weight = 8
+	weight = 9
 ```
 
 `label` is the switcher's text, `weight` its position (a positive integer, one per version), and exactly one version has `default = true`: `/` and `/latest/` go to it. Any other section or key fails the build. The file is read as a strict subset of git-config syntax (comment lines, `[version "<name>"]` headers, `key = value` lines), without git, since the build container cannot run git inside a worktree. `OPM_VERSIONS_CONF=<path under site/>` selects another file for one build (the two-version test).
 
-With `site/bundles.cue`'s `versions."v1.7"` (`anchor: {project: "cli", tag: "1.7"}`, `pinned: ["library", "core", "opm-controller"]`, `tags: {"opm": "1.2", "catalog-opm-docs": "5"}`), v1.7 reads the newest cli release in 1.7 and exactly the library, core and opm-controller releases its bundle's `manifest.json` pins, opm's newest release in its own 1.2 line (`1.1` in v1.6, `1.0` in the versions before; the cli pins no opm, and nothing requires its minor to equal the site version's), and `catalog-opm-docs` (catalog_opm's `docs/site`) at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5). They are resolved again on every pull, the nightly one included, so a new release reaches the site with no commit here (the owner chose release lines over a fixed anchor bumped by commit on 2026-10-01). The older versions read the same way from their cli lines. A docs fix in any repository reaches a version through its next release or a docs revision of the released version (`mode: revision` in its `Docs` workflow), not at the next site build; catalog_opm hides `docs` commits from its releases, so a catalog_opm docs fix reaches a version only through a hand-dispatched `catalog-opm-docs` revision (catalog_opm#130 tracks automating it); the `/docs/` landing and Start here are opm's pages, so they move the same way. A new cli line or catalog major is a commit to `site/bundles.cue`.
+With `site/bundles.cue`'s `versions."v1.8"` (`anchor: {project: "cli", tag: "1.8"}`, `pinned: ["library", "core", "opm-controller"]`, `tags: {"opm": "1.3", "catalog-opm-docs": "5"}`), v1.8 reads the newest cli release in 1.8 and exactly the library, core and opm-controller releases its bundle's `manifest.json` pins, opm's newest release in its own 1.3 line (`1.2` in v1.7, `1.1` in v1.6, `1.0` in the versions before; the cli pins no opm, and nothing requires its minor to equal the site version's), and `catalog-opm-docs` (catalog_opm's `docs/site`) at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5). They are resolved again on every pull, the nightly one included, so a new release reaches the site with no commit here (the owner chose release lines over a fixed anchor bumped by commit on 2026-10-01). The older versions read the same way from their cli lines. A docs fix in any repository reaches a version through its next release or a docs revision of the released version (`mode: revision` in its `Docs` workflow), not at the next site build; catalog_opm hides `docs` commits from its releases, so a catalog_opm docs fix reaches a version only through a hand-dispatched `catalog-opm-docs` revision (catalog_opm#130 tracks automating it); the `/docs/` landing and Start here are opm's pages, so they move the same way. A new cli line or catalog major is a commit to `site/bundles.cue`.
 
 **Adding a version.** Add its `versions` entry to `site/bundles.cue` and its section to `site/versions.conf`, give it `default = true` and weight 1, and move the other weights down. Merge after the anchor's bundle exists at that tag, or every pull fails. The edge build takes the name of the newest version by itself.
 
@@ -274,7 +278,7 @@ The fixtures in `site/tests/fixtures/bundles/` are three bundle trees (`catalog-
 
 ### Docs bundles in a site version
 
-Every page of a site version outside `site/content/` comes from a source repository's signed docs bundle (docs-kit contracts C15, C16): the generated reference and the authored `docs/site/` pages together, as the repository published them for a release. `site/bundles.cue` names the docs projects under `docs` (`cli`, `core`, `library`, `opm-controller`, `opm`, `catalog-opm-docs`, each with the only repository allowed to sign it) and, under `versions`, what each site version pulls: an `anchor` project at a tag (`cli` at the version's own minor, such as `1.7`, its newest release in that minor), the `pinned` projects at exactly the versions the anchor's `manifest.json` pins, so a version shows the docs of what its cli pins (docs-kit DESIGN decision 10), and the projects under `tags` at their own tag (`opm` at `1.2`, at `1.1` in v1.6 or at `1.0` in the versions before, its newest release in that minor: the cli pins no opm; `catalog-opm-docs` at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5), a second project of catalog_opm beside its Catalogs tab, docs-kit C1 and C15). `opm-docs pull` resolves and verifies them like the tab bundles, lints every page in bundle mode (docs-kit C11), refuses two bundles that publish one page or own nested paths, and unpacks them to `site/.bundles/_versions/<v>/<project>/` with `docs` entries in the lock; the site never resolves a pin itself.
+Every page of a site version outside `site/content/` comes from a source repository's signed docs bundle (docs-kit contracts C15, C16): the generated reference and the authored `docs/site/` pages together, as the repository published them for a release. `site/bundles.cue` names the docs projects under `docs` (`cli`, `core`, `library`, `opm-controller`, `opm`, `catalog-opm-docs`, each with the only repository allowed to sign it) and, under `versions`, what each site version pulls: an `anchor` project at a tag (`cli` at the version's own minor, such as `1.7`, its newest release in that minor), the `pinned` projects at exactly the versions the anchor's `manifest.json` pins, so a version shows the docs of what its cli pins (docs-kit DESIGN decision 10), and the projects under `tags` at their own tag (`opm` at `1.3`, at `1.2` in v1.7, at `1.1` in v1.6 or at `1.0` in the versions before, its newest release in that minor: the cli pins no opm; `catalog-opm-docs` at the catalog's major `5`, its newest `opm-v5.*` release (`4` in the versions before v1.5), a second project of catalog_opm beside its Catalogs tab, docs-kit C1 and C15). `opm-docs pull` resolves and verifies them like the tab bundles, lints every page in bundle mode (docs-kit C11), refuses two bundles that publish one page or own nested paths, and unpacks them to `site/.bundles/_versions/<v>/<project>/` with `docs` entries in the lock; the site never resolves a pin itself.
 
 The lock decides: a version's pages are the bundles its `docs` entries name. `gen-docs-bundles.sh` writes `data/opm/docs-bundles.json` from the lock and the manifests, and fails the build on a lock or manifest that disagree, a manifest `source.repo` other than the `repo` `bundles.cue` names for its project, a placement other than `docs`, or a page under `content/` the manifest does not list. Each bundle's `content/` is mounted at that version's `content/docs`, and the page-set checks (A1, Q2) and the link crawl cover the bundle pages with the site-owned ones, which is where a `/docs/` link from one bundle into another is checked (C15 leaves it to the site).
 
